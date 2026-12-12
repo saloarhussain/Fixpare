@@ -1,0 +1,2085 @@
+{% load i18n static tz %}<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport">
+<title>Product Scraper & Extractor | FIXPARE B2B SUPPLY</title>
+<!-- Google Fonts: Cormorant Garamond for luxury serif accents, Plus Jakarta Sans for UI, JetBrains Mono for telemetry -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<!-- Tailwind CSS v3 with Plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Custom Configuration adhering strictly to Haute Atelier Design System -->
+<script id="tailwind-config">
+tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        obsidian: {
+          950: '#07080a',
+          900: '#0c0d10',
+          850: '#111317',
+          800: '#171920',
+          750: '#1c1f28',
+          700: '#21242d',
+          600: '#2f3440',
+        },
+        champagne: {
+          100: '#fbf7ee',
+          200: '#f4ebd4',
+          300: '#ebd9b0',
+          400: '#dfc287',
+          500: '#cca55a',
+        },
+        emerald: {
+          400: '#34d399',
+          500: '#10b981',
+          600: '#059669',
+          950: '#022c22',
+        }
+      },
+      fontFamily: {
+        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'SFMono-Regular', 'Menlo', 'monospace'],
+      }
+    }
+  }
+};
+</script>
+<style>
+@layer base {
+  html, body {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background-color: #07080a;
+    color: #e5e5e5;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0c0d10;
+}
+::-webkit-scrollbar-thumb {
+  background: #21242d;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #2f3440;
+}
+/* Zero Underline Policy across all states */
+a, a *, a:hover, a:hover *, a:focus, a:active, button, button * {
+  text-decoration: none !important;
+  text-decoration-line: none !important;
+}
+.card-surface {
+  background: linear-gradient(145deg, rgba(23, 25, 32, 0.7) 0%, rgba(17, 19, 23, 0.95) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  backdrop-filter: blur(12px) !important;
+}
+.card-surface:hover {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+.glow-emerald {
+  box-shadow: 0 0 20px -3px rgba(16, 185, 129, 0.3) !important;
+}
+.glow-amber {
+  box-shadow: 0 0 20px -3px rgba(245, 158, 11, 0.25) !important;
+}
+/* Primary Button Token */
+.btn-primary {
+  background-color: #10b981 !important;
+  color: #07080a !important;
+  font-weight: 600 !important;
+  border: none !important;
+  box-shadow: 0 0 20px -3px rgba(16, 185, 129, 0.3) !important;
+  text-decoration: none !important;
+  transition: all 0.2s ease-in-out;
+}
+.btn-primary:hover {
+  background-color: #34d399 !important;
+}
+/* Secondary Button Token */
+.btn-secondary {
+  background-color: #171920 !important;
+  color: #e5e5e5 !important;
+  border: 1px solid #21242d !important;
+  text-decoration: none !important;
+  transition: all 0.2s ease-in-out;
+}
+.btn-secondary:hover {
+  background-color: #1c1f28 !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+  color: #ffffff !important;
+}
+.luxury-input {
+  background-color: #111317 !important;
+  border: 1px solid #21242d !important;
+  color: #ffffff !important;
+  font-size: 0.875rem !important;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.luxury-input:focus {
+  border-color: #10b981 !important;
+  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.3) !important;
+  outline: none !important;
+}
+@keyframes pulseSlow {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(0.97); }
+}
+.pulse-emerald {
+  animation: pulseSlow 3s ease-in-out infinite;
+}
+</style>
+</head>
+
+<body class="bg-[#07080a] text-[#e5e5e5] font-sans antialiased min-h-screen selection:bg-emerald-500/20 selection:text-emerald-300 flex flex-col">
+
+<!-- Main App Root with Persistent Left Side Panel + Right Content Area -->
+<div class="flex flex-1 w-full relative min-h-screen">
+
+  {% include "admin/includes/atelier_sidebar.html" with active_nav="scrape" %}
+
+  <!-- RIGHT MAIN CONTENT AREA -->
+  <div class="flex-1 min-w-0 flex flex-col min-h-screen overflow-x-hidden">
+
+    {% include "admin/includes/atelier_header.html" %}
+
+    <!-- Main Scraper Content Container -->
+    <main class="flex-1 w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6">
+
+      <!-- Breadcrumbs -->
+      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs font-mono text-zinc-400 tracking-wide">
+        <a href="{% url 'admin:index' %}" class="text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer">Home</a>
+        <span class="text-zinc-600">›</span>
+        <a href="{% url 'admin:catalog_product_changelist' %}" class="text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer">Products &amp; Inventory</a>
+        <span class="text-zinc-600">›</span>
+        <span class="text-emerald-400 font-medium">Scrape</span>
+      </nav>
+
+      <!-- Page Header & Top Tabs Switcher -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-white/[0.06]">
+        <div>
+          <div class="flex items-center gap-3">
+            <h1 class="font-serif text-2xl sm:text-3xl md:text-4xl text-white font-normal tracking-wide">E-Commerce Scraper</h1>
+            <span class="bg-[#171920] border border-emerald-500/30 text-emerald-400 font-mono text-[11px] px-2.5 py-0.5 rounded-full font-semibold flex items-center gap-1.5 shadow-sm">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-emerald"></span>
+              LIVE EXTRACTOR
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-neutral-400 mt-1 font-sans">
+            Scrape product titles, variants, SKUs, pricing, specifications, and high-resolution photography from any e-commerce boutique.
+          </p>
+        </div>
+
+        <!-- Top Tab Switcher & Quick Navigation -->
+        <div class="flex items-center gap-2 self-start md:self-auto">
+          <a href="{% url 'admin:catalog_product_changelist' %}" class="btn-secondary flex items-center gap-2 text-xs font-semibold px-3.5 py-2.5 rounded-xl cursor-pointer">
+            <svg class="w-4 h-4 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 2l8 4.5v11L12 22 4 17.5v-11L12 2z"></path></svg>
+            <span>Products</span>
+            <span class="font-mono text-[10px] px-1.5 py-0.2 bg-[#111317] rounded text-neutral-400">{{ total_products|default_if_none:0 }}</span>
+          </a>
+          <div class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#171920] border border-emerald-500/40 text-emerald-400 text-xs font-semibold shadow-sm">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+            <span>Scrape Tab</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scraper Input Studio Card -->
+      <section class="card-surface p-5 sm:p-6 rounded-2xl flex flex-col gap-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+            </div>
+            <div>
+              <h2 class="font-sans text-sm font-semibold text-white">Target Product URL or Boutique Source</h2>
+              <p class="text-xs text-neutral-400">Supports Shopify stores, WooCommerce, Schema.org JSON-LD, OpenGraph, and phone parts brands.</p>
+            </div>
+          </div>
+
+          <!-- Toggle Source Mode Button -->
+          <button id="toggleAdvancedModeBtn" type="button" class="text-xs font-mono text-champagne-400 hover:text-champagne-300 flex items-center gap-1.5 self-start sm:self-auto cursor-pointer">
+            <span id="advancedModeLabel">Advanced: Paste HTML / JSON Source</span>
+            <svg class="w-3.5 h-3.5 transition-transform" id="advancedChevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+          </button>
+        </div>
+
+        <!-- URL Input Form -->
+        <form id="scrapeUrlForm" onsubmit="handleScrapeSubmit(event)" class="flex flex-col sm:flex-row items-stretch gap-2.5">
+          {% csrf_token %}
+          <div class="relative flex-1">
+            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-neutral-400">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+            </div>
+            <input id="targetUrlInput" type="url" placeholder="Paste product, collection, or Shopify store URL (e.g. https://boutique.com/collections/all)" class="luxury-input w-full pl-10 pr-4 py-3 rounded-xl font-sans placeholder-neutral-500" required>
+          </div>
+          <button id="scrapeSubmitBtn" type="submit" class="btn-primary px-6 py-3 rounded-xl flex items-center justify-center gap-2 cursor-pointer font-sans whitespace-nowrap">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+            <span id="scrapeBtnText">Scrape All</span>
+          </button>
+        </form>
+
+        <!-- Live Multi-Page Scrape Progress Bar -->
+        <div id="scrapeProgressBanner" class="hidden flex-col gap-2 p-3.5 rounded-xl bg-[#0c0d10] border border-emerald-500/30">
+          <div class="flex items-center justify-between gap-3 text-xs font-mono">
+            <span class="text-neutral-200 flex items-center gap-2">
+              <span class="inline-block animate-spin text-emerald-400">↻</span>
+              <span id="scrapeProgressText">Fetching page 1...</span>
+            </span>
+            <div class="flex items-center gap-3">
+              <span id="scrapeProgressCount" class="text-emerald-400 font-bold">0 products</span>
+              <button id="stopScrapeBtn" type="button" onclick="stopMultiPageScrape()" class="btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-sans cursor-pointer">
+                Stop &amp; Keep
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Advanced Accordion: Raw HTML / Raw JSON Paste -->
+        <div id="advancedSourceContainer" class="hidden flex-col gap-3 pt-3 border-t border-white/[0.06]">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-neutral-300 font-medium">Direct Page Source Inspector (bypass anti-bot protections):</span>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" onclick="setPasteMode('html')" id="tabPasteHtml" class="px-2.5 py-1 rounded bg-[#171920] text-emerald-400 border border-emerald-500/30 font-mono text-[11px] cursor-pointer">HTML</button>
+              <button type="button" onclick="setPasteMode('json')" id="tabPasteJson" class="px-2.5 py-1 rounded bg-[#111317] text-neutral-400 hover:text-white border border-[#21242d] font-mono text-[11px] cursor-pointer">JSON</button>
+              <button type="button" onclick="setPasteMode('csv')" id="tabPasteCsv" class="px-2.5 py-1 rounded bg-[#111317] text-neutral-400 hover:text-white border border-[#21242d] font-mono text-[11px] cursor-pointer">Shopify CSV</button>
+              <label class="px-2.5 py-1 rounded bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-mono text-[11px] cursor-pointer flex items-center gap-1 transition-colors" title="Select Shopify Products Export CSV, JSON, or HTML file">
+                <span>📁 Upload File</span>
+                <input type="file" id="sourceFileInput" accept=".csv,.json,.html" class="hidden" onchange="handleSourceFileUpload(this)">
+              </label>
+            </div>
+          </div>
+          <textarea id="rawSourceInput" rows="5" placeholder="Paste raw page source HTML (<html...> or <script type='application/ld+json'>) or Shopify product .json payload here..." class="luxury-input w-full p-3 rounded-xl font-mono text-xs placeholder-neutral-600"></textarea>
+          <div class="flex justify-end">
+            <button type="button" onclick="handleRawSourceScrape()" class="btn-secondary px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer">
+              <svg class="w-3.5 h-3.5 text-champagne-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+              <span>Parse Pasted Source</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- One-Click Sample Product Demos -->
+        <div class="flex flex-wrap items-center gap-2 pt-1 text-xs text-neutral-400 font-sans">
+          <span class="text-neutral-500 font-medium">Quick Test Demonstrations:</span>
+          <button type="button" onclick="loadSampleProduct('sparelelo')" class="px-3 py-1.5 rounded-lg bg-[#111317] hover:bg-[#171920] border border-emerald-500/40 text-emerald-300 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer">
+            <span>📱 Sparelelo Samsung Repair</span>
+            <span class="font-mono text-[10px] text-emerald-400 bg-emerald-500/15 px-1.5 py-0.2 rounded">30 Items • 14 Variants</span>
+          </button>
+          <button type="button" onclick="loadSampleProduct('ring')" class="px-3 py-1.5 rounded-lg bg-[#111317] hover:bg-[#171920] border border-[#21242d] hover:border-emerald-500/40 text-neutral-300 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer">
+            <span>💍 Solitaire Diamond Band</span>
+            <span class="font-mono text-[10px] text-emerald-400 bg-emerald-500/10 px-1.5 py-0.2 rounded">JSON-LD</span>
+          </button>
+          <button type="button" onclick="loadSampleProduct('pendant')" class="px-3 py-1.5 rounded-lg bg-[#111317] hover:bg-[#171920] border border-[#21242d] hover:border-emerald-500/40 text-neutral-300 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer">
+            <span>✨ Starburst Sapphire Pendant</span>
+            <span class="font-mono text-[10px] text-champagne-400 bg-champagne-400/10 px-1.5 py-0.2 rounded">Shopify API</span>
+          </button>
+          <button type="button" onclick="loadSampleProduct('bangle')" class="px-3 py-1.5 rounded-lg bg-[#111317] hover:bg-[#171920] border border-[#21242d] hover:border-emerald-500/40 text-neutral-300 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer">
+            <span>⚜️ Imperial Pavé Bangle</span>
+            <span class="font-mono text-[10px] text-amber-300 bg-amber-400/10 px-1.5 py-0.2 rounded">Multi-Variant</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Scraping Feedback Banner (hidden by default) -->
+      <div id="scrapeFeedbackBanner" class="hidden p-4 rounded-xl border flex items-center justify-between text-xs font-sans">
+        <div class="flex items-center gap-3">
+          <div id="feedbackIcon" class="w-6 h-6 rounded-full flex items-center justify-center shrink-0"></div>
+          <span id="feedbackText" class="font-medium"></span>
+        </div>
+        <button type="button" onclick="document.getElementById('scrapeFeedbackBanner').classList.add('hidden')" class="text-neutral-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <!-- Collection Tabs Bar (Switches between Bulk Collection View and Single Product Studio) -->
+      <div id="collectionTabsBar" class="hidden flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="switchCollectionTab('bulk')" id="tabBulkViewBtn" class="px-4 py-2.5 rounded-xl bg-emerald-500 text-obsidian-950 font-bold text-xs font-sans shadow-md flex items-center gap-2 cursor-pointer" style="color: #07080a !important;">
+            <svg class="w-4 h-4 text-[#07080a]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" /></svg>
+            <span>All Collection Pieces (<span id="tabBulkCount">0</span>)</span>
+          </button>
+          <button type="button" onclick="switchCollectionTab('single')" id="tabSingleViewBtn" class="px-4 py-2.5 rounded-xl bg-[#171920] text-neutral-300 hover:text-white border border-[#21242d] text-xs font-semibold font-sans flex items-center gap-2 cursor-pointer">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+            <span>Single Piece Studio / Inspector</span>
+          </button>
+        </div>
+        <div class="flex items-center gap-3 text-xs font-mono text-neutral-400">
+          <span>Total Variants: <strong id="headerTotalVariants" class="text-amber-300">0</strong></span>
+        </div>
+      </div>
+
+      <!-- Bulk Collection Workspace (Shown when scraping a multi-product collection) -->
+      <section id="collectionBulkSection" class="hidden flex-col gap-5">
+
+        <!-- Collection Summary & Bulk Action Bar -->
+        <div class="card-surface p-5 rounded-2xl flex flex-col gap-4 border border-emerald-500/20">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <h2 class="font-serif text-xl sm:text-2xl text-white font-normal">
+                  <span id="bulkCollectionTitle">Collection</span>
+                </h2>
+                <span id="bulkTotalBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-mono font-bold">
+                  0 PIECES
+                </span>
+              </div>
+              <p class="text-xs text-neutral-400 mt-1 font-sans">
+                Review all scraped products and their complete variant matrices. Select items to bulk import directly into the Atelier Vault.
+              </p>
+            </div>
+
+            <!-- Category Selector & Primary Bulk Import CTA -->
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="flex items-center gap-2">
+                <label for="bulkCategorySelect" class="text-xs text-neutral-400 font-sans hidden sm:inline">Category:</label>
+                <select id="bulkCategorySelect" class="luxury-input py-2 px-3 rounded-xl text-xs font-sans cursor-pointer">
+                  {% for cat in categories %}
+                    <option value="{{ cat.id }}">{{ cat.name }}</option>
+                  {% empty %}
+                    <option value="1">Rings</option>
+                    <option value="2">Necklaces</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <!-- Primary Bulk Import Button -->
+              <button id="bulkImportBtn" onclick="executeBulkImport()" type="button" class="btn-primary py-2.5 px-4 rounded-xl text-xs font-bold font-sans flex items-center gap-2 cursor-pointer shadow-lg glow-emerald">
+                <svg class="w-4 h-4 text-[#07080a]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+                <span id="bulkImportBtnText">Bulk Import Selected (<span id="bulkSelectedCount">0</span>)</span>
+              </button>
+
+              <!-- Exports (buttons remain styled normally, no action on click) -->
+              <button type="button" aria-disabled="true" class="btn-secondary py-2 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer font-sans" title="Export all collection items to CSV">
+                <svg class="w-3.5 h-3.5 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                <span>CSV</span>
+              </button>
+              <button type="button" aria-disabled="true" class="btn-secondary py-2 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer font-sans" title="Export all collection items to JSON">
+                <svg class="w-3.5 h-3.5 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                <span>JSON</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Live Progress Container (Shows during bulk import) -->
+          <div id="bulkProgressContainer" class="hidden flex-col gap-2 p-3.5 rounded-xl bg-[#0c0d10] border border-emerald-500/30">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-neutral-300 flex items-center gap-2">
+                <span class="inline-block animate-spin text-emerald-400">↻</span>
+                <span id="bulkProgressTitle">Importing pieces into Atelier Vault...</span>
+              </span>
+              <span id="bulkProgressCount" class="text-emerald-400 font-bold">0 / 0</span>
+            </div>
+            <div class="w-full bg-[#171920] rounded-full h-2 overflow-hidden border border-[#21242d]">
+              <div id="bulkProgressBar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Filter & Selection Bar -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-white/[0.06] text-xs">
+            <div class="flex items-center gap-3">
+              <label class="flex items-center gap-2 cursor-pointer font-mono font-semibold text-neutral-300">
+                <input type="checkbox" id="selectAllBulkCheckbox" onchange="toggleSelectAllBulk(this.checked)" class="rounded border-obsidian-700 bg-obsidian-900 text-emerald-500 focus:ring-emerald-500" checked>
+                <span>SELECT ALL (<span id="bulkSelectAllCount">0</span>)</span>
+              </label>
+              <span class="text-neutral-500">•</span>
+              <span id="bulkSelectionStatus" class="font-mono text-emerald-400">0 of 0 Selected</span>
+            </div>
+
+            <!-- In-Collection Search Input -->
+            <div class="relative w-full sm:w-72">
+              <input type="text" id="filterCollectionInput" oninput="filterCollectionItems(this.value)" placeholder="Filter by title, model, SKU..." class="luxury-input w-full pl-8 pr-3 py-1.5 rounded-lg text-xs font-sans placeholder-neutral-500">
+              <svg class="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Products Table with Expandable Variants -->
+        <div class="card-surface rounded-2xl overflow-hidden border border-white/[0.06]">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs font-sans">
+              <thead>
+                <tr class="border-b border-[#21242d] bg-[#0c0d10]/60 text-neutral-400 font-mono text-[10px] uppercase tracking-wider">
+                  <th class="py-3 px-4 w-10 text-center">#</th>
+                  <th class="py-3 px-3 w-16">Photo</th>
+                  <th class="py-3 px-4">Piece Title &amp; Specification</th>
+                  <th class="py-3 px-4">Price (₹ INR)</th>
+                  <th class="py-3 px-4">Variants Matrix</th>
+                  <th class="py-3 px-4">Primary SKU</th>
+                  <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="collectionTableBody" class="divide-y divide-[#21242d]/60 font-mono">
+                <!-- Populated dynamically by JS -->
+              </tbody>
+            </table>
+          </div>
+          <!-- Client-Side Pagination Footer for Large Collections -->
+          <div id="collectionPaginationBar" class="hidden flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-[#21242d] bg-[#0c0d10]/70 text-xs font-mono text-neutral-400">
+            <span id="collectionPageInfo">Showing 1–100 of 0 pieces</span>
+            <div class="flex items-center gap-2">
+              <button type="button" id="collectionPrevPageBtn" onclick="changeCollectionPage(-1)" class="btn-secondary px-3 py-1.5 rounded-lg text-xs cursor-pointer disabled:opacity-40">← Prev</button>
+              <span id="collectionPageNumber" class="px-2 text-neutral-200">Page 1 / 1</span>
+              <button type="button" id="collectionNextPageBtn" onclick="changeCollectionPage(1)" class="btn-secondary px-3 py-1.5 rounded-lg text-xs cursor-pointer disabled:opacity-40">Next →</button>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Live Scraped Studio & Curator (Single Product Inspector) -->
+      <section id="scrapedStudioSection" class="hidden flex-col gap-6">
+
+        <!-- Top Telemetry & Source Bar -->
+        <div class="card-surface p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs font-sans">
+          <div class="flex flex-wrap items-center gap-3">
+            <button id="backToCollectionBtn" type="button" onclick="backToCollectionList()" class="hidden btn-secondary px-3 py-1.5 rounded-xl text-xs font-semibold items-center gap-1.5 cursor-pointer">
+              <span>← Back to Collection</span>
+            </button>
+            <span class="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-mono font-semibold flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span id="badgeSourceType">Shopify JSON</span>
+            </span>
+            <span class="text-neutral-400">Target: <span id="telemetrySourceUrl" class="font-mono text-neutral-200">https://boutique...</span></span>
+          </div>
+          <div class="flex items-center gap-4 font-mono text-[11px] text-neutral-400">
+            <span>Detected: <strong id="detectedVariantsCount" class="text-white">0</strong> Variants</span>
+            <span>•</span>
+            <span>Images: <strong id="detectedImagesCount" class="text-white">0</strong> High-Res</span>
+            <span>•</span>
+            <span>Telemetry: <strong id="telemetryInrDisplay" class="text-emerald-400 font-bold">₹0</strong></span>
+          </div>
+        </div>
+
+        <!-- 2-Column Workspace: Left Product Details & Variants, Right Images & Actions -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+          <!-- LEFT COLUMN: Product Specifications & Variants (7 Cols) -->
+          <div class="lg:col-span-7 flex flex-col gap-6">
+
+            <!-- Card: Product Identity -->
+            <div class="card-surface p-5 sm:p-6 rounded-2xl flex flex-col gap-4">
+              <div class="flex items-center justify-between border-b border-white/[0.06] pb-3">
+                <h3 class="font-serif text-lg text-white font-normal">Piece Information</h3>
+                <span class="text-[11px] font-mono text-neutral-400">EDITABLE ATELIER SPECS</span>
+              </div>
+
+              <!-- Title -->
+              <div>
+                <label class="block text-xs font-semibold text-neutral-300 mb-1.5 font-sans" for="fieldTitle">Product Title</label>
+                <input id="fieldTitle" type="text" class="luxury-input w-full p-2.5 rounded-xl font-sans text-sm font-medium" placeholder="Jewelry Title">
+              </div>
+
+              <!-- Subtitle & Brand -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-neutral-300 mb-1.5 font-sans" for="fieldSubtitle">Subtitle / Tagline</label>
+                  <input id="fieldSubtitle" type="text" class="luxury-input w-full p-2.5 rounded-xl font-sans text-xs" placeholder="e.g. Handcrafted in 925 Solid Sterling Silver">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-neutral-300 mb-1.5 font-sans" for="fieldBrand">Original Brand / Source</label>
+                  <input id="fieldBrand" type="text" class="luxury-input w-full p-2.5 rounded-xl font-sans text-xs" placeholder="Brand Name">
+                </div>
+              </div>
+
+              <!-- SKU, Price, Compare-At Price, and Category -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label class="text-xs font-semibold text-neutral-300 font-sans" for="fieldSku">Vault SKU</label>
+                    <button type="button" onclick="regenerateSku()" class="text-[10px] font-mono text-emerald-400 hover:text-emerald-300 cursor-pointer">Auto-Gen</button>
+                  </div>
+                  <input id="fieldSku" type="text" class="luxury-input w-full p-2.5 rounded-xl font-mono text-xs font-bold tracking-wider text-amber-300" placeholder="LCK-SCR-001">
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-neutral-300 mb-1.5 font-sans" for="fieldCategory">Vault Category</label>
+                  <select id="fieldCategory" class="luxury-input w-full p-2.5 rounded-xl font-sans text-xs cursor-pointer">
+                    {% for cat in categories %}
+                      <option value="{{ cat.id }}">{{ cat.name }}</option>
+                    {% empty %}
+                      <option value="1">Rings</option>
+                      <option value="2">Necklaces</option>
+                      <option value="3">Bracelets</option>
+                      <option value="4">Earrings</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+
+              <!-- Pricing Matrix with Live Rupee Telemetry -->
+              <div class="p-3.5 rounded-xl bg-[#0e1014] border border-[#21242d] flex flex-col gap-3">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-neutral-200">Pricing &amp; Valuation</span>
+                  <span class="font-mono text-neutral-400">Exchange Rate: ~₹83.15 / USD</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label id="labelFieldPrice" class="block text-[11px] text-neutral-400 mb-1 font-sans" for="fieldPrice">Retail Price ($ USD)</label>
+                    <input id="fieldPrice" oninput="updatePriceTelemetry()" type="number" step="0.01" class="luxury-input w-full p-2 rounded-lg font-mono text-xs text-white" placeholder="0.00">
+                  </div>
+                  <div>
+                    <label id="labelFieldComparePrice" class="block text-[11px] text-neutral-400 mb-1 font-sans" for="fieldComparePrice">Compare-At / MSRP ($)</label>
+                    <input id="fieldComparePrice" oninput="updatePriceTelemetry()" type="number" step="0.01" class="luxury-input w-full p-2 rounded-lg font-mono text-xs text-neutral-400" placeholder="0.00">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-neutral-400 mb-1 font-sans">Telemetry (₹ INR)</label>
+                    <div id="displayInrPrice" class="p-2 rounded-lg bg-[#171920] border border-[#21242d] font-mono text-xs font-bold text-emerald-400 flex items-center justify-between">
+                      <span>₹0</span>
+                      <span id="discountPill" class="hidden text-[9px] bg-rose-500/20 text-rose-300 px-1.5 py-0.2 rounded font-mono font-bold">-0%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Materials & Specifications (Adapts dynamically to Product Type) -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label id="labelFieldMetal" class="block text-xs font-semibold text-neutral-300 mb-1.5 font-sans" for="fieldMetal">Precious Metal</label>
+                  <input id="fieldMetal" type="text" value="" class="luxury-input w-full p-2.5 rounded-xl font-sans text-xs text-neutral-200" placeholder="e.g. OEM Service Pack or Product Type">
+                </div>
+                <div>
+                  <label id="labelFieldGemstone" class="block text-xs font-semibold text-neutral-300 mb-1.5 font-sans" for="fieldGemstone">IC / Spec Specification</label>
+                  <input id="fieldGemstone" type="text" value="" class="luxury-input w-full p-2.5 rounded-xl font-sans text-xs text-neutral-200" placeholder="e.g. 5A Flawless Cubic Zirconia or Compatibility">
+                </div>
+              </div>
+
+              <!-- Description -->
+              <div>
+                <label class="block text-xs font-semibold text-neutral-300 mb-1.5 font-sans" for="fieldDescription">Product Description</label>
+                <textarea id="fieldDescription" rows="4" class="luxury-input w-full p-3 rounded-xl font-sans text-xs leading-relaxed text-neutral-300 placeholder-neutral-600" placeholder="Write or edit product description..."></textarea>
+              </div>
+            </div>
+
+            <!-- Card: Scraped Variants & SKUs Matrix -->
+            <div class="card-surface p-5 sm:p-6 rounded-2xl flex flex-col gap-4">
+              <div class="flex items-center justify-between border-b border-white/[0.06] pb-3">
+                <div class="flex items-center gap-2">
+                  <h3 class="font-serif text-lg text-white font-normal">Variants &amp; SKU Matrix</h3>
+                  <span id="variantCountPill" class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-mono font-bold">0 VARIANTS</span>
+                </div>
+                <button type="button" onclick="addEmptyVariant()" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 cursor-pointer font-sans">
+                  <span>+ Add Variant</span>
+                </button>
+              </div>
+
+              <div class="overflow-x-auto no-scrollbar">
+                <table class="w-full text-left text-xs font-sans">
+                  <thead>
+                    <tr class="border-b border-[#21242d] text-neutral-400 font-mono text-[10px] uppercase tracking-wider">
+                      <th class="pb-2.5">Variant Title / Option</th>
+                      <th class="pb-2.5">Variant SKU</th>
+                      <th id="thVariantPrice" class="pb-2.5">Price ($)</th>
+                      <th class="pb-2.5">Stock</th>
+                      <th class="pb-2.5 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="variantsTableBody" class="divide-y divide-[#21242d]/60 font-mono">
+                    <!-- Populated dynamically by JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- RIGHT COLUMN: Images Curator & 1-Click Vault Importer (5 Cols) -->
+          <div class="lg:col-span-5 flex flex-col gap-6 sticky top-6">
+
+            <!-- Card: Image Gallery Curator -->
+            <div class="card-surface p-5 sm:p-6 rounded-2xl flex flex-col gap-4">
+              <div class="flex items-center justify-between border-b border-white/[0.06] pb-3">
+                <div class="flex items-center gap-2">
+                  <h3 class="font-serif text-lg text-white font-normal">Media &amp; Photography</h3>
+                  <span id="imageCountPill" class="px-2 py-0.5 rounded-full bg-[#111317] border border-[#21242d] text-neutral-300 text-[10px] font-mono">0 IMAGES</span>
+                </div>
+                <button type="button" onclick="promptAddCustomImage()" class="text-xs font-semibold text-champagne-400 hover:text-champagne-300 flex items-center gap-1 cursor-pointer font-sans">
+                  <span>+ Add URL</span>
+                </button>
+              </div>
+
+              <p class="text-xs text-neutral-400">
+                Select images to attach to this piece. The starred item becomes the primary showcase photo.
+              </p>
+
+              <!-- Images Grid -->
+              <div id="imagesGridContainer" class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[460px] overflow-y-auto pr-1">
+                <!-- Populated dynamically by JS -->
+              </div>
+
+              <!-- Image Stats Footer -->
+              <div class="flex items-center justify-between text-xs text-neutral-400 pt-2 border-t border-white/[0.06] font-mono">
+                <span id="selectedImagesCountLabel">0 of 0 Selected</span>
+                <button type="button" onclick="selectAllImages(true)" class="text-emerald-400 hover:underline cursor-pointer">Select All</button>
+              </div>
+            </div>
+
+            <!-- Card: 1-Click Vault Importer & Export Suite -->
+            <div class="card-surface p-5 sm:p-6 rounded-2xl flex flex-col gap-4">
+              <div class="border-b border-white/[0.06] pb-3">
+                <h3 class="font-serif text-lg text-white font-normal">Import to Atelier Vault</h3>
+                <p class="text-xs text-neutral-400 mt-0.5 font-sans">Instantly registers product, creates image links, and sets up catalog inventory.</p>
+              </div>
+
+              <!-- Success Alert Box (Populated after import) -->
+              <div id="importSuccessBox" class="hidden p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex flex-col gap-2.5">
+                <div class="flex items-center gap-2 text-emerald-400 text-xs font-semibold font-sans">
+                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
+                  <span id="importSuccessTitle">Piece Successfully Saved to Vault!</span>
+                </div>
+                <div class="flex items-center gap-2 text-xs font-mono">
+                  <a id="linkEditProduct" href="#" class="px-3 py-1.5 rounded-lg bg-[#171920] border border-emerald-500/40 text-emerald-300 hover:text-white flex items-center gap-1 cursor-pointer">
+                    <span>Edit Piece in Admin →</span>
+                  </a>
+                  <a id="linkViewProduct" href="#" target="_blank" class="px-3 py-1.5 rounded-lg bg-[#111317] border border-[#21242d] text-neutral-300 hover:text-white flex items-center gap-1 cursor-pointer">
+                    <span>View in Store ↗</span>
+                  </a>
+                </div>
+              </div>
+
+              <!-- Primary Action Button -->
+              <button id="importToVaultBtn" onclick="handleImportToVault()" type="button" class="btn-primary w-full py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold cursor-pointer font-sans shadow-lg glow-emerald">
+                <svg class="w-4 h-4 text-[#07080a]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path></svg>
+                <span id="importBtnText">Import to Products</span>
+              </button>
+
+              <!-- Secondary Action Buttons (buttons remain styled normally, no action on click) -->
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" aria-disabled="true" class="btn-secondary py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer font-sans">
+                  <svg class="w-3.5 h-3.5 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                  <span>Export JSON</span>
+                </button>
+                <button type="button" aria-disabled="true" class="btn-secondary py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer font-sans">
+                  <svg class="w-3.5 h-3.5 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                  <span>Export CSV</span>
+                </button>
+              </div>
+
+              <!-- Back to Collection (shown when inspecting from a collection) -->
+              <button id="backToCollectionCardBtn" type="button" onclick="backToCollectionList()" class="hidden btn-secondary w-full py-2.5 px-3 rounded-xl text-xs font-semibold items-center justify-center gap-1.5 cursor-pointer font-sans">
+                <span>← Back to All Collection Pieces</span>
+              </button>
+
+              <!-- Reset / Scrape Another -->
+              <button type="button" onclick="resetScraperWorkspace()" class="text-xs text-neutral-400 hover:text-white py-1 transition-colors text-center cursor-pointer font-sans">
+                Clear &amp; Scrape Another Product
+              </button>
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- Scraped History Vault in this session -->
+      <section class="card-surface p-5 sm:p-6 rounded-2xl flex flex-col gap-4">
+        <div class="flex items-center justify-between border-b border-white/[0.06] pb-3">
+          <div class="flex items-center gap-2">
+            <h3 class="font-serif text-lg text-white font-normal">Recent Scrape Cache</h3>
+            <span id="historyCountPill" class="px-2 py-0.5 rounded-full bg-[#111317] border border-[#21242d] text-neutral-400 text-[10px] font-mono">0 SAVED</span>
+          </div>
+          <button type="button" onclick="clearScrapeHistory()" class="text-xs text-neutral-400 hover:text-rose-400 cursor-pointer font-sans">Clear History</button>
+        </div>
+        <div id="scrapeHistoryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="p-4 rounded-xl bg-[#0c0d10] border border-[#21242d] text-neutral-500 text-xs text-center py-6 col-span-full font-sans">
+            No scraped products in local history yet. Enter a product URL above to begin.
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+</div>
+
+<!-- Image Lightbox Modal -->
+<div id="imageLightboxModal" class="fixed inset-0 z-50 hidden bg-[#07080a]/90 backdrop-blur-md flex items-center justify-center p-4">
+  <div class="relative max-w-2xl w-full bg-[#111317] border border-[#21242d] rounded-2xl p-4 flex flex-col items-center gap-3">
+    <button type="button" onclick="closeImageLightbox()" class="absolute top-3 right-3 text-neutral-400 hover:text-white text-lg p-1.5 cursor-pointer">✕</button>
+    <img id="lightboxImg" src="" alt="Product Preview" class="max-h-[70vh] w-auto rounded-xl object-contain">
+    <div id="lightboxCaption" class="text-xs font-mono text-neutral-400 truncate max-w-full"></div>
+  </div>
+</div>
+
+<!-- SCRAPER ENGINE FRONTEND JAVASCRIPT -->
+<script>
+// Global Scraped Product State
+let currentProduct = null;
+let currentVariants = [];
+let currentImages = [];
+let primaryImageIndex = 0;
+let scrapeHistory = [];
+let collectionProducts = [];
+let selectedBulkIndices = new Set();
+let currentCollectionMode = 'bulk';
+let collectionCurrentPage = 1;
+const COLLECTION_PAGE_SIZE = 100;
+let scrapeCancelled = false;
+let scrapeAbortController = null;
+const INR_RATE = 83.1527;
+
+// Load History from localStorage on init
+try {
+  const saved = localStorage.getItem('luckjary_scrape_history');
+  if (saved) {
+    scrapeHistory = JSON.parse(saved);
+  }
+} catch (e) {}
+
+document.addEventListener('DOMContentLoaded', () => {
+  renderHistoryGrid();
+  // Auto-init with demo if URL has demo param
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('demo') === '1') {
+    loadSampleProduct('ring');
+  }
+});
+
+// Toggle Advanced Accordion
+const toggleBtn = document.getElementById('toggleAdvancedModeBtn');
+const advContainer = document.getElementById('advancedSourceContainer');
+const advChevron = document.getElementById('advancedChevron');
+
+if (toggleBtn && advContainer) {
+  toggleBtn.addEventListener('click', () => {
+    const isHidden = advContainer.classList.contains('hidden');
+    if (isHidden) {
+      advContainer.classList.remove('hidden');
+      advContainer.classList.add('flex');
+      advChevron.style.transform = 'rotate(180deg)';
+    } else {
+      advContainer.classList.add('hidden');
+      advContainer.classList.remove('flex');
+      advChevron.style.transform = 'rotate(0deg)';
+    }
+  });
+}
+
+function setPasteMode(mode) {
+  const htmlBtn = document.getElementById('tabPasteHtml');
+  const jsonBtn = document.getElementById('tabPasteJson');
+  const csvBtn = document.getElementById('tabPasteCsv');
+  const input = document.getElementById('rawSourceInput');
+
+  [htmlBtn, jsonBtn, csvBtn].forEach(b => {
+    if (b) b.className = 'px-2.5 py-1 rounded bg-[#111317] text-neutral-400 hover:text-white border border-[#21242d] font-mono text-[11px] cursor-pointer';
+  });
+
+  if (mode === 'html' && htmlBtn) {
+    htmlBtn.className = 'px-2.5 py-1 rounded bg-[#171920] text-emerald-400 border border-emerald-500/30 font-mono text-[11px] cursor-pointer';
+    input.placeholder = 'Paste raw page source HTML (<html...> or <script type="application/ld+json">)...';
+  } else if (mode === 'json' && jsonBtn) {
+    jsonBtn.className = 'px-2.5 py-1 rounded bg-[#171920] text-emerald-400 border border-emerald-500/30 font-mono text-[11px] cursor-pointer';
+    input.placeholder = 'Paste Shopify product .json or Schema.org product JSON payload...';
+  } else if (mode === 'csv' && csvBtn) {
+    csvBtn.className = 'px-2.5 py-1 rounded bg-[#171920] text-emerald-400 border border-emerald-500/30 font-mono text-[11px] cursor-pointer';
+    input.placeholder = 'Paste Shopify Products Export CSV data here (Handle, Title, Variant SKU, Variant Price...)... or click Upload File.';
+  }
+}
+
+function handleSourceFileUpload(inputEl) {
+  const file = inputEl.files && inputEl.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    document.getElementById('rawSourceInput').value = e.target.result;
+    if (file.name.endsWith('.csv')) {
+      setPasteMode('csv');
+    } else if (file.name.endsWith('.json')) {
+      setPasteMode('json');
+    }
+    handleRawSourceScrape();
+  };
+  reader.readAsText(file);
+}
+
+// Show Feedback Alert
+function showFeedback(message, isError = false) {
+  const banner = document.getElementById('scrapeFeedbackBanner');
+  const icon = document.getElementById('feedbackIcon');
+  const text = document.getElementById('feedbackText');
+  banner.classList.remove('hidden');
+  text.textContent = message;
+
+  if (isError) {
+    banner.className = 'p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 flex items-center justify-between text-xs font-sans';
+    icon.className = 'w-6 h-6 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0';
+    icon.innerHTML = '!';
+  } else {
+    banner.className = 'p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 flex items-center justify-between text-xs font-sans';
+    icon.className = 'w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0';
+    icon.innerHTML = '✓';
+  }
+}
+
+function stopMultiPageScrape() {
+  scrapeCancelled = true;
+  if (scrapeAbortController) {
+    try { scrapeAbortController.abort(); } catch (e) {}
+  }
+  const stopBtn = document.getElementById('stopScrapeBtn');
+  if (stopBtn) {
+    stopBtn.disabled = true;
+    stopBtn.textContent = 'Stopping...';
+  }
+}
+
+function setScrapeProgress(visible, text = '', count = 0) {
+  const banner = document.getElementById('scrapeProgressBanner');
+  const txt = document.getElementById('scrapeProgressText');
+  const cnt = document.getElementById('scrapeProgressCount');
+  const stopBtn = document.getElementById('stopScrapeBtn');
+  if (!banner) return;
+  if (visible) {
+    banner.classList.remove('hidden');
+    banner.classList.add('flex');
+    if (txt) txt.textContent = text;
+    if (cnt) cnt.textContent = `${count.toLocaleString()} products`;
+    if (stopBtn) {
+      stopBtn.disabled = false;
+      stopBtn.textContent = 'Stop & Keep';
+    }
+  } else {
+    banner.classList.add('hidden');
+    banner.classList.remove('flex');
+  }
+}
+
+// Handle Scrape Submit (auto-paginates across ALL pages of a collection or store)
+async function handleScrapeSubmit(e) {
+  e.preventDefault();
+  const url = document.getElementById('targetUrlInput').value.trim();
+  if (!url) return;
+
+  scrapeCancelled = false;
+  setScrapingLoading(true);
+  setScrapeProgress(true, 'Connecting to store endpoint (page 1)...', 0);
+
+  const csrfToken = getCsrfToken();
+  const accumulatedProducts = [];
+  const seenKeys = new Set();
+  let firstProductPayload = null;
+  let page = 1;
+  let pagesFetched = 0;
+  let partialError = null;
+
+  try {
+    while (!scrapeCancelled) {
+      scrapeAbortController = new AbortController();
+      setScrapeProgress(
+        true,
+        `Scraping page ${page}... (${accumulatedProducts.length.toLocaleString()} products extracted)`,
+        accumulatedProducts.length
+      );
+
+      let res;
+      let data;
+      try {
+        res = await fetch('/admin/catalog/product/api/scrape/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken
+          },
+          body: JSON.stringify({ url: url, page: page }),
+          signal: scrapeAbortController.signal
+        });
+        data = await res.json();
+      } catch (fetchErr) {
+        if (fetchErr.name === 'AbortError' || scrapeCancelled) {
+          break;
+        }
+        if (page > 1 && accumulatedProducts.length > 0) {
+          partialError = fetchErr.message;
+          break;
+        }
+        throw fetchErr;
+      }
+
+      if (!res.ok || data.status !== 'ok') {
+        if (page > 1 && accumulatedProducts.length > 0) {
+          partialError = data.message || `Stopped on page ${page}`;
+          break;
+        }
+        showFeedback(data.message || 'Scraping failed. Try pasting the page HTML directly in the Advanced tab.', true);
+        return;
+      }
+
+      const prod = data.product;
+
+      // Single-product URL: load immediately and finish
+      if (!prod.is_collection) {
+        showFeedback(`Product "${prod.title}" extracted successfully!`);
+        loadScrapedDataIntoStudio(prod);
+        saveToHistory(prod);
+        return;
+      }
+
+      if (!firstProductPayload) {
+        firstProductPayload = { ...prod };
+      }
+
+      const incoming = Array.isArray(prod.collection_products) ? prod.collection_products : [];
+      let newAdded = 0;
+      for (const item of incoming) {
+        const dedupeKey = item.id != null ? `id:${item.id}` : (item.handle ? `h:${item.handle}` : `t:${item.title}`);
+        if (seenKeys.has(dedupeKey)) continue;
+        seenKeys.add(dedupeKey);
+        accumulatedProducts.push(item);
+        newAdded++;
+      }
+
+      if (incoming.length > 0) {
+        pagesFetched++;
+      }
+
+      setScrapeProgress(
+        true,
+        `Extracted page ${page} (${accumulatedProducts.length.toLocaleString()} total products)`,
+        accumulatedProducts.length
+      );
+
+      if (!prod.has_more || newAdded === 0 || scrapeCancelled) {
+        break;
+      }
+
+      page = prod.next_page || (page + 1);
+    }
+
+    if (accumulatedProducts.length > 0 && firstProductPayload) {
+      const totalVariants = accumulatedProducts.reduce((sum, item) => sum + (item.variants ? item.variants.length : 0), 0);
+      firstProductPayload.is_collection = true;
+      firstProductPayload.collection_products = accumulatedProducts;
+      firstProductPayload.collection_total = accumulatedProducts.length;
+      firstProductPayload.total_variants_count = totalVariants;
+      firstProductPayload.source_type = `Shopify Collection (${accumulatedProducts.length} items, ${totalVariants} variants)`;
+
+      if (scrapeCancelled) {
+        showFeedback(`Scraping paused by user at page ${page}. Kept ${accumulatedProducts.length.toLocaleString()} extracted products (${totalVariants.toLocaleString()} variants).`);
+      } else if (partialError) {
+        showFeedback(`Scraped ${accumulatedProducts.length.toLocaleString()} products across ${pagesFetched} page(s) before server notice: ${partialError}`);
+      } else {
+        showFeedback(`Extracted all ${accumulatedProducts.length.toLocaleString()} products (${totalVariants.toLocaleString()} variants) across ${pagesFetched} page(s)!`);
+      }
+
+      loadScrapedDataIntoStudio(firstProductPayload);
+      saveToHistory(firstProductPayload);
+    } else {
+      showFeedback('No products could be extracted from the provided URL.', true);
+    }
+  } catch (err) {
+    showFeedback(`Network error during scraping: ${err.message}. Try pasting raw HTML.`, true);
+  } finally {
+    scrapeAbortController = null;
+    setScrapeProgress(false);
+    setScrapingLoading(false);
+  }
+}
+
+// Handle Raw Source Scrape
+async function handleRawSourceScrape() {
+  const source = document.getElementById('rawSourceInput').value.trim();
+  if (!source) {
+    showFeedback('Please paste source HTML or JSON before parsing.', true);
+    return;
+  }
+
+  setScrapingLoading(true);
+
+  try {
+    const csrfToken = getCsrfToken();
+    const payload = {};
+    if (source.startsWith('{') || source.startsWith('[')) {
+      payload.raw_json = source;
+    } else if (source.includes('Variant SKU') || (source.includes('Handle,') && source.includes('Title,'))) {
+      payload.raw_csv = source;
+    } else {
+      payload.raw_html = source;
+    }
+
+    const res = await fetch('/admin/catalog/product/api/scrape/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': csrfToken
+      },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await res.json();
+    if (res.ok && data.status === 'ok') {
+      showFeedback(`Source parsed successfully! Extracted "${data.product.title}".`);
+      loadScrapedDataIntoStudio(data.product);
+      saveToHistory(data.product);
+    } else {
+      showFeedback(data.message || 'Could not extract product data from pasted source.', true);
+    }
+  } catch (err) {
+    showFeedback(`Parsing error: ${err.message}`, true);
+  } finally {
+    setScrapingLoading(false);
+  }
+}
+
+function setScrapingLoading(isLoading) {
+  const btn = document.getElementById('scrapeSubmitBtn');
+  const txt = document.getElementById('scrapeBtnText');
+  if (isLoading) {
+    btn.disabled = true;
+    btn.classList.add('opacity-75');
+    txt.innerHTML = '<span class="inline-block animate-spin mr-1">↻</span> Extracting Telemetry...';
+  } else {
+    btn.disabled = false;
+    btn.classList.remove('opacity-75');
+    txt.textContent = 'Scrape All';
+  }
+}
+
+// Load Scraped Data into Studio
+function loadScrapedDataIntoStudio(product, options = {}) {
+  currentProduct = product;
+  const baseSku = product.sku || generateSkuString(product.title);
+  currentVariants = Array.isArray(product.variants) && product.variants.length > 0
+    ? product.variants.map((v, i) => {
+        let skuVal = (v.sku || '').trim();
+        if (!skuVal) {
+          skuVal = `${baseSku}-V${i + 1}`;
+        }
+        return {
+          ...v,
+          sku: skuVal
+        };
+      })
+    : [{
+        title: product.is_jewelry !== false ? 'Default Luxury Fit' : 'Standard Option',
+        sku: baseSku,
+        price: product.price || 0,
+        available: true
+      }];
+
+  currentImages = Array.isArray(product.images) && product.images.length > 0
+    ? product.images.map((img, i) => ({
+        src: typeof img === 'string' ? img : img.src,
+        alt: typeof img === 'string' ? product.title : (img.alt || product.title),
+        selected: true
+      }))
+    : [{
+        src: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1000&q=80',
+        alt: product.title,
+        selected: true
+      }];
+
+  primaryImageIndex = 0;
+
+  // Reveal Section
+  const studio = document.getElementById('scrapedStudioSection');
+  studio.classList.remove('hidden');
+  studio.classList.add('flex');
+  if (!(options && options.preserveCollection)) {
+    studio.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  // Update Telemetry Header
+  document.getElementById('badgeSourceType').textContent = product.source_type || 'E-Commerce Extractor';
+  document.getElementById('telemetrySourceUrl').textContent = product.source_url || 'Direct Import';
+
+  // Fields
+  const isJewelry = product.is_jewelry !== undefined ? Boolean(product.is_jewelry) : true;
+  document.getElementById('fieldTitle').value = product.title || '';
+  document.getElementById('fieldSubtitle').value = product.subtitle || (isJewelry ? 'Handcrafted in 925 Solid Sterling Silver' : (product.category_name || ''));
+  document.getElementById('fieldBrand').value = product.brand || 'Boutique Import';
+  document.getElementById('fieldSku').value = product.sku || generateSkuString(product.title);
+
+  // Category (match existing or add Auto-Create option for detected category)
+  const applyCategorySelection = (selectEl, suggestedId, suggestedName) => {
+    if (!selectEl) return;
+    Array.from(selectEl.options).forEach(opt => {
+      if (String(opt.value).startsWith('new:')) opt.remove();
+    });
+    if (suggestedId) {
+      selectEl.value = String(suggestedId);
+    } else if (suggestedName) {
+      const existingByName = Array.from(selectEl.options).find(
+        opt => opt.textContent.trim().toLowerCase() === suggestedName.trim().toLowerCase()
+      );
+      if (existingByName) {
+        selectEl.value = existingByName.value;
+      } else {
+        const opt = document.createElement('option');
+        opt.value = `new:${suggestedName}`;
+        opt.textContent = `${suggestedName} (Auto-Create)`;
+        selectEl.insertBefore(opt, selectEl.firstChild);
+        selectEl.value = opt.value;
+      }
+    }
+  };
+  applyCategorySelection(
+    document.getElementById('fieldCategory'),
+    product.suggested_category_id,
+    product.suggested_category_name || product.category_name
+  );
+  if (product.is_collection) {
+    applyCategorySelection(
+      document.getElementById('bulkCategorySelect'),
+      product.suggested_category_id,
+      product.suggested_category_name || product.category_name
+    );
+  }
+
+  // Currency-aware labels & Price Telemetry
+  const isInrCurrency = product.currency === 'INR';
+  const lblPrice = document.getElementById('labelFieldPrice');
+  const lblCompare = document.getElementById('labelFieldComparePrice');
+  const thVarPrice = document.getElementById('thVariantPrice');
+  if (lblPrice) lblPrice.textContent = isInrCurrency ? 'Retail Price (₹ INR)' : 'Retail Price ($ USD)';
+  if (lblCompare) lblCompare.textContent = isInrCurrency ? 'Compare-At / MRP (₹)' : 'Compare-At / MSRP ($)';
+  if (thVarPrice) thVarPrice.textContent = isInrCurrency ? 'Price (₹)' : 'Price ($)';
+
+  document.getElementById('fieldPrice').value = product.price || 0;
+  document.getElementById('fieldComparePrice').value = product.compare_at_price || '';
+  updatePriceTelemetry();
+
+  // Dynamic Specification Labels & Values
+  const lblMetal = document.getElementById('labelFieldMetal');
+  const lblGemstone = document.getElementById('labelFieldGemstone');
+  if (lblMetal) lblMetal.textContent = product.spec_primary_label || (isJewelry ? 'Precious Metal' : 'Product Type / Build');
+  if (lblGemstone) lblGemstone.textContent = product.spec_secondary_label || (isJewelry ? 'IC / Spec Specification' : 'Compatibility / Specs');
+
+  document.getElementById('fieldMetal').value = product.material_primary !== undefined
+    ? product.material_primary
+    : (isJewelry ? 'OEM Service Pack' : (product.product_type || product.category_name || ''));
+  document.getElementById('fieldGemstone').value = product.material_secondary !== undefined
+    ? product.material_secondary
+    : (isJewelry ? '5A Flawless Cubic Zirconia (CZ)' : '');
+
+  // Description
+  document.getElementById('fieldDescription').value = product.description || '';
+
+  // Render Variants & Images
+  renderVariantsTable();
+  renderImagesGrid();
+
+  // Handle Multi-Product Collection Mode
+  const tabsBar = document.getElementById('collectionTabsBar');
+  const backBtn = document.getElementById('backToCollectionBtn');
+  const backCardBtn = document.getElementById('backToCollectionCardBtn');
+  const setBackButtonsVisible = (visible) => {
+    if (backBtn) {
+      backBtn.classList.toggle('hidden', !visible);
+      backBtn.classList.toggle('inline-flex', visible);
+    }
+    if (backCardBtn) {
+      backCardBtn.classList.toggle('hidden', !visible);
+      backCardBtn.classList.toggle('flex', visible);
+    }
+  };
+  if (product.is_collection && Array.isArray(product.collection_products) && product.collection_products.length > 0) {
+    collectionProducts = product.collection_products;
+    selectedBulkIndices = new Set(collectionProducts.map((_, i) => i));
+    collectionCurrentPage = 1;
+
+    tabsBar.classList.remove('hidden');
+    tabsBar.classList.add('flex');
+    setBackButtonsVisible(true);
+    document.getElementById('tabBulkCount').textContent = collectionProducts.length.toLocaleString();
+    document.getElementById('headerTotalVariants').textContent = (product.total_variants_count || collectionProducts.reduce((sum, p) => sum + (p.variants ? p.variants.length : 0), 0)).toLocaleString();
+    document.getElementById('bulkCollectionTitle').textContent = product.collection_title || 'Collection';
+    document.getElementById('bulkTotalBadge').textContent = `${collectionProducts.length.toLocaleString()} PIECES`;
+
+    renderCollectionTable();
+    switchCollectionTab('bulk');
+  } else if (options && options.preserveCollection && collectionProducts.length > 0) {
+    tabsBar.classList.remove('hidden');
+    tabsBar.classList.add('flex');
+    setBackButtonsVisible(true);
+    switchCollectionTab('single');
+  } else {
+    collectionProducts = [];
+    tabsBar.classList.add('hidden');
+    tabsBar.classList.remove('flex');
+    setBackButtonsVisible(false);
+    switchCollectionTab('single');
+  }
+
+  // Reset Success Alert
+  document.getElementById('importSuccessBox').classList.add('hidden');
+}
+
+// Switch between Bulk Collection View and Single Product Studio
+function switchCollectionTab(tab) {
+  currentCollectionMode = tab;
+  const bulkSection = document.getElementById('collectionBulkSection');
+  const singleSection = document.getElementById('scrapedStudioSection');
+  const bulkBtn = document.getElementById('tabBulkViewBtn');
+  const singleBtn = document.getElementById('tabSingleViewBtn');
+
+  if (tab === 'bulk') {
+    bulkSection.classList.remove('hidden');
+    bulkSection.classList.add('flex');
+    singleSection.classList.add('hidden');
+    singleSection.classList.remove('flex');
+
+    bulkBtn.className = 'px-4 py-2.5 rounded-xl bg-emerald-500 text-obsidian-950 font-bold text-xs font-sans shadow-md flex items-center gap-2 cursor-pointer';
+    bulkBtn.style.color = '#07080a !important;';
+    singleBtn.className = 'px-4 py-2.5 rounded-xl bg-[#171920] text-neutral-300 hover:text-white border border-[#21242d] text-xs font-semibold font-sans flex items-center gap-2 cursor-pointer';
+    singleBtn.style.color = '#e5e5e5 !important;';
+  } else {
+    singleSection.classList.remove('hidden');
+    singleSection.classList.add('flex');
+    bulkSection.classList.add('hidden');
+    bulkSection.classList.remove('flex');
+
+    singleBtn.className = 'px-4 py-2.5 rounded-xl bg-emerald-500 text-obsidian-950 font-bold text-xs font-sans shadow-md flex items-center gap-2 cursor-pointer';
+    singleBtn.style.color = '#07080a !important;';
+    bulkBtn.className = 'px-4 py-2.5 rounded-xl bg-[#171920] text-neutral-300 hover:text-white border border-[#21242d] text-xs font-semibold font-sans flex items-center gap-2 cursor-pointer';
+    bulkBtn.style.color = '#e5e5e5 !important;';
+  }
+}
+
+// Render Collection Table (paginated at 100 items/page with lazy variant rendering)
+function renderCollectionTable(filterText = '') {
+  const tbody = document.getElementById('collectionTableBody');
+  const pagBar = document.getElementById('collectionPaginationBar');
+  if (!tbody) return;
+  tbody.innerHTML = '';
+
+  const q = (filterText || '').toLowerCase().trim();
+  const filtered = collectionProducts.map((p, idx) => ({ ...p, origIndex: idx }))
+    .filter(p => !q || (p.title || '').toLowerCase().includes(q) || (p.sku || '').toLowerCase().includes(q) || (p.handle || '').toLowerCase().includes(q));
+
+  document.getElementById('bulkSelectionStatus').textContent = `${selectedBulkIndices.size.toLocaleString()} of ${collectionProducts.length.toLocaleString()} Selected`;
+  document.getElementById('bulkSelectedCount').textContent = selectedBulkIndices.size.toLocaleString();
+  document.getElementById('bulkSelectAllCount').textContent = collectionProducts.length.toLocaleString();
+
+  if (filtered.length === 0) {
+    if (pagBar) {
+      pagBar.classList.add('hidden');
+      pagBar.classList.remove('flex');
+    }
+    tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-neutral-500 font-sans text-xs">No pieces found matching "${escapeHtml(filterText)}"</td></tr>`;
+    return;
+  }
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / COLLECTION_PAGE_SIZE));
+  if (collectionCurrentPage > totalPages) collectionCurrentPage = totalPages;
+  if (collectionCurrentPage < 1) collectionCurrentPage = 1;
+
+  const startIdx = (collectionCurrentPage - 1) * COLLECTION_PAGE_SIZE;
+  const endIdx = Math.min(startIdx + COLLECTION_PAGE_SIZE, filtered.length);
+  const pageSlice = filtered.slice(startIdx, endIdx);
+
+  if (pagBar) {
+    if (filtered.length > COLLECTION_PAGE_SIZE) {
+      pagBar.classList.remove('hidden');
+      pagBar.classList.add('flex');
+      document.getElementById('collectionPageInfo').textContent = `Showing ${(startIdx + 1).toLocaleString()}–${endIdx.toLocaleString()} of ${filtered.length.toLocaleString()} pieces`;
+      document.getElementById('collectionPageNumber').textContent = `Page ${collectionCurrentPage} / ${totalPages}`;
+      document.getElementById('collectionPrevPageBtn').disabled = collectionCurrentPage <= 1;
+      document.getElementById('collectionNextPageBtn').disabled = collectionCurrentPage >= totalPages;
+    } else {
+      pagBar.classList.add('hidden');
+      pagBar.classList.remove('flex');
+    }
+  }
+
+  pageSlice.forEach(p => {
+    const idx = p.origIndex;
+    const isSelected = selectedBulkIndices.has(idx);
+    const thumb = p.images && p.images.length > 0 ? (p.images[0].src || p.images[0]) : 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=200&q=80';
+    const priceVal = parseFloat(p.price || 0);
+    const inrDisplay = p.currency === 'INR' ? Math.round(priceVal) : Math.round(priceVal * INR_RATE);
+    const varCount = p.variants ? p.variants.length : 1;
+    const minVal = p.min_price != null ? parseFloat(p.min_price) : priceVal;
+    const maxVal = p.max_price != null ? parseFloat(p.max_price) : priceVal;
+    const hasRange = minVal !== maxVal && minVal > 0 && maxVal > 0;
+    const minInr = p.currency === 'INR' ? Math.round(minVal) : Math.round(minVal * INR_RATE);
+    const maxInr = p.currency === 'INR' ? Math.round(maxVal) : Math.round(maxVal * INR_RATE);
+
+    const tr = document.createElement('tr');
+    tr.id = `bulk-row-${idx}`;
+    tr.className = `hover:bg-[#111317]/80 transition-colors ${isSelected ? 'bg-emerald-500/[0.04]' : ''}`;
+    tr.innerHTML = `
+      <td class="py-3 px-4 text-center">
+        <input type="checkbox" ${isSelected ? 'checked' : ''} onchange="toggleBulkRow(${idx}, this.checked)" class="rounded border-obsidian-700 bg-obsidian-900 text-emerald-500 focus:ring-emerald-500 cursor-pointer">
+      </td>
+      <td class="py-3 px-3">
+        <img src="${escapeHtml(thumb)}" alt="" class="w-11 h-11 rounded-lg object-cover bg-obsidian-900 border border-[#21242d]" onerror="this.src='https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=200&q=80'">
+      </td>
+      <td class="py-3 px-4 min-w-[240px]">
+        <div class="font-semibold text-white font-sans text-xs hover:text-emerald-400 transition-colors cursor-pointer" onclick="inspectSinglePiece(${idx})">${escapeHtml(p.title)}</div>
+        <div class="text-[10px] text-neutral-400 font-sans mt-0.5">${escapeHtml(p.brand || 'Boutique Import')} • <span class="font-mono text-neutral-500">${escapeHtml(p.handle || '')}</span></div>
+      </td>
+      <td class="py-3 px-4 whitespace-nowrap">
+        <div class="font-mono font-bold text-emerald-400 text-xs">₹${inrDisplay.toLocaleString('en-IN')}</div>
+        ${hasRange ? `<div class="font-mono text-[10px] text-neutral-400">Range: ₹${minInr.toLocaleString('en-IN')} – ₹${maxInr.toLocaleString('en-IN')}</div>` : (p.currency !== 'INR' ? `<div class="font-mono text-[10px] text-neutral-500">$${priceVal.toFixed(2)} USD</div>` : '')}
+      </td>
+      <td class="py-3 px-4 whitespace-nowrap">
+        <button type="button" onclick="toggleVariantsDropdown(${idx})" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#171920] hover:bg-[#1c1f28] border border-[#21242d] text-[11px] font-mono text-amber-300 cursor-pointer" title="Click to view all variant options">
+          <span>⚡ ${varCount} Variants</span>
+          <span class="text-[9px]">▾</span>
+        </button>
+      </td>
+      <td class="py-3 px-4 whitespace-nowrap font-mono text-xs text-neutral-300">
+        ${escapeHtml(p.sku || 'LCK-SCR')}
+      </td>
+      <td class="py-3 px-4 text-right whitespace-nowrap">
+        <button type="button" onclick="inspectSinglePiece(${idx})" class="btn-secondary py-1.5 px-3 rounded-lg text-[11px] font-semibold font-sans cursor-pointer hover:border-emerald-500/40">
+          Inspect &amp; Edit ↗
+        </button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+
+    // Collapsible sub-row placeholder (populated lazily when expanded)
+    const subTr = document.createElement('tr');
+    subTr.id = `variants-sub-${idx}`;
+    subTr.dataset.loaded = '0';
+    subTr.className = 'hidden bg-[#0c0d10] border-b border-[#21242d]';
+    tbody.appendChild(subTr);
+  });
+}
+
+function changeCollectionPage(delta) {
+  collectionCurrentPage += delta;
+  renderCollectionTable(document.getElementById('filterCollectionInput').value);
+  const bulkSection = document.getElementById('collectionBulkSection');
+  if (bulkSection) bulkSection.scrollIntoView({ behavior: 'smooth' });
+}
+
+function toggleVariantsDropdown(idx) {
+  const row = document.getElementById(`variants-sub-${idx}`);
+  if (!row) return;
+  if (row.dataset.loaded !== '1') {
+    const p = collectionProducts[idx];
+    if (p) {
+      const varCount = p.variants ? p.variants.length : 1;
+      row.innerHTML = `
+        <td colspan="7" class="p-3 pl-16">
+          <div class="p-3.5 rounded-xl bg-[#111317] border border-[#21242d] flex flex-col gap-2.5">
+            <div class="flex items-center justify-between text-[11px] font-sans font-semibold text-neutral-300">
+              <span>Detected Variant Specifications for "${escapeHtml(p.title)}":</span>
+              <span class="font-mono text-amber-300">${varCount} Total Options</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 max-h-52 overflow-y-auto pr-1">
+              ${(p.variants || []).map(v => `
+                <div class="p-2.5 rounded-xl bg-[#0e1014] border border-[#21242d] hover:border-emerald-500/30 transition-colors flex items-center justify-between text-xs">
+                  <div class="min-w-0 pr-2">
+                    <span class="text-neutral-200 font-sans font-medium truncate block" title="${escapeHtml(v.title || 'Standard')}">${escapeHtml(v.title || 'Standard')}</span>
+                    ${v.sku ? `<span class="text-[10px] text-amber-300 font-mono block mt-0.5 tracking-wide">SKU: ${escapeHtml(v.sku)}</span>` : ''}
+                  </div>
+                  <span class="text-emerald-400 font-bold shrink-0 font-mono">₹${p.currency === 'INR' ? Math.round(v.price || 0).toLocaleString('en-IN') : Math.round((v.price || 0) * INR_RATE).toLocaleString('en-IN')}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </td>
+      `;
+      row.dataset.loaded = '1';
+    }
+  }
+  row.classList.toggle('hidden');
+}
+
+function toggleBulkRow(idx, checked) {
+  if (checked) {
+    selectedBulkIndices.add(idx);
+  } else {
+    selectedBulkIndices.delete(idx);
+  }
+  const row = document.getElementById(`bulk-row-${idx}`);
+  if (row) {
+    if (checked) {
+      row.classList.add('bg-emerald-500/[0.04]');
+    } else {
+      row.classList.remove('bg-emerald-500/[0.04]');
+    }
+  }
+  document.getElementById('bulkSelectionStatus').textContent = `${selectedBulkIndices.size} of ${collectionProducts.length} Selected`;
+  document.getElementById('bulkSelectedCount').textContent = selectedBulkIndices.size;
+  document.getElementById('selectAllBulkCheckbox').checked = selectedBulkIndices.size === collectionProducts.length;
+}
+
+function toggleSelectAllBulk(checked) {
+  if (checked) {
+    selectedBulkIndices = new Set(collectionProducts.map((_, i) => i));
+  } else {
+    selectedBulkIndices.clear();
+  }
+  renderCollectionTable(document.getElementById('filterCollectionInput').value);
+}
+
+function filterCollectionItems(val) {
+  collectionCurrentPage = 1;
+  renderCollectionTable(val);
+}
+
+function inspectSinglePiece(idx) {
+  const p = collectionProducts[idx];
+  if (!p) return;
+  loadScrapedDataIntoStudio(p, { preserveCollection: true });
+  const tabsBar = document.getElementById('collectionTabsBar');
+  if (tabsBar && !tabsBar.classList.contains('hidden')) {
+    tabsBar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else {
+    document.getElementById('scrapedStudioSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function backToCollectionList() {
+  switchCollectionTab('bulk');
+  const tabsBar = document.getElementById('collectionTabsBar');
+  if (tabsBar) {
+    tabsBar.scrollIntoView({ behavior: 'smooth' });
+  }
+}
+
+// Bulk Import Execution
+async function executeBulkImport() {
+  const selected = Array.from(selectedBulkIndices).map(i => collectionProducts[i]);
+  if (selected.length === 0) {
+    showFeedback('Please select at least 1 piece to import.', true);
+    return;
+  }
+
+  const categoryId = document.getElementById('bulkCategorySelect').value;
+  const progressContainer = document.getElementById('bulkProgressContainer');
+  const progressBar = document.getElementById('bulkProgressBar');
+  const progressCount = document.getElementById('bulkProgressCount');
+  const progressTitle = document.getElementById('bulkProgressTitle');
+  const bulkBtn = document.getElementById('bulkImportBtn');
+  const bulkBtnText = document.getElementById('bulkImportBtnText');
+
+  progressContainer.classList.remove('hidden');
+  progressContainer.classList.add('flex');
+  bulkBtn.disabled = true;
+  bulkBtnText.innerHTML = '<span class="inline-block animate-spin mr-1">↻</span> Importing to Vault...';
+
+  const batchSize = 25;
+  let importedTotal = 0;
+  const csrfToken = getCsrfToken();
+
+  try {
+    for (let i = 0; i < selected.length; i += batchSize) {
+      const batch = selected.slice(i, i + batchSize);
+      progressTitle.textContent = `Importing batch ${Math.floor(i / batchSize) + 1} of ${Math.ceil(selected.length / batchSize)}...`;
+
+      const res = await fetch('/admin/catalog/product/api/bulk-import-scraped/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrfToken
+        },
+        body: JSON.stringify({
+          items: batch,
+          category_id: categoryId
+        })
+      });
+
+      const data = await res.json();
+      if (res.ok && data.status === 'ok') {
+        importedTotal += data.imported_count || batch.length;
+        const pct = Math.round((importedTotal / selected.length) * 100);
+        progressBar.style.width = `${pct}%`;
+        progressCount.textContent = `${importedTotal} / ${selected.length}`;
+      } else {
+        throw new Error(data.message || 'Batch import failed');
+      }
+    }
+
+    showFeedback(`Bulk Import Complete: ${importedTotal} pieces successfully imported into the Atelier Vault!`);
+  } catch (err) {
+    showFeedback(`Bulk import error: ${err.message}`, true);
+  } finally {
+    bulkBtn.disabled = false;
+    bulkBtnText.innerHTML = `Bulk Import Selected (<span id="bulkSelectedCount">${selectedBulkIndices.size}</span>)`;
+  }
+}
+
+// Export All Collection Products to CSV
+function exportBulkCsv() {
+  return; // CSV export temporarily disabled
+  if (!collectionProducts || collectionProducts.length === 0) return;
+  let csv = 'Title,Brand,Handle,Price_INR,Variants_Count,Variants_List,Images\n';
+
+  collectionProducts.forEach(p => {
+    const title = (p.title || '').replace(/"/g, '""');
+    const brand = (p.brand || '').replace(/"/g, '""');
+    const handle = p.handle || '';
+    const priceVal = parseFloat(p.price || 0);
+    const inr = p.currency === 'INR' ? Math.round(priceVal) : Math.round(priceVal * INR_RATE);
+    const varCount = p.variants ? p.variants.length : 1;
+    const varSummary = (p.variants || []).map(v => `${v.title}:${v.sku || ''}`).join(';').replace(/"/g, '""');
+    const imgSummary = (p.images || []).map(i => i.src || i).join(';');
+
+    csv += `"${title}","${brand}","${handle}","${inr}","${varCount}","${varSummary}","${imgSummary}"\n`;
+  });
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `collection-${currentProduct ? currentProduct.collection_handle || 'items' : 'scraped'}.csv`;
+  a.click();
+}
+
+// Export All Collection Products to JSON
+function exportBulkJson() {
+  return; // JSON export temporarily disabled
+  if (!collectionProducts || collectionProducts.length === 0) return;
+  const payload = {
+    collection_title: currentProduct ? currentProduct.collection_title : 'Collection',
+    total_items: collectionProducts.length,
+    exported_at: new Date().toISOString(),
+    products: collectionProducts
+  };
+
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `collection-${currentProduct ? currentProduct.collection_handle || 'items' : 'scraped'}.json`;
+  a.click();
+}
+
+// Update Price Telemetry & INR Calculation
+function updatePriceTelemetry() {
+  const priceVal = parseFloat(document.getElementById('fieldPrice').value) || 0;
+  const compVal = parseFloat(document.getElementById('fieldComparePrice').value) || 0;
+  const isDirectInr = currentProduct && currentProduct.currency === 'INR';
+  const inrVal = isDirectInr ? Math.round(priceVal) : Math.round(priceVal * INR_RATE);
+
+  const displayEl = document.getElementById('displayInrPrice');
+  const discountPill = document.getElementById('discountPill');
+
+  displayEl.firstElementChild.textContent = `₹${inrVal.toLocaleString('en-IN')}`;
+  document.getElementById('telemetryInrDisplay').textContent = `₹${inrVal.toLocaleString('en-IN')}`;
+
+  if (compVal > priceVal && priceVal > 0) {
+    const pct = Math.round(((compVal - priceVal) / compVal) * 100);
+    discountPill.textContent = `-${pct}%`;
+    discountPill.classList.remove('hidden');
+  } else {
+    discountPill.classList.add('hidden');
+  }
+}
+
+// Render Variants Table
+function renderVariantsTable() {
+  const tbody = document.getElementById('variantsTableBody');
+  const countPill = document.getElementById('variantCountPill');
+  const detectedCount = document.getElementById('detectedVariantsCount');
+
+  tbody.innerHTML = '';
+  countPill.textContent = `${currentVariants.length} VARIANTS`;
+  detectedCount.textContent = currentVariants.length;
+
+  currentVariants.forEach((v, index) => {
+    const tr = document.createElement('tr');
+    tr.className = 'hover:bg-[#111317]/60 transition-colors';
+    tr.innerHTML = `
+      <td class="py-2.5 pr-2">
+        <input type="text" value="${escapeHtml(v.title || '')}" onchange="currentVariants[${index}].title = this.value" class="luxury-input w-full p-1.5 rounded-lg text-xs font-sans">
+      </td>
+      <td class="py-2.5 pr-2">
+        <input type="text" value="${escapeHtml(v.sku || '')}" onchange="currentVariants[${index}].sku = this.value" class="luxury-input w-full p-1.5 rounded-lg text-xs font-mono text-amber-300">
+      </td>
+      <td class="py-2.5 pr-2 w-24">
+        <input type="number" step="0.01" value="${v.price !== null && v.price !== undefined ? v.price : ''}" onchange="currentVariants[${index}].price = parseFloat(this.value) || 0" class="luxury-input w-full p-1.5 rounded-lg text-xs font-mono">
+      </td>
+      <td class="py-2.5 pr-2 w-20">
+        <span class="inline-flex items-center gap-1 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full ${v.available !== false ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/10 text-rose-300 border border-rose-500/30'}">
+          ${v.available !== false ? 'In Stock' : 'Sold Out'}
+        </span>
+      </td>
+      <td class="py-2.5 text-right">
+        <button type="button" onclick="deleteVariant(${index})" class="text-neutral-500 hover:text-rose-400 transition-colors p-1 cursor-pointer" title="Remove Variant">✕</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function addEmptyVariant() {
+  const currentSku = document.getElementById('fieldSku').value || 'LCK-SCR';
+  currentVariants.push({
+    title: `Size Option ${currentVariants.length + 1}`,
+    sku: `${currentSku}-V${currentVariants.length + 1}`,
+    price: parseFloat(document.getElementById('fieldPrice').value) || 0,
+    available: true
+  });
+  renderVariantsTable();
+}
+
+function deleteVariant(index) {
+  if (currentVariants.length <= 1) {
+    showFeedback('A product must contain at least 1 specification variant.', true);
+    return;
+  }
+  currentVariants.splice(index, 1);
+  renderVariantsTable();
+}
+
+// Render Images Grid
+function renderImagesGrid() {
+  const grid = document.getElementById('imagesGridContainer');
+  const countPill = document.getElementById('imageCountPill');
+  const detectedCount = document.getElementById('detectedImagesCount');
+  const selectedCountLabel = document.getElementById('selectedImagesCountLabel');
+
+  grid.innerHTML = '';
+  countPill.textContent = `${currentImages.length} IMAGES`;
+  detectedCount.textContent = currentImages.length;
+
+  const selCount = currentImages.filter(i => i.selected).length;
+  selectedCountLabel.textContent = `${selCount} of ${currentImages.length} Selected`;
+
+  currentImages.forEach((img, index) => {
+    const isPrimary = index === primaryImageIndex;
+    const card = document.createElement('div');
+    card.className = `relative group rounded-xl overflow-hidden border transition-all ${isPrimary ? 'border-emerald-500 shadow-md ring-1 ring-emerald-500/40 bg-[#171920]' : 'border-[#21242d] bg-[#111317]'}`;
+
+    card.innerHTML = `
+      <div class="relative w-full h-32 bg-[#0c0d10] cursor-pointer flex items-center justify-center overflow-hidden" onclick="openImageLightbox('${escapeHtml(img.src)}')">
+        <img src="${escapeHtml(img.src)}" alt="Scraped Photo" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=600&q=80'">
+        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+          <span class="text-[10px] font-mono text-white bg-black/60 px-2 py-1 rounded">Zoom 🔍</span>
+        </div>
+      </div>
+      <div class="p-2 flex items-center justify-between text-xs bg-[#111317]/90 border-t border-[#21242d]">
+        <label class="flex items-center gap-1.5 cursor-pointer text-[11px] text-neutral-300">
+          <input type="checkbox" ${img.selected ? 'checked' : ''} onchange="currentImages[${index}].selected = this.checked; renderImagesGrid();" class="rounded border-obsidian-700 bg-obsidian-900 text-emerald-500 focus:ring-emerald-500">
+          <span>Include</span>
+        </label>
+        <button type="button" onclick="setPrimaryImage(${index})" class="text-[10px] font-mono px-2 py-0.5 rounded cursor-pointer ${isPrimary ? 'bg-emerald-500 text-obsidian-950 font-bold' : 'bg-[#171920] text-neutral-400 hover:text-white border border-[#21242d]'}" style="${isPrimary ? 'color: #07080a !important;' : ''}">
+          ${isPrimary ? '★ Primary' : 'Set Primary'}
+        </button>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function setPrimaryImage(index) {
+  primaryImageIndex = index;
+  if (currentImages[index]) {
+    currentImages[index].selected = true;
+  }
+  renderImagesGrid();
+}
+
+function selectAllImages(selectAll) {
+  currentImages.forEach(img => img.selected = selectAll);
+  renderImagesGrid();
+}
+
+function promptAddCustomImage() {
+  const url = prompt('Enter public high-resolution image URL:');
+  if (url && url.trim()) {
+    currentImages.push({
+      src: url.trim(),
+      alt: document.getElementById('fieldTitle').value || 'Product Image',
+      selected: true
+    });
+    renderImagesGrid();
+  }
+}
+
+// Lightbox Modal
+function openImageLightbox(src) {
+  document.getElementById('lightboxImg').src = src;
+  document.getElementById('lightboxCaption').textContent = src;
+  document.getElementById('imageLightboxModal').classList.remove('hidden');
+}
+
+function closeImageLightbox() {
+  document.getElementById('imageLightboxModal').classList.add('hidden');
+}
+
+// Auto-generate SKU
+function regenerateSku() {
+  const title = document.getElementById('fieldTitle').value;
+  const sku = generateSkuString(title);
+  document.getElementById('fieldSku').value = sku;
+  currentVariants.forEach((v, i) => {
+    v.sku = `${sku}-V${i + 1}`;
+  });
+  renderVariantsTable();
+}
+
+function generateSkuString(title) {
+  const slug = (title || 'PIECE').replace(/[^a-zA-Z0-9]/g, '').slice(0, 6).toUpperCase();
+  const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+  return `LCK-SCR-${slug || 'JEWEL'}-${rand}`;
+}
+
+// 1-Click Vault Importer
+async function handleImportToVault() {
+  const title = document.getElementById('fieldTitle').value.trim();
+  if (!title) {
+    showFeedback('Product title is required to import into the Atelier Vault.', true);
+    return;
+  }
+
+  const sku = document.getElementById('fieldSku').value.trim() || generateSkuString(title);
+  const price = parseFloat(document.getElementById('fieldPrice').value) || 0;
+  const comparePrice = parseFloat(document.getElementById('fieldComparePrice').value) || null;
+  const categoryId = document.getElementById('fieldCategory').value;
+  const description = document.getElementById('fieldDescription').value;
+  const metal = document.getElementById('fieldMetal').value;
+  const gemstone = document.getElementById('fieldGemstone').value;
+
+  const selectedImages = currentImages.filter(i => i.selected).map((img, idx) => ({
+    src: img.src,
+    alt: img.alt || title,
+    is_primary: idx === 0 || currentImages.indexOf(img) === primaryImageIndex
+  }));
+
+  if (selectedImages.length === 0 && currentImages.length > 0) {
+    selectedImages.push({ src: currentImages[0].src, is_primary: true });
+  }
+
+  // Sizing strings
+  const sizeList = currentVariants.map(v => v.title).join(', ');
+  const isJewelry = currentProduct && currentProduct.is_jewelry !== undefined ? Boolean(currentProduct.is_jewelry) : true;
+  const resolvedCategoryName = String(categoryId || '').startsWith('new:')
+    ? String(categoryId).slice(4)
+    : (currentProduct?.suggested_category_name || currentProduct?.category_name || '');
+
+  const importPayload = {
+    title: title,
+    sku: sku,
+    price: price,
+    compare_at_price: comparePrice,
+    category: categoryId,
+    category_name: resolvedCategoryName,
+    is_jewelry: isJewelry,
+    description: description,
+    karat_metal: metal !== undefined && metal !== '' ? metal : (isJewelry ? 'OEM Service Pack' : resolvedCategoryName || 'Standard'),
+    available_metals: metal !== undefined && metal !== '' ? metal : (isJewelry ? 'OEM Service Pack' : resolvedCategoryName || 'Standard'),
+    gemstone: gemstone,
+    size_category: 'universal',
+    available_sizes: sizeList,
+    inventory: 20,
+    images: selectedImages,
+    variants: currentVariants
+  };
+
+  const importBtn = document.getElementById('importToVaultBtn');
+  const importBtnText = document.getElementById('importBtnText');
+  importBtn.disabled = true;
+  importBtnText.innerHTML = '<span class="inline-block animate-spin mr-1">↻</span> Registering in Vault...';
+
+  try {
+    const csrfToken = getCsrfToken();
+    const res = await fetch('/admin/catalog/product/api/import-scraped/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': csrfToken
+      },
+      body: JSON.stringify(importPayload)
+    });
+
+    const data = await res.json();
+    if (res.ok && data.status === 'ok') {
+      showFeedback(`"${data.title}" successfully added to the Atelier Vault!`);
+      const successBox = document.getElementById('importSuccessBox');
+      successBox.classList.remove('hidden');
+      document.getElementById('importSuccessTitle').textContent = `Piece "${data.title}" (SKU: ${data.sku}) is live in the Atelier Vault!`;
+      document.getElementById('linkEditProduct').href = data.edit_url;
+      document.getElementById('linkViewProduct').href = data.detail_url;
+      successBox.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      showFeedback(data.message || 'Error importing product to vault.', true);
+    }
+  } catch (err) {
+    showFeedback(`Import error: ${err.message}`, true);
+  } finally {
+    importBtn.disabled = false;
+    importBtnText.textContent = 'Import to Products';
+  }
+}
+
+// Export to JSON
+function exportScrapedJson() {
+  return; // JSON export temporarily disabled
+  if (!currentProduct) return;
+  const isDirectInr = currentProduct && currentProduct.currency === 'INR';
+  const rawPrice = parseFloat(document.getElementById('fieldPrice').value) || 0;
+  const payload = {
+    title: document.getElementById('fieldTitle').value,
+    sku: document.getElementById('fieldSku').value,
+    price: rawPrice,
+    currency: isDirectInr ? 'INR' : 'USD',
+    compare_at_price: parseFloat(document.getElementById('fieldComparePrice').value) || null,
+    inr_price: isDirectInr ? Math.round(rawPrice) : Math.round(rawPrice * INR_RATE),
+    description: document.getElementById('fieldDescription').value,
+    metal: document.getElementById('fieldMetal').value,
+    gemstone: document.getElementById('fieldGemstone').value,
+    variants: currentVariants,
+    images: currentImages.filter(i => i.selected),
+    exported_at: new Date().toISOString()
+  };
+
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${payload.sku || 'scraped-product'}.json`;
+  a.click();
+}
+
+// Export to CSV
+function exportScrapedCsv() {
+  return; // CSV export temporarily disabled
+  if (!currentProduct) return;
+  const title = document.getElementById('fieldTitle').value.replace(/"/g, '""');
+  const sku = document.getElementById('fieldSku').value;
+  const price = document.getElementById('fieldPrice').value;
+  const comp = document.getElementById('fieldComparePrice').value;
+  const isDirectInr = currentProduct && currentProduct.currency === 'INR';
+  const inr = isDirectInr ? Math.round(parseFloat(price) || 0) : Math.round((parseFloat(price) || 0) * INR_RATE);
+  const images = currentImages.filter(i => i.selected).map(i => i.src).join(';');
+  const desc = document.getElementById('fieldDescription').value.replace(/"/g, '""');
+
+  let csv = 'Title,SKU,Price_USD,Compare_Price_USD,Price_INR,Variants,Images,Description\n';
+  const varSummary = currentVariants.map(v => `${v.title}:${v.sku}`).join(';');
+  csv += `"${title}","${sku}","${price}","${comp}","${inr}","${varSummary}","${images}","${desc}"\n`;
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${sku || 'scraped-product'}.csv`;
+  a.click();
+}
+
+function resetScraperWorkspace() {
+  currentProduct = null;
+  currentVariants = [];
+  currentImages = [];
+  collectionProducts = [];
+  document.getElementById('targetUrlInput').value = '';
+  document.getElementById('rawSourceInput').value = '';
+  document.getElementById('scrapedStudioSection').classList.add('hidden');
+  document.getElementById('scrapedStudioSection').classList.remove('flex');
+  document.getElementById('collectionBulkSection').classList.add('hidden');
+  document.getElementById('collectionBulkSection').classList.remove('flex');
+  document.getElementById('collectionTabsBar').classList.add('hidden');
+  document.getElementById('collectionTabsBar').classList.remove('flex');
+  const backBtn = document.getElementById('backToCollectionBtn');
+  if (backBtn) {
+    backBtn.classList.add('hidden');
+    backBtn.classList.remove('inline-flex');
+  }
+  const backCardBtn = document.getElementById('backToCollectionCardBtn');
+  if (backCardBtn) {
+    backCardBtn.classList.add('hidden');
+    backCardBtn.classList.remove('flex');
+  }
+  document.getElementById('scrapeFeedbackBanner').classList.add('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// History Handling
+function saveToHistory(product) {
+  const existingIdx = scrapeHistory.findIndex(h => h.title === product.title);
+  if (existingIdx !== -1) {
+    scrapeHistory.splice(existingIdx, 1);
+  }
+  scrapeHistory.unshift(product);
+  if (scrapeHistory.length > 8) scrapeHistory.pop();
+  try {
+    // Keep localStorage under quota by skipping massive collection_products payloads (>100 items)
+    const compactHistory = scrapeHistory.map(item => {
+      if (item && item.is_collection && Array.isArray(item.collection_products) && item.collection_products.length > 100) {
+        const { collection_products, ...rest } = item;
+        return { ...rest, is_collection: false, collection_products: [] };
+      }
+      return item;
+    });
+    localStorage.setItem('luckjary_scrape_history', JSON.stringify(compactHistory));
+  } catch (e) {}
+  renderHistoryGrid();
+}
+
+function renderHistoryGrid() {
+  const grid = document.getElementById('scrapeHistoryGrid');
+  const count = document.getElementById('historyCountPill');
+  count.textContent = `${scrapeHistory.length} SAVED`;
+
+  if (scrapeHistory.length === 0) {
+    grid.innerHTML = `
+      <div class="p-4 rounded-xl bg-[#0c0d10] border border-[#21242d] text-neutral-500 text-xs text-center py-6 col-span-full font-sans">
+        No scraped products in local history yet. Enter a product URL above to begin.
+      </div>
+    `;
+    return;
+  }
+
+  grid.innerHTML = '';
+  scrapeHistory.forEach((item, idx) => {
+    const thumb = item.images && item.images.length > 0 ? (item.images[0].src || item.images[0]) : 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=400&q=80';
+    const card = document.createElement('div');
+    card.className = 'p-3 rounded-xl bg-[#111317] border border-[#21242d] hover:border-emerald-500/40 transition-colors flex items-center gap-3 cursor-pointer group';
+    card.onclick = () => loadScrapedDataIntoStudio(item);
+    card.innerHTML = `
+      <img src="${escapeHtml(thumb)}" alt="" class="w-12 h-12 rounded-lg object-cover bg-obsidian-900 shrink-0">
+      <div class="min-w-0 flex-1">
+        <h4 class="text-xs font-semibold text-neutral-200 group-hover:text-emerald-400 truncate transition-colors font-sans">${escapeHtml(item.title)}</h4>
+        <div class="flex items-center gap-2 text-[10px] font-mono text-neutral-400 mt-0.5">
+          <span class="text-emerald-400 font-bold">${item.currency === 'INR' ? '₹' : '$'}${parseFloat(item.price || 0).toFixed(item.currency === 'INR' ? 0 : 2)}</span>
+          <span>•</span>
+          <span class="text-amber-300">${item.variants ? item.variants.length : 1} vars</span>
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function clearScrapeHistory() {
+  scrapeHistory = [];
+  try {
+    localStorage.removeItem('luckjary_scrape_history');
+  } catch (e) {}
+  renderHistoryGrid();
+}
+
+// Sample Products Demonstrations
+function loadSampleProduct(type) {
+  if (type === 'sparelelo') {
+    document.getElementById('targetUrlInput').value = 'https://sparelelo.com/collections/samsung-repair';
+    const form = document.getElementById('scrapeUrlForm');
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    return;
+  }
+
+  let sample;
+  if (type === 'ring') {
+    sample = {
+      source_type: 'Schema.org JSON-LD',
+      source_url: 'https://luxury-atelier.com/products/solitaire-diamond-band',
+      title: 'Seraphina Pavé Solitaire Ring',
+      subtitle: 'Handcrafted in 925 Solid Sterling Silver & 5A Flawless Cubic Zirconia',
+      brand: 'Maison Joaillerie',
+      sku: 'LCK-SCR-RING-084',
+      price: 249.00,
+      compare_at_price: 320.00,
+      description: 'The Seraphina Pavé Solitaire Ring captures eternal brilliance with a brilliant-cut center stone bordered by handset micro-pavé accents in solid OEM phone parts.',
+      variants: [
+        { title: 'US Size 5 (49.3mm)', sku: 'LCK-SCR-RING-084-5', price: 249.00, available: true },
+        { title: 'US Size 6 (51.9mm)', sku: 'LCK-SCR-RING-084-6', price: 249.00, available: true },
+        { title: 'US Size 7 (54.4mm - Popular)', sku: 'LCK-SCR-RING-084-7', price: 249.00, available: true },
+        { title: 'US Size 8 (57.0mm)', sku: 'LCK-SCR-RING-084-8', price: 249.00, available: true }
+      ],
+      images: [
+        { src: 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=1000&q=80', alt: 'Seraphina Ring front angle' },
+        { src: 'https://images.unsplash.com/photo-1603561591411-07134e71a2a9?auto=format&fit=crop&w=1000&q=80', alt: 'Seraphina Ring close detail' },
+        { src: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1000&q=80', alt: 'Seraphina Ring velvet box showcase' }
+      ]
+    };
+  } else if (type === 'pendant') {
+    sample = {
+      source_type: 'Shopify Product API',
+      source_url: 'https://celestial-finejewelry.com/products/starburst-sapphire-pendant',
+      title: 'Celeste Starburst Sapphire Pendant',
+      subtitle: 'Curated from Celestial Joaillerie',
+      brand: 'Celestial Joaillerie',
+      sku: 'LCK-SCR-PEND-192',
+      price: 195.00,
+      compare_at_price: 260.00,
+      description: 'A stellar starburst medallion radiating master-forged sterling silver rays with a brilliant blue simulated sapphire focal point.',
+      variants: [
+        { title: '16 Inch Classic Cable Chain', sku: 'LCK-SCR-PEND-192-16', price: 195.00, available: true },
+        { title: '18 Inch Adjustable Chain', sku: 'LCK-SCR-PEND-192-18', price: 215.00, available: true },
+        { title: '20 Inch Statement Rope Chain', sku: 'LCK-SCR-PEND-192-20', price: 235.00, available: true }
+      ],
+      images: [
+        { src: 'https://images.unsplash.com/photo-1599643477877-530eb83abc8e?auto=format&fit=crop&w=1000&q=80', alt: 'Celeste Sapphire Pendant' },
+        { src: 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=1000&q=80', alt: 'Lifestyle showcase model' },
+        { src: 'https://images.unsplash.com/photo-1611591475249-f81d1136b9c9?auto=format&fit=crop&w=1000&q=80', alt: 'Chain clasp macro' }
+      ]
+    };
+  } else {
+    sample = {
+      source_type: 'OpenGraph & Meta Tags',
+      source_url: 'https://haute-bangles.com/products/imperial-pave-cuff',
+      title: 'Imperial Pavé Hinged Bangle',
+      subtitle: 'Atelier Curated Piece',
+      brand: 'Imperial Joaillerie',
+      sku: 'LCK-SCR-CUFF-440',
+      price: 389.00,
+      compare_at_price: 490.00,
+      description: 'Engineered with double-safety luxury box clasp and precision pavé channels across solid OEM phone parts.',
+      variants: [
+        { title: 'Small (6.0 Inch Circumference)', sku: 'LCK-SCR-CUFF-440-S', price: 389.00, available: true },
+        { title: 'Medium (6.5 Inch - Standard)', sku: 'LCK-SCR-CUFF-440-M', price: 389.00, available: true },
+        { title: 'Large (7.0 Inch Circumference)', sku: 'LCK-SCR-CUFF-440-L', price: 410.00, available: true }
+      ],
+      images: [
+        { src: 'https://images.unsplash.com/photo-1611591475143-460d771034f8?auto=format&fit=crop&w=1000&q=80', alt: 'Imperial Bangle Front' },
+        { src: 'https://images.unsplash.com/photo-1602751584552-8ba73aad10e1?auto=format&fit=crop&w=1000&q=80', alt: 'Imperial Bangle Clasp Detail' }
+      ]
+    };
+  }
+
+  showFeedback(`Loaded sample demo: "${sample.title}" (${sample.source_type})`);
+  loadScrapedDataIntoStudio(sample);
+}
+
+// Helper: Escape HTML
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/[&<>"']/g, function(m) {
+    switch (m) {
+      case '&': return '&amp;';
+      case '<': return '&lt;';
+      case '>': return '&gt;';
+      case '"': return '&quot;';
+      case "'": return '&#39;';
+    }
+  });
+}
+
+// Helper: CSRF Token
+function getCsrfToken() {
+  const meta = document.querySelector('[name=csrfmiddlewaretoken]');
+  if (meta) return meta.value;
+  const match = document.cookie.match(/csrftoken=([^;]+)/);
+  return match ? match[1] : '';
+}
+
+// Auto-parse CSV if redirected from Vault Changelist
+window.addEventListener('DOMContentLoaded', () => {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('autoload') === 'csv') {
+    const csvData = sessionStorage.getItem('luckjary_pasted_csv');
+    if (csvData) {
+      sessionStorage.removeItem('luckjary_pasted_csv');
+      document.getElementById('rawSourceInput').value = csvData;
+      setPasteMode('csv');
+      const advContainer = document.getElementById('advancedSourceContainer');
+      const advChevron = document.getElementById('advancedChevron');
+      if (advContainer) {
+        advContainer.classList.remove('hidden');
+        advContainer.classList.add('flex');
+      }
+      if (advChevron) advChevron.style.transform = 'rotate(180deg)';
+      handleRawSourceScrape();
+    }
+  }
+});
+</script>
+
+</body>
+</html>

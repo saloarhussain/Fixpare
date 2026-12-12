@@ -1,0 +1,567 @@
+{% load i18n admin_urls static tz %}<!DOCTYPE html>
+<html class="dark h-full bg-[#07080a]" lang="en">
+<head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport">
+<title>Product Reviews &amp; Patron Testimonials | Fixpare B2B Hub</title>
+
+<!-- Google Fonts: Cormorant Garamond for luxury serif accents, Plus Jakarta Sans for UI, JetBrains Mono for codes & telemetry -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+
+<!-- Tailwind CSS CDN with Plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        obsidian: {
+          DEFAULT: '#07080a',
+          950: '#07080a',
+          900: '#0c0d10',
+          850: '#111317',
+          800: '#171920',
+          750: '#1c1f26',
+          700: '#21242d',
+          600: '#2f3440',
+          500: '#3c4252',
+        },
+        champagne: {
+          100: '#fbf7ee',
+          200: '#f4ebd4',
+          300: '#ebd9b0',
+          400: '#dfc287',
+          500: '#cca55a',
+        },
+        emerald: {
+          400: '#34d399',
+          500: '#10b981',
+          600: '#059669',
+          950: '#022c22',
+        },
+        "surface-dim": "#07080a",
+        "surface-card": "#171920",
+        "surface-container": "#111317",
+        "border-subtle": "rgba(255, 255, 255, 0.06)",
+        "border-strong": "#21242d",
+        "primary": "#10b981",
+        "text-platinum": "#e5e5e5",
+        "text-muted": "#9ca3af"
+      },
+      fontFamily: {
+        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'SFMono-Regular', 'Menlo', 'monospace']
+      }
+    }
+  }
+};
+</script>
+
+<style data-purpose="atelier-design-system">
+/* Base Resets */
+html, body {
+  background-color: #07080a !important;
+  color: #e5e5e5 !important;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  min-height: 100vh !important;
+  width: 100% !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Luxury Atelier Card Surface */
+.card-surface {
+  background: linear-gradient(145deg, rgba(23, 25, 32, 0.7) 0%, rgba(17, 19, 23, 0.95) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  backdrop-filter: blur(12px) !important;
+}
+.card-surface:hover {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.glow-emerald {
+  box-shadow: 0 0 20px -3px rgba(16, 185, 129, 0.35) !important;
+}
+
+/* Primary Button Rule: Emerald 500, Pitch Black Text, Glow, Zero Underlines */
+.btn-primary-atelier {
+  background-color: #10b981 !important;
+  color: #07080a !important;
+  font-weight: 600 !important;
+  border: 1px solid rgba(16, 185, 129, 0.35) !important;
+  text-decoration: none !important;
+  box-shadow: 0 0 20px -3px rgba(16, 185, 129, 0.35) !important;
+}
+.btn-primary-atelier:hover {
+  background-color: #34d399 !important;
+  color: #07080a !important;
+  text-decoration: none !important;
+}
+
+/* Universal Zero-Underline Policy */
+a, a *, a:hover, a:hover *, a:focus, a:active,
+button, button *, button:hover, button:focus {
+  text-decoration: none !important;
+  text-decoration-line: none !important;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #07080a;
+}
+::-webkit-scrollbar-thumb {
+  background: #21242d;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #2f3440;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+</style>
+</head>
+
+<body class="h-full bg-[#07080a] text-zinc-200 font-sans antialiased flex flex-col min-h-screen selection:bg-emerald-500/20 selection:text-emerald-300">
+
+<!-- App Container: Left Side Panel + Right Workspace Area -->
+<div class="flex flex-1 w-full min-h-screen">
+
+  <!-- Left Side Panel (Mobile Drawer & Desktop Docked Sidebar) -->
+  {% include "admin/includes/atelier_sidebar.html" with active_nav="reviews" %}
+
+  <!-- Main Content Shell -->
+  <div class="flex-1 min-w-0 flex flex-col min-h-screen overflow-x-hidden bg-[#07080a]">
+    
+    <!-- Top Universal Header Bar -->
+    {% include "admin/includes/atelier_header.html" %}
+
+    <!-- Main Workspace -->
+    <main class="flex-1 overflow-y-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 w-full">
+
+      <!-- Breadcrumbs -->
+      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs font-mono text-zinc-400 mb-4 tracking-wide overflow-hidden whitespace-nowrap">
+        <a href="{% url 'admin:index' %}" class="text-zinc-500 hover:text-zinc-300 transition-colors shrink-0 cursor-pointer">Home</a>
+        <span class="text-zinc-600 shrink-0">›</span>
+        <span class="text-zinc-200 font-medium truncate">Product Reviews</span>
+      </nav>
+
+      <!-- Page Header: Clean Title & Add Review Action Button -->
+      <div class="flex items-center justify-between gap-3 pb-3 sm:pb-4 border-b border-white/[0.06]">
+        <h1 class="text-2xl sm:text-3xl md:text-4xl font-serif text-white font-normal tracking-wide truncate">
+          Product Reviews
+        </h1>
+
+        <!-- Add Review Primary Button -->
+        <a href="{% url 'admin:catalog_productreview_add' %}" class="btn-primary-atelier inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-lg font-sans font-semibold text-xs tracking-wide transition whitespace-nowrap cursor-pointer shadow-lg shrink-0" style="color: #07080a !important; text-decoration: none !important;">
+          <svg class="w-4 h-4 stroke-[2.5]" fill="none" stroke="#07080a" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="16"></line>
+            <line x1="8" y1="12" x2="16" y2="12"></line>
+          </svg>
+          <span>Add Review</span>
+        </a>
+      </div>
+
+      <!-- Messages Alert Bar -->
+      {% if messages %}
+      <div class="space-y-2">
+        {% for message in messages %}
+        <div class="px-4 py-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-xs flex items-center justify-between">
+          <span class="flex items-center gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            {{ message }}
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <!-- Luxury Atelier KPI Telemetry Strip (Mobile: Horizontal Swipe Strip | Desktop: 4 Columns) -->
+      <section class="flex lg:grid lg:grid-cols-4 gap-2.5 sm:gap-4 overflow-x-auto no-scrollbar pb-1">
+        <!-- Metric 1: Average Rating -->
+        <div class="card-surface rounded-xl p-3 sm:p-4 border border-white/[0.06] space-y-1 min-w-[140px] sm:min-w-0 flex-1 shrink-0">
+          <span class="text-[9px] font-mono uppercase tracking-wider text-neutral-400 block font-bold">AVG RATING</span>
+          <div class="flex items-baseline gap-1.5">
+            <span class="text-xl sm:text-2xl font-bold font-mono text-white tracking-tight">{{ avg_rating_display|default:"5.0" }}</span>
+            <div class="flex text-[#dfc287] text-xs tracking-tighter">
+              ★★★★★
+            </div>
+          </div>
+          <span class="text-[10px] text-neutral-400 font-sans block truncate hidden sm:block">Based on {{ total_reviews_count|default:cl.result_count }} patron reviews</span>
+        </div>
+
+        <!-- Metric 2: Total Testimonials -->
+        <div class="card-surface rounded-xl p-3 sm:p-4 border border-white/[0.06] space-y-1 min-w-[140px] sm:min-w-0 flex-1 shrink-0">
+          <span class="text-[9px] font-mono uppercase tracking-wider text-neutral-400 block font-bold">REVIEWS</span>
+          <div class="flex items-baseline gap-1.5">
+            <span class="text-xl sm:text-2xl font-bold font-mono text-white tracking-tight">{{ total_reviews_count|default:cl.result_count }}</span>
+            <span class="text-[9px] font-mono text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20 font-bold">100% 5★</span>
+          </div>
+          <span class="text-[10px] text-neutral-400 font-sans block truncate hidden sm:block">High patron satisfaction</span>
+        </div>
+
+        <!-- Metric 3: Verified Buyers -->
+        <div class="card-surface rounded-xl p-3 sm:p-4 border border-white/[0.06] space-y-1 min-w-[140px] sm:min-w-0 flex-1 shrink-0">
+          <span class="text-[9px] font-mono uppercase tracking-wider text-neutral-400 block font-bold">VERIFIED</span>
+          <div class="flex items-baseline gap-1.5">
+            <span class="text-xl sm:text-2xl font-bold font-mono text-white tracking-tight">{{ verified_patrons_count|default:cl.result_count }}</span>
+            <span class="text-[9px] font-mono text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20 font-bold">Verified</span>
+          </div>
+          <span class="text-[10px] text-neutral-400 font-sans block truncate hidden sm:block">Authenticated orders</span>
+        </div>
+
+        <!-- Metric 4: Moderation Status -->
+        <div class="card-surface rounded-xl p-3 sm:p-4 border border-white/[0.06] space-y-1 min-w-[140px] sm:min-w-0 flex-1 shrink-0">
+          <span class="text-[9px] font-mono uppercase tracking-wider text-neutral-400 block font-bold">MODERATION</span>
+          <div class="flex items-baseline gap-1.5">
+            <span class="text-xl sm:text-2xl font-bold font-mono text-emerald-400 tracking-tight">{{ approved_count|default:cl.result_count }}</span>
+            <span class="text-[10px] text-zinc-400 font-mono">Approved</span>
+          </div>
+          <span class="text-[10px] text-neutral-400 font-sans block truncate hidden sm:block">{{ pending_count|default:"0" }} pending review</span>
+        </div>
+      </section>
+
+      <!-- Filter Chips Navigation (Single-line pills with smooth horizontal swipe) -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 text-xs">
+        <a href="?" class="px-3.5 py-1.5 rounded-full font-medium transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5 {% if not request.GET.rating__exact and not request.GET.is_approved__exact and not request.GET.is_verified_buyer__exact %}bg-emerald-500 text-[#07080a] font-bold glow-emerald{% else %}bg-[#171920] text-neutral-300 hover:text-white border border-[#21242d]{% endif %}" {% if not request.GET.rating__exact and not request.GET.is_approved__exact and not request.GET.is_verified_buyer__exact %}style="color: #07080a !important;"{% endif %}>
+          <span>All Reviews</span>
+          <span class="font-mono text-[11px] font-bold opacity-90">({{ total_reviews_count|default:cl.result_count }})</span>
+        </a>
+        <a href="?rating__exact=5" class="px-3.5 py-1.5 rounded-full font-medium transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5 {% if request.GET.rating__exact == '5' %}bg-emerald-500 text-[#07080a] font-bold glow-emerald{% else %}bg-[#171920] text-neutral-300 hover:text-white border border-[#21242d]{% endif %}" {% if request.GET.rating__exact == '5' %}style="color: #07080a !important;"{% endif %}>
+          <span>5 Stars</span>
+          <span class="font-mono text-[11px] font-bold opacity-90">({{ total_reviews_count|default:cl.result_count }})</span>
+        </a>
+        <a href="?is_verified_buyer__exact=1" class="px-3.5 py-1.5 rounded-full font-medium transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5 {% if request.GET.is_verified_buyer__exact == '1' %}bg-emerald-500 text-[#07080a] font-bold glow-emerald{% else %}bg-[#171920] text-neutral-300 hover:text-white border border-[#21242d]{% endif %}" {% if request.GET.is_verified_buyer__exact == '1' %}style="color: #07080a !important;"{% endif %}>
+          <span>Verified Patrons</span>
+        </a>
+        <a href="?is_approved__exact=1" class="px-3.5 py-1.5 rounded-full font-medium transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5 {% if request.GET.is_approved__exact == '1' %}bg-emerald-500 text-[#07080a] font-bold glow-emerald{% else %}bg-[#171920] text-neutral-300 hover:text-white border border-[#21242d]{% endif %}" {% if request.GET.is_approved__exact == '1' %}style="color: #07080a !important;"{% endif %}>
+          <span>Approved Only</span>
+        </a>
+      </div>
+
+      <!-- Main Form with Django Admin Action & Filter Support -->
+      <form id="changelist-form" method="post" action="" novalidate class="space-y-4">
+        {% csrf_token %}
+        {% if cl.formset %}
+          {{ cl.formset.management_form }}
+        {% endif %}
+
+        <!-- Toolbar: Search & Batch Action Bar -->
+        <section class="card-surface rounded-xl p-3 sm:p-3.5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-4" data-purpose="actions-toolbar">
+          
+          <!-- Batch Action Controls -->
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <div class="flex items-center gap-1.5 bg-[#121317] border border-[#21242d] rounded-lg p-1 w-full sm:w-auto">
+              <label class="text-[11px] font-mono text-neutral-400 pl-2 uppercase tracking-wider hidden sm:inline" for="action-select">Action:</label>
+              <select id="action-select" name="action" class="bg-transparent text-xs text-neutral-200 border-0 focus:ring-0 py-1 pl-2 pr-8 cursor-pointer font-sans focus:outline-none flex-1 sm:flex-initial">
+                {% if action_form %}
+                  {% for choice in action_form.fields.action.choices %}
+                    <option value="{{ choice.0 }}" class="bg-[#171920] text-neutral-200">{% if not choice.0 %}Select Batch Action{% else %}{{ choice.1 }}{% endif %}</option>
+                  {% endfor %}
+                {% else %}
+                  <option value="">Select Batch Action</option>
+                  <option value="approve_reviews" class="bg-[#171920] text-neutral-200">Approve selected reviews</option>
+                  <option value="unapprove_reviews" class="bg-[#171920] text-neutral-200">Unapprove selected reviews</option>
+                  <option value="delete_selected" class="bg-[#171920] text-neutral-200">Delete selected reviews</option>
+                {% endif %}
+              </select>
+              <button class="px-3 py-1 bg-[#171920] hover:bg-[#21242d] text-neutral-200 hover:text-white rounded text-xs font-mono font-medium transition-colors border border-[#21242d] cursor-pointer shrink-0" type="submit" name="index" value="0">
+                Run
+              </button>
+            </div>
+            <span class="text-[11px] font-mono text-neutral-400 hidden sm:inline-flex items-center px-2.5 py-1 rounded bg-[#121317] border border-[#21242d]" id="selectionCounter">
+              0 of {{ cl.result_count }} selected
+            </span>
+            <input type="hidden" name="select_across" value="0" class="select-across">
+          </div>
+
+          <!-- Quick Search Bar -->
+          <div class="flex items-center gap-2 w-full md:w-auto justify-end">
+            <div class="relative flex-1 md:flex-initial w-full md:w-64">
+              <input id="reviewsSearchInput" 
+                     name="q"
+                     class="w-full bg-[#121317] text-xs text-neutral-200 placeholder-neutral-500 rounded-lg pl-8 pr-3 py-2 border border-[#21242d] focus:border-emerald-500 focus:outline-none font-sans" 
+                     placeholder="Search patron, piece, quote..." 
+                     type="text" 
+                     value="{{ cl.query|default:'' }}">
+              <svg class="w-3.5 h-3.5 text-neutral-500 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </div>
+            {% if cl.query %}
+            <a href="?" class="p-2 text-neutral-400 hover:text-white bg-[#121317] rounded-lg border border-[#21242d] flex-shrink-0" title="Reset Search">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </a>
+            {% endif %}
+          </div>
+        </section>
+
+        <!-- ==============================================
+             1. DESKTOP REVIEWS TABLE (>= md)
+             Obsidian Card Surface, JetBrains Mono Telemetry
+             ============================================== -->
+        <div class="hidden md:block card-surface rounded-2xl shadow-xl overflow-hidden mb-6">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse font-sans text-xs" id="reviewsTable">
+              <thead>
+                <tr class="border-b border-white/[0.06] bg-obsidian-850/80 text-[11px] font-bold tracking-[0.08em] text-neutral-400 uppercase font-mono">
+                  <th class="py-3.5 px-4 w-12 text-center">
+                    <input id="action-toggle" class="w-4 h-4 rounded border-obsidian-700 bg-obsidian-900 text-emerald-500 focus:ring-emerald-500 cursor-pointer" type="checkbox" title="Select All">
+                  </th>
+                  <th class="py-3.5 px-4 font-semibold">CREATION</th>
+                  <th class="py-3.5 px-4 font-semibold">PATRON</th>
+                  <th class="py-3.5 px-4 font-semibold">RATING &amp; TESTIMONIAL</th>
+                  <th class="py-3.5 px-4 font-semibold text-center">STATUS</th>
+                  <th class="py-3.5 px-4 font-semibold text-right">DATE</th>
+                  <th class="py-3.5 px-4 font-semibold text-center w-24">ACTION</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-white/[0.04] text-zinc-200">
+                {% for review in cl.result_list %}
+                <tr class="hover:bg-white/[0.025] transition-colors group review-row" data-search="{{ review.author_name|lower }} {{ review.title|lower }} {{ review.product.title|lower }} {{ review.comment|lower }}">
+                  <td class="py-3.5 px-4 text-center">
+                    <input class="action-select w-4 h-4 rounded border-obsidian-700 bg-obsidian-900 text-emerald-500 focus:ring-emerald-500 cursor-pointer" type="checkbox" name="_selected_action" value="{{ review.pk }}">
+                  </td>
+                  <!-- Piece Details -->
+                  <td class="py-3.5 px-4 whitespace-nowrap">
+                    <div class="flex items-center gap-3">
+                      {% if review.product.images.first %}
+                      <img src="{{ review.product.images.first.image.url }}" alt="{{ review.product.title }}" class="w-9 h-9 rounded-lg object-cover border border-white/[0.08] bg-[#121317] shrink-0">
+                      {% else %}
+                      <div class="w-9 h-9 rounded-lg bg-[#181a22] border border-[#21242d] flex items-center justify-center text-xs font-mono text-[#dfc287] shrink-0">💎</div>
+                      {% endif %}
+                      <div class="min-w-0 max-w-[200px]">
+                        <a href="{% url 'admin:catalog_product_change' review.product.pk %}" class="font-bold text-white hover:text-emerald-400 transition-colors block truncate font-sans text-xs" style="text-decoration: none !important;">
+                          {{ review.product.title }}
+                        </a>
+                        <span class="text-[10px] font-mono text-neutral-400 block truncate">
+                          #{{ review.product.sku|default:"LUK-CREATION" }}
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <!-- Patron Details -->
+                  <td class="py-3.5 px-4 whitespace-nowrap">
+                    <div class="flex items-center gap-2.5">
+                      <div class="w-7 h-7 rounded-full bg-[#181a22] border border-[#21242d] flex items-center justify-center text-[11px] font-bold text-neutral-200 font-mono shrink-0">
+                        {{ review.author_name|slice:":1"|upper }}
+                      </div>
+                      <div class="min-w-0">
+                        <span class="font-semibold text-white block truncate">{{ review.author_name }}</span>
+                        {% if review.is_verified_buyer %}
+                        <span class="inline-flex items-center gap-1 text-[10px] font-mono text-emerald-400">
+                          <svg class="w-3 h-3 text-emerald-400 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                          Verified Patron
+                        </span>
+                        {% endif %}
+                      </div>
+                    </div>
+                  </td>
+                  <!-- Rating & Testimonial -->
+                  <td class="py-3.5 px-4 max-w-sm">
+                    <div class="space-y-1">
+                      <div class="flex items-center gap-2">
+                        <div class="flex text-[#dfc287] text-xs tracking-tighter">
+                          {% for i in "12345"|make_list %}
+                            {% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}
+                          {% endfor %}
+                        </div>
+                        <span class="font-bold text-white text-xs truncate">{{ review.title }}</span>
+                      </div>
+                      <p class="text-[11px] text-neutral-400 line-clamp-1 italic font-sans">
+                        "{{ review.comment }}"
+                      </p>
+                    </div>
+                  </td>
+                  <!-- Status -->
+                  <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                    {% if review.is_approved %}
+                    <span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-[#0d2822] text-[#34d399] border border-[#10b981]/35">
+                      <span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>Approved
+                    </span>
+                    {% else %}
+                    <span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-amber-950/40 text-amber-300 border border-amber-500/30">
+                      <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Pending
+                    </span>
+                    {% endif %}
+                  </td>
+                  <!-- Date -->
+                  <td class="py-3.5 px-4 text-right whitespace-nowrap font-mono text-xs text-neutral-400">
+                    {{ review.created_at|date:"M d, Y" }}
+                  </td>
+                  <!-- Action -->
+                  <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                    <a href="{% url 'admin:catalog_productreview_change' review.pk %}" class="inline-flex items-center justify-center px-4 py-1.5 rounded-lg bg-[#171920] hover:bg-[#21242d] border border-[#21242d] text-xs font-semibold text-[#e5e5e5] hover:text-white transition-all shadow-sm" style="text-decoration: none !important;">
+                      Edit
+                    </a>
+                  </td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="7" class="py-12 text-center text-neutral-500 font-mono text-xs">
+                    No patron reviews found in atelier database.
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ==============================================
+             2. MOBILE REVIEWS LIST (< md)
+             High-End Luxury Haute Atelier Cards
+             ============================================== -->
+        <div class="block md:hidden space-y-3.5">
+          {% for review in cl.result_list %}
+          <article class="card-surface rounded-2xl p-4 transition-all hover:border-emerald-500/30 shadow-xl border border-white/[0.08] space-y-3 review-row" data-search="{{ review.author_name|lower }} {{ review.title|lower }} {{ review.product.title|lower }} {{ review.comment|lower }}">
+            
+            <!-- Zone 1: Creation Header (Thumbnail + Piece Title + SKU + Approved Badge) -->
+            <div class="flex items-center justify-between gap-2.5 pb-2.5 border-b border-white/[0.06]">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <input class="action-select w-4 h-4 rounded border-obsidian-700 bg-obsidian-900 text-emerald-500 focus:ring-emerald-500 cursor-pointer shrink-0" type="checkbox" name="_selected_action" value="{{ review.pk }}">
+                {% if review.product.images.first %}
+                <img src="{{ review.product.images.first.image.url }}" alt="{{ review.product.title }}" class="w-8 h-8 rounded-lg object-cover border border-white/[0.08] bg-[#121317] shrink-0">
+                {% else %}
+                <div class="w-8 h-8 rounded-lg bg-[#181a22] border border-[#21242d] flex items-center justify-center text-xs font-mono text-[#dfc287] shrink-0">💎</div>
+                {% endif %}
+                <div class="min-w-0">
+                  <a href="{% url 'admin:catalog_product_change' review.product.pk %}" class="font-bold text-xs text-white hover:text-emerald-400 transition-colors block truncate font-sans" style="text-decoration: none !important;">
+                    {{ review.product.title }}
+                  </a>
+                  <span class="text-[10px] font-mono text-neutral-400 block truncate">
+                    #{{ review.product.sku|default:"LUK-CREATION" }}
+                  </span>
+                </div>
+              </div>
+              <div class="shrink-0">
+                {% if review.is_approved %}
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#0d2822] text-[#34d399] border border-[#10b981]/35">
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span> Approved
+                </span>
+                {% else %}
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-950/40 text-amber-300 border border-amber-500/30">
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Pending
+                </span>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Zone 2: Patron & Gold Star Rating Row -->
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <div class="w-7 h-7 rounded-full bg-[#181a22] border border-[#21242d] flex items-center justify-center text-xs font-bold text-neutral-200 font-mono shrink-0">
+                  {{ review.author_name|slice:":1"|upper }}
+                </div>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-white truncate font-sans">{{ review.author_name }}</div>
+                  {% if review.is_verified_buyer %}
+                  <div class="text-[10px] text-emerald-400 font-mono flex items-center gap-1">
+                    <span>✓ Verified Patron</span>
+                  </div>
+                  {% endif %}
+                </div>
+              </div>
+              <div class="text-[#dfc287] text-sm tracking-tight shrink-0">
+                {% for i in "12345"|make_list %}
+                  {% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}
+                {% endfor %}
+              </div>
+            </div>
+
+            <!-- Zone 3: Testimonial Quote Box -->
+            <div class="bg-obsidian-900/60 rounded-xl p-3 border border-white/[0.05] space-y-1">
+              <h4 class="text-xs font-bold text-white font-sans tracking-tight">{{ review.title }}</h4>
+              <p class="text-[11px] text-neutral-400 italic font-sans leading-relaxed">
+                "{{ review.comment }}"
+              </p>
+            </div>
+
+            <!-- Zone 4: Footer (Creation Date + Edit CTA) -->
+            <div class="pt-2.5 border-t border-white/[0.06] flex items-center justify-between gap-3">
+              <span class="text-[10px] font-mono text-neutral-500">{{ review.created_at|date:"M d, Y" }}</span>
+              <a href="{% url 'admin:catalog_productreview_change' review.pk %}" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#171920] hover:bg-[#21242d] border border-[#21242d] text-xs font-semibold text-[#e5e5e5] hover:text-white transition-all shadow-sm" style="text-decoration: none !important;">
+                <span>Edit Review</span>
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+              </a>
+            </div>
+          </article>
+          {% empty %}
+          <div class="card-surface rounded-2xl p-8 text-center text-neutral-500 font-mono text-xs">
+            No patron reviews found in atelier database.
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Result Count Footer -->
+        <div class="pt-3 text-xs text-neutral-400 font-mono flex flex-col sm:flex-row items-center justify-between gap-2">
+          <span>Showing {{ cl.result_count }} of {{ total_reviews_count|default:cl.result_count }} reviews</span>
+          <span class="text-[11px] text-neutral-500">Fixpare B2B Hub • Patron Testimonials Telemetry</span>
+        </div>
+      </form>
+
+    </main>
+  </div>
+</div>
+
+<!-- Selection and Live Search Scripts -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Select All Checkbox
+  const toggleAll = document.getElementById('action-toggle');
+  const checkboxes = document.querySelectorAll('.action-select');
+  const counter = document.getElementById('selectionCounter');
+
+  function updateCounter() {
+    const checked = document.querySelectorAll('.action-select:checked').length;
+    if (counter) {
+      counter.textContent = `${checked} of {{ cl.result_count }} selected`;
+    }
+  }
+
+  if (toggleAll) {
+    toggleAll.addEventListener('change', function() {
+      checkboxes.forEach(cb => cb.checked = toggleAll.checked);
+      updateCounter();
+    });
+  }
+
+  checkboxes.forEach(cb => {
+    cb.addEventListener('change', updateCounter);
+  });
+
+  // Client-Side Instant Live Search Filter
+  const searchInput = document.getElementById('reviewsSearchInput');
+  if (searchInput) {
+    searchInput.addEventListener('input', function() {
+      const q = this.value.trim().toLowerCase();
+      const rows = document.querySelectorAll('.review-row');
+      rows.forEach(row => {
+        const searchContent = row.getAttribute('data-search') || '';
+        const text = row.innerText.toLowerCase();
+        if (!q || searchContent.includes(q) || text.includes(q)) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+      });
+    });
+  }
+});
+</script>
+
+</body>
+</html>

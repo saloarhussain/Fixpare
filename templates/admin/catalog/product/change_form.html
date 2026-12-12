@@ -1,0 +1,1883 @@
+{% extends "admin/change_form.html" %}
+{% load i18n admin_urls static admin_modify %}
+
+{% block nav-breadcrumbs %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+{% block content_title %}{% endblock %}
+{% block content_subtitle %}{% endblock %}
+{% block object-tools %}{% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+<!-- Google Fonts: Luxury Typography Palette matching Haute Atelier Design System -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+
+<!-- Tailwind CSS v3 with Plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+
+<!-- Tailwind Custom Configuration adhering strictly to Haute Atelier Design System -->
+<script data-purpose="tailwind-config">
+    tailwind.config = {
+      important: true,
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: {
+              950: '#07080a',
+              900: '#0c0d10',
+              850: '#111317',
+              800: '#171920',
+              750: '#1c1f28',
+              700: '#21242d',
+              600: '#2f3440',
+            },
+            champagne: {
+              100: '#fbf7ee',
+              200: '#f4ebd4',
+              300: '#ebd9b0',
+              400: '#dfc287',
+              500: '#cca55a',
+            },
+            emerald: {
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+              950: '#022c22',
+            }
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+</script>
+
+<style data-purpose="atelier-product-styles">
+    /* Zero-Bullet Reset: Eradicate all Django bullet dots before navigation tabs */
+    #desktop-sidebar ul,
+    #desktop-sidebar ol,
+    #desktop-sidebar li,
+    .atelier-desktop-sidebar ul,
+    .atelier-desktop-sidebar ol,
+    .atelier-desktop-sidebar li,
+    #mobile-drawer ul,
+    #mobile-drawer li {
+      list-style: none !important;
+      list-style-type: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    #desktop-sidebar li::before,
+    #desktop-sidebar li::after,
+    .atelier-desktop-sidebar li::before,
+    .atelier-desktop-sidebar li::after {
+      content: none !important;
+      display: none !important;
+    }
+
+    /* Universal Spacious 64px Top Header Matching Home */
+    header[data-purpose="top-header"],
+    .atelier-universal-top-header {
+      height: 64px !important;
+      min-height: 64px !important;
+      max-height: 64px !important;
+      display: flex !important;
+      align-items: center !important;
+      box-sizing: border-box !important;
+    }
+    header[data-purpose="top-header"] input#universalHeaderSearch {
+      height: 40px !important;
+      min-height: 40px !important;
+      max-height: 40px !important;
+    }
+
+    /* Universal Underline Killer */
+    a, a *, a:hover, a:hover *, a:focus, a:active, button, button * {
+      text-decoration: none !important;
+      text-decoration-line: none !important;
+    }
+
+    /* Core Luxury Atelier Card Surface */
+    .card-surface {
+      background: linear-gradient(145deg, rgba(23, 25, 32, 0.7) 0%, rgba(17, 19, 23, 0.95) 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.06) !important;
+      backdrop-filter: blur(12px) !important;
+    }
+    .card-surface:hover {
+      border-color: rgba(255, 255, 255, 0.1) !important;
+    }
+
+    .glow-emerald {
+      box-shadow: 0 0 20px -3px rgba(16, 185, 129, 0.25) !important;
+    }
+
+    /* Universal Luxury Dark Inputs */
+    .glass-input,
+    #content-main select,
+    #content-main input[type="text"],
+    #content-main input[type="number"],
+    #content-main input[type="url"],
+    #content-main textarea {
+      background-color: #111317 !important;
+      background: #111317 !important;
+      border: 1px solid rgba(255, 255, 255, 0.08) !important;
+      color: #f3f4f6 !important;
+      color-scheme: dark !important;
+      outline: none !important;
+      border-radius: 8px !important;
+      transition: all 0.2s ease !important;
+      font-family: 'Plus Jakarta Sans', sans-serif !important;
+    }
+    .glass-input:focus,
+    #content-main select:focus,
+    #content-main input[type="text"]:focus,
+    #content-main input[type="number"]:focus,
+    #content-main input[type="url"]:focus,
+    #content-main textarea:focus {
+      background-color: #111317 !important;
+      border-color: rgba(16, 185, 129, 0.6) !important;
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.4) !important;
+      color: #ffffff !important;
+    }
+
+    /* Clean, fully visible select dropdown styling - prevents text clipping and ensures perfect vertical alignment */
+    #content-main select,
+    .atelier-select {
+      height: 42px !important;
+      min-height: 42px !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      padding-left: 0.875rem !important;
+      padding-right: 2.5rem !important;
+      line-height: 40px !important;
+      font-size: 0.8125rem !important;
+      font-family: 'Plus Jakarta Sans', sans-serif !important;
+      color: #f3f4f6 !important;
+      background-color: #111317 !important;
+      background-image: none !important;
+      -webkit-appearance: none !important;
+      -moz-appearance: none !important;
+      appearance: none !important;
+      box-sizing: border-box !important;
+      vertical-align: middle !important;
+      cursor: pointer !important;
+    }
+
+    #content-main select option,
+    .atelier-select option {
+      background-color: #111317 !important;
+      color: #f3f4f6 !important;
+      padding: 10px 14px !important;
+      font-size: 0.8125rem !important;
+      font-family: 'Plus Jakarta Sans', sans-serif !important;
+    }
+
+    /* Luxury Interactive Toggle & Checkbox Treatments */
+    .atelier-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 1.125rem;
+      height: 1.125rem;
+      border-radius: 0.375rem;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background-color: #111317;
+      cursor: pointer;
+      display: inline-grid;
+      place-content: center;
+      transition: all 0.2s ease;
+    }
+    .atelier-checkbox:checked {
+      background-color: #10b981;
+      border-color: #10b981;
+    }
+    .atelier-checkbox:checked::before {
+      content: "";
+      width: 0.6rem;
+      height: 0.35rem;
+      border-left: 2px solid #07080a;
+      border-bottom: 2px solid #07080a;
+      transform: rotate(-45deg) translate(1px, -1px);
+    }
+
+    /* Interactive Chip Button */
+    .atelier-chip {
+      background: #171920;
+      color: #cbd5e1;
+      border: 1px solid #21242d;
+      border-radius: 6px;
+      padding: 5px 12px;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      user-select: none;
+    }
+    .atelier-chip:hover {
+      background: #21242d;
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+    .atelier-chip.is-active {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    /* Layout flush reset */
+    #content-start,
+    #content-start.shopify-content-canvas,
+    #content,
+    #content.shopify-content-box,
+    .shopify-content-box,
+    #content-main,
+    #product_form {
+      background-color: #07080a !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      border: none !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      box-sizing: border-box !important;
+    }
+
+    /* Suppress default Django title / tools duplication */
+    .titles-and-tools,
+    .shopify-breadcrumbs-nav,
+    .shopify-messages-list,
+    .breadcrumbs,
+    .submit-row {
+      display: none !important;
+      height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="content-main" class="min-h-screen bg-obsidian-950 text-neutral-300 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-300">
+  <form {% if has_file_field %}enctype="multipart/form-data" {% endif %}action="{{ form_url }}" method="post" id="{{ opts.model_name }}_form" novalidate>
+    {% csrf_token %}
+    
+    <!-- Inline Management Forms for Django Formset Validation -->
+    {% for inline_admin_formset in inline_admin_formsets %}
+      {{ inline_admin_formset.formset.management_form }}
+      {% for inline_admin_form in inline_admin_formset %}
+        {% if inline_admin_form.original %}
+          {{ inline_admin_form.pk_field.field }}
+          {{ inline_admin_form.fk_field.field }}
+        {% endif %}
+      {% endfor %}
+    {% endfor %}
+
+    <!-- Hidden Fixed Standard Specifications -->
+    <input type="hidden" name="karat_metal" id="id_karat_metal" value="{{ adminform.form.karat_metal.value|default:'Original Service Pack' }}">
+    <input type="hidden" name="available_metals" id="id_available_metals" value="{{ adminform.form.available_metals.value|default:'Original Service Pack, OEM Pulled Grade A+' }}">
+    <input type="checkbox" name="metal_presets" value="Original Service Pack" checked style="display:none;">
+    <input type="hidden" name="certification" id="id_certification" value="{{ adminform.form.certification.value|default:'Fixpare 100% Bench-Tested & ESD Certified' }}">
+    <input type="hidden" name="gemstone" id="id_gemstone" value="{{ adminform.form.gemstone.value|default:'ESD Tested • True Tone Ready' }}">
+    <input type="hidden" name="carat_weight" id="id_carat_weight" value="{{ adminform.form.carat_weight.value|default:'6 Months DOA Warranty' }}">
+    <input type="hidden" name="dimensions" id="id_dimensions" value="{{ adminform.form.dimensions.value|default:'ESD Anti-Static Foam Tray' }}">
+
+    <!-- BEGIN: Main Content Area matching Atelier Design System -->
+    <main class="flex-1 p-4 sm:p-6 md:p-8 space-y-5 sm:space-y-6 md:space-y-7 max-w-[1720px] mx-auto w-full">
+
+      <!-- Breadcrumbs Navigation -->
+      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs font-mono text-zinc-400 tracking-wide">
+        <a href="{% url 'admin:index' %}" class="text-zinc-500 hover:text-white transition-colors cursor-pointer">Home</a>
+        <span class="text-zinc-600">›</span>
+        <a href="{% url opts|admin_urlname:'changelist' %}" class="text-zinc-500 hover:text-white transition-colors cursor-pointer">Products</a>
+        <span class="text-zinc-600">›</span>
+        <span class="text-zinc-200 font-medium font-mono">{% if original.title %}{{ original.title|truncatechars:40 }}{% else %}Add Phone Part{% endif %}</span>
+      </nav>
+
+      <!-- Dashboard-Style Hero Banner Section -->
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3.5 sm:gap-4 pb-1 sm:pb-2" data-purpose="hero-banner">
+        <div>
+          <div class="flex items-center gap-3">
+            <h1 class="text-2xl sm:text-3xl md:text-4xl font-serif text-white tracking-wide">
+              {% if original.title %}{{ original.title }}{% else %}Add Phone Part{% endif %}
+            </h1>
+            {% if original %}
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold {% if original.is_available %}bg-emerald-500/15 text-emerald-400 border border-emerald-500/30{% else %}bg-obsidian-800 text-neutral-400 border border-obsidian-700{% endif %}">
+              {% if original.is_available %}ACTIVE / AVAILABLE{% else %}DRAFT / HIDDEN{% endif %}
+            </span>
+            {% endif %}
+          </div>
+          {% if original and original.sku %}
+          <p class="text-xs md:text-sm text-neutral-400 mt-1 font-sans">
+            SKU: <span class="font-mono text-emerald-400">#{{ original.sku }}</span>
+          </p>
+          {% endif %}
+        </div>
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
+          <!-- Discard / Back Button -->
+          <a href="{% url opts|admin_urlname:'changelist' %}" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg bg-obsidian-800 hover:bg-obsidian-750 text-neutral-200 text-xs font-medium border border-obsidian-700 transition shadow-sm whitespace-nowrap cursor-pointer" style="text-decoration: none !important;">
+            <svg class="w-4 h-4 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M10 19l-7-7m0 0l7-7m-7 7h18" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
+            Discard
+          </a>
+          <!-- Save & Continue Editing -->
+          <button type="submit" name="_continue" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg bg-obsidian-800 hover:bg-obsidian-750 text-neutral-200 text-xs font-medium border border-obsidian-700 transition shadow-sm whitespace-nowrap cursor-pointer">
+            <svg class="w-4 h-4 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
+            Save &amp; Continue
+          </button>
+          <!-- Primary Action Button (Emerald with Pitch-Black Text & Glow) -->
+          <button type="submit" name="_save" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 font-semibold text-xs tracking-wide transition shadow-lg glow-emerald whitespace-nowrap cursor-pointer" style="color: #07080a !important; text-decoration: none !important;">
+            <svg class="w-4 h-4 text-[#07080a]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            Save Product
+          </button>
+        </div>
+      </div>
+
+      <!-- Validation Errors Alert Box (if any) -->
+      {% if errors %}
+      <div class="p-4 rounded-xl bg-red-950/40 border border-red-500/40 text-red-300 text-xs flex items-start gap-3">
+        <svg class="w-5 h-5 text-red-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        <div>
+          <strong class="font-semibold text-red-200">Please correct the following fields before saving:</strong>
+          <ul class="list-disc list-inside mt-1.5 space-y-0.5 text-neutral-300">
+            {% for error in adminform.form.non_field_errors %}
+              <li>{{ error }}</li>
+            {% endfor %}
+            {% for field in adminform.form %}
+              {% for error in field.errors %}
+                <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+              {% endfor %}
+            {% endfor %}
+            {% for inline_admin_formset in inline_admin_formsets %}
+              {% for error in inline_admin_formset.formset.non_form_errors %}
+                <li><strong>{{ inline_admin_formset.opts.verbose_name_plural|capfirst }}:</strong> {{ error }}</li>
+              {% endfor %}
+              {% for inline_form in inline_admin_formset.formset.forms %}
+                {% for field in inline_form %}
+                  {% for error in field.errors %}
+                    <li><strong>{{ inline_admin_formset.opts.verbose_name|capfirst }} #{{ forloop.parentloop.counter }} ({{ field.label }}):</strong> {{ error }}</li>
+                  {% endfor %}
+                {% endfor %}
+                {% for error in inline_form.non_field_errors %}
+                  <li><strong>{{ inline_admin_formset.opts.verbose_name|capfirst }} #{{ forloop.counter }}:</strong> {{ error }}</li>
+                {% endfor %}
+              {% endfor %}
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- BEGIN: Operational Grid (12 Columns: 8 Left, 4 Right) -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+
+        <!-- ============================================================
+             LEFT COLUMN: CORE IDENTITY, METALS, GEMS, SIZING, MEDIA, SEO (8 cols)
+             ============================================================ -->
+        <div class="lg:col-span-8 space-y-4 sm:space-y-5 min-w-0">
+
+          <!-- 1. CORE CREATION IDENTITY & NARRATIVE -->
+          <div class="card-surface rounded-xl p-4 sm:p-6 space-y-4" data-purpose="core-identity-card">
+            <div class="flex items-center justify-between pb-3 border-b border-obsidian-700/60">
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
+                <h2 class="text-sm font-semibold text-white tracking-wide">Product Details &amp; Identity</h2>
+              </div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 whitespace-nowrap">
+                Mandatory
+              </span>
+            </div>
+
+            <div class="space-y-4">
+              <!-- Title Field -->
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <label class="block text-xs font-semibold text-neutral-200" for="id_title">
+                    Product Title <span class="text-emerald-400">*</span>
+                  </label>
+                  <span class="text-[10px] font-mono text-neutral-400">Headline</span>
+                </div>
+                <input 
+                  type="text" 
+                  name="title" 
+                  id="id_title" 
+                  value="{{ adminform.form.title.value|default:'' }}" 
+                  required 
+                  class="glass-input w-full text-sm font-medium px-3.5 py-2.5" 
+                  placeholder="e.g. iPhone 15 Pro Max 120Hz Soft OLED Display Assembly"
+                  oninput="handleTitleInput(this.value)"
+                >
+                {% if adminform.form.title.errors %}
+                  <p class="text-red-400 text-xs mt-1">{{ adminform.form.title.errors.0 }}</p>
+                {% endif %}
+              </div>
+
+              <!-- Product URL Slug / Handle -->
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <label class="block text-xs font-medium text-neutral-300" for="id_slug">
+                    Part URL Handle (Slug) <span class="text-emerald-400 font-mono text-[10px]">&bull; High-Priority Google SEO</span>
+                  </label>
+                  <span class="text-[10px] font-mono text-neutral-500">Auto-generated from Title</span>
+                </div>
+                <div class="relative flex items-center">
+                  <span class="inline-flex items-center px-3 py-2 rounded-l-lg border border-r-0 border-obsidian-700 bg-obsidian-900 text-neutral-400 text-xs font-mono select-none">
+                    fixpare.com/product/
+                  </span>
+                  <input 
+                    type="text" 
+                    name="slug" 
+                    id="id_slug" 
+                    value="{{ adminform.form.slug.value|default:'' }}" 
+                    class="glass-input w-full text-xs font-mono px-3.5 py-2 text-emerald-400 rounded-l-none" 
+                    placeholder="e.g. iphone-15-pro-max-soft-oled"
+                    oninput="this.dataset.manual='true'; updateSeoPreview();"
+                  >
+                </div>
+                <p class="text-[11px] text-neutral-400">
+                  Clean keyword-rich URLs help repair shops find this replacement part quickly.
+                </p>
+                <input type="hidden" name="subtitle" id="id_subtitle" value="{{ adminform.form.subtitle.value|default:'' }}">
+              </div>
+
+              <!-- Description Field -->
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <label class="block text-xs font-medium text-neutral-300" for="id_description">
+                    Technical Description
+                  </label>
+                  <span class="text-[10px] font-mono text-neutral-500">Full Specs</span>
+                </div>
+                <textarea 
+                  name="description" 
+                  id="id_description" 
+                  rows="4" 
+                  class="glass-input w-full text-xs px-3.5 py-2.5 leading-relaxed" 
+                  placeholder="Enter IC chipset details, compatible model codes, brightness/refresh specs, and installation notes..."
+                >{{ adminform.form.description.value|default:'' }}</textarea>
+              </div>
+            </div>
+          </div>
+
+
+
+
+
+          <!-- 4. SIZING & VARIATIONS (CLEAN 2-BOX BUILDER) -->
+          <div class="card-surface rounded-xl p-4 sm:p-6 space-y-4" data-purpose="sizing-card">
+            <div class="flex items-center justify-between pb-3 border-b border-obsidian-700/60">
+              <div class="flex items-center gap-2">
+                <span class="text-base">📏</span>
+                <h2 class="text-sm font-semibold text-white tracking-wide">Size Variations</h2>
+              </div>
+              <span id="variationsCountBadge" class="px-2 py-0.5 rounded text-[10px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 whitespace-nowrap">
+                1 Size Variation
+              </span>
+            </div>
+
+            <div class="space-y-3">
+              <!-- Dynamic Rows Container -->
+              <div id="variationRowsList" class="space-y-2">
+                <!-- Injected via JavaScript -->
+              </div>
+
+              <!-- Action Toolbar & Storefront Preview -->
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5">
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="addVariationRow()" class="flex items-center gap-1.5 bg-[#171920] hover:bg-[#1c1f28] text-emerald-300 hover:text-white border border-emerald-500/35 hover:border-emerald-500 text-xs font-semibold px-3.5 py-2 rounded-lg transition-all cursor-pointer shadow-xs" style="text-decoration: none !important;">
+                    <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                    <span>+ Add Size Variation</span>
+                  </button>
+                  <button type="button" onclick="clearAllVariations()" class="text-xs text-neutral-400 hover:text-red-400 px-2 py-1.5 rounded transition-colors cursor-pointer" style="text-decoration: none !important;">
+                    Reset All
+                  </button>
+                </div>
+
+                <!-- Live Storefront Preview -->
+                <div class="flex items-center gap-2 text-xs">
+                  <span class="text-[11px] font-mono text-neutral-400 uppercase">Storefront Dropdown:</span>
+                  <span id="variationsLivePreview" class="font-mono text-emerald-300 bg-emerald-500/10 px-2.5 py-1 rounded border border-emerald-500/20 text-xs font-medium">
+                    7 Inches
+                  </span>
+                </div>
+              </div>
+
+              <!-- Clean Hidden Form Fields (Preserves 100% backend form handling) -->
+              <input type="hidden" name="size_category" id="id_size_category" value="{{ adminform.form.size_category.value|default:'bracelet' }}">
+              <input type="hidden" name="chain_length_or_size" id="id_chain_length_or_size" value="{{ adminform.form.chain_length_or_size.value|default:'' }}">
+              <textarea name="available_sizes" id="id_available_sizes" class="hidden">{{ adminform.form.available_sizes.value|default:'' }}</textarea>
+            </div>
+          </div>
+
+          <!-- 5. PRODUCT MEDIA & IMAGES -->
+          <div class="card-surface rounded-xl p-4 sm:p-6 space-y-4" data-purpose="media-gallery-card">
+            <div class="flex items-center justify-between pb-3 border-b border-obsidian-700/60">
+              <div class="flex items-center gap-2">
+                <span class="text-base">📷</span>
+                <h2 class="text-sm font-semibold text-white tracking-wide">Product Media &amp; Images</h2>
+              </div>
+              <span id="imageCounterBadge" class="px-2 py-0.5 rounded text-[10px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 whitespace-nowrap">
+                0 Images Attached
+              </span>
+            </div>
+
+            <!-- Upload Dropzone (Click to Upload or Drag & Drop) -->
+            <div 
+              class="border-2 border-dashed border-[#262936] hover:border-emerald-500/60 rounded-xl p-6 text-center transition-all bg-[#0d0f14]/80 hover:bg-[#12151e] cursor-pointer group select-none" 
+              onclick="document.getElementById('productImageFileInput').click()"
+              ondragover="event.preventDefault(); this.classList.add('border-emerald-500');"
+              ondragleave="this.classList.remove('border-emerald-500');"
+              ondrop="event.preventDefault(); this.classList.remove('border-emerald-500'); handleProductImageUploads(event.dataTransfer.files);"
+            >
+              <input type="file" id="productImageFileInput" accept="image/*" multiple class="hidden" onchange="handleProductImageUploads(this.files)">
+              <div class="flex flex-col items-center justify-center space-y-2">
+                <div class="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition-transform">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                </div>
+                <div class="text-xs font-semibold text-white">
+                  <span class="text-emerald-400 group-hover:underline">Click to browse photos</span> or drag &amp; drop image files here
+                </div>
+                <p class="text-[11px] text-neutral-400">
+                  Select JPG, PNG, or WEBP photos from your device. You can also paste image URLs directly.
+                </p>
+              </div>
+            </div>
+
+            <!-- Action Toolbar -->
+            <div class="flex items-center justify-between pt-1">
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="document.getElementById('productImageFileInput').click()" class="flex items-center gap-1.5 bg-[#171920] hover:bg-[#1c1f28] text-emerald-300 hover:text-white border border-emerald-500/35 hover:border-emerald-500 text-xs font-semibold px-3.5 py-2 rounded-lg transition-all cursor-pointer shadow-xs" style="text-decoration: none !important;">
+                  <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                  <span>Upload from Device</span>
+                </button>
+                <button type="button" onclick="addNewImageRow('', '', false)" class="flex items-center gap-1.5 bg-[#171920] hover:bg-[#1c1f28] text-[#e5e5e5] hover:text-white border border-[#21242d] hover:border-emerald-500/40 text-xs font-medium px-3.5 py-2 rounded-lg transition-all cursor-pointer" style="text-decoration: none !important;">
+                  <span>+ Add Image via URL</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Image Inlines Container -->
+            {% for inline_admin_formset in inline_admin_formsets %}
+              {% if inline_admin_formset.formset.prefix == 'images' %}
+                <div class="space-y-3" id="imagesFormsetList">
+                  {% for inline_form in inline_admin_formset.formset.forms %}
+                    <div class="p-3.5 sm:p-4 rounded-lg bg-obsidian-850/80 border border-obsidian-700/70 flex flex-col sm:flex-row items-start gap-4 image-inline-row" id="image_row_{{ inline_form.prefix }}">
+                      <!-- Live Thumbnail Preview -->
+                      <div class="relative w-20 h-20 sm:w-24 sm:h-24 rounded-lg bg-obsidian-900 border border-obsidian-700 p-1 shrink-0 overflow-hidden flex items-center justify-center">
+                        <img 
+                          id="preview_{{ inline_form.prefix }}" 
+                          src="{{ inline_form.image_url.value|default:'https://images.unsplash.com/photo-1603561591411-07134e71a2a9?auto=format&fit=crop&w=400&q=80' }}" 
+                          onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1603561591411-07134e71a2a9?auto=format&fit=crop&w=400&q=80';"
+                          alt="Piece preview" 
+                          class="w-full h-full object-cover rounded"
+                        >
+                      </div>
+
+                      <!-- Image Form Fields -->
+                      <div class="flex-1 space-y-2.5 w-full min-w-0">
+                        <!-- PK and FK Hidden fields -->
+                        {{ inline_form.id }}
+                        {{ inline_form.product }}
+
+                        <div class="space-y-1">
+                          <div class="flex items-center justify-between">
+                            <label class="block text-[10px] font-mono text-neutral-400 uppercase">Image Asset URL / Source *</label>
+                            <span class="text-[10px] font-mono text-emerald-400">Direct File or Web Link</span>
+                          </div>
+                          <input 
+                            type="text" 
+                            name="{{ inline_form.prefix }}-image_url" 
+                            id="id_{{ inline_form.prefix }}-image_url" 
+                            value="{{ inline_form.image_url.value|default:'' }}" 
+                            class="glass-input w-full text-xs px-3 py-1.5 font-mono text-neutral-200" 
+                            placeholder="Upload file above or paste image URL here"
+                            oninput="updateImagePreview('{{ inline_form.prefix }}', this.value)"
+                          >
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center">
+                          <div class="sm:col-span-2 space-y-1">
+                            <label class="block text-[10px] font-mono text-neutral-400 uppercase">Alt Description</label>
+                            <input 
+                              type="text" 
+                              name="{{ inline_form.prefix }}-alt_text" 
+                              id="id_{{ inline_form.prefix }}-alt_text" 
+                              value="{{ inline_form.alt_text.value|default:'' }}" 
+                              class="glass-input w-full text-xs px-2.5 py-1" 
+                              placeholder="e.g. Ring top angle view"
+                            >
+                          </div>
+                          <div class="flex items-center justify-between sm:justify-end gap-3 pt-3 sm:pt-0">
+                            <label class="inline-flex items-center gap-1.5 text-xs text-neutral-300 cursor-pointer">
+                              <input 
+                                type="checkbox" 
+                                name="{{ inline_form.prefix }}-is_primary" 
+                                id="id_{{ inline_form.prefix }}-is_primary" 
+                                class="atelier-checkbox" 
+                                {% if inline_form.is_primary.value %}checked{% endif %}
+                              >
+                              <span class="text-[11px] font-medium text-emerald-400">Primary</span>
+                            </label>
+                            
+                            <input 
+                              type="hidden" 
+                              name="{{ inline_form.prefix }}-order" 
+                              id="id_{{ inline_form.prefix }}-order" 
+                              value="{{ inline_form.order.value|default:0 }}" 
+                            >
+
+                            {% if inline_form.instance.pk %}
+                              <label class="inline-flex items-center gap-1 text-[11px] text-red-400 hover:text-red-300 cursor-pointer ml-1">
+                                <input type="checkbox" name="{{ inline_form.prefix }}-DELETE" id="id_{{ inline_form.prefix }}-DELETE" class="atelier-checkbox">
+                                <span>Delete</span>
+                              </label>
+                            {% else %}
+                              <button type="button" onclick="removeImageInlineRow('{{ inline_form.prefix }}')" class="p-1.5 text-neutral-400 hover:text-red-400 hover:bg-red-500/10 rounded transition-colors cursor-pointer" title="Delete Image">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                              </button>
+                            {% endif %}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+
+          <!-- 7. SEARCH ENGINE LISTING PREVIEW (SEO) -->
+          <div class="card-surface rounded-xl p-4 sm:p-6 space-y-4" data-purpose="seo-card">
+            <div class="flex items-center justify-between pb-3 border-b border-obsidian-700/60">
+              <div class="flex items-center gap-2">
+                <span class="text-base">🔍</span>
+                <h2 class="text-sm font-semibold text-white tracking-wide">Search Engine Listing Preview</h2>
+              </div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono text-neutral-400 bg-obsidian-800 border border-obsidian-700 whitespace-nowrap">
+                Google SERP Live
+              </span>
+            </div>
+
+            <!-- Live Google SERP Snippet Preview Box -->
+            <div class="p-4 rounded-lg bg-[#101216] border border-obsidian-700/80 space-y-1 select-none font-sans">
+              <div class="text-[11px] text-[#22c55e] font-mono tracking-tight truncate" id="seo_preview_url">
+                https://fixpare.com/products/<span id="seo_slug_display">{{ adminform.form.slug.value|default:'seraphina-pave-solitaire-ring' }}</span>
+              </div>
+              <div class="text-sm font-medium text-[#38bdf8] hover:underline cursor-pointer truncate" id="seo_preview_title">
+                {% if adminform.form.meta_title.value %}{{ adminform.form.meta_title.value }}{% elif original and original.title %}{{ original.title }}{% else %}Seraphina Pavé Solitaire Ring in OEM Service Pack | Fixpare B2B Hub{% endif %}
+              </div>
+              <div class="text-xs text-neutral-400 line-clamp-2 leading-relaxed" id="seo_preview_desc">
+                {% if adminform.form.meta_description.value %}{{ adminform.form.meta_description.value }}{% elif original and original.description %}{{ original.description }}{% else %}Handcrafted in 925 Solid Sterling Silver with 5A flawless diamond simulants. Discover timeless phone parts creations at Fixpare.{% endif %}
+              </div>
+            </div>
+
+            <div class="space-y-3 pt-2">
+              <div class="space-y-1">
+                <label class="block text-xs font-medium text-neutral-300" for="id_meta_title">SEO Page Title</label>
+                <input 
+                  type="text" 
+                  name="meta_title" 
+                  id="id_meta_title" 
+                  value="{{ adminform.form.meta_title.value|default:'' }}" 
+                  class="glass-input w-full text-xs px-3.5 py-2" 
+                  placeholder="e.g. iPhone 15 Pro Max Soft OLED Display Assembly | Fixpare"
+                  oninput="updateSeoPreview()"
+                >
+              </div>
+
+              <div class="space-y-1">
+                <label class="block text-xs font-medium text-neutral-300" for="id_meta_description">Meta Description</label>
+                <textarea 
+                  name="meta_description" 
+                  id="id_meta_description" 
+                  rows="2" 
+                  class="glass-input w-full text-xs px-3.5 py-2 leading-relaxed" 
+                  placeholder="Summarize this phone part, IC chipset, and model compatibility..."
+                  oninput="updateSeoPreview()"
+                >{{ adminform.form.meta_description.value|default:'' }}</textarea>
+              </div>
+
+              <div class="space-y-1">
+                <label class="block text-xs font-medium text-neutral-300" for="id_meta_keywords">Meta Keywords</label>
+                <input 
+                  type="text" 
+                  name="meta_keywords" 
+                  id="id_meta_keywords" 
+                  value="{{ adminform.form.meta_keywords.value|default:'phone parts, oled display, mobile battery, charging flex, repair shop wholesale, fixpare' }}" 
+                  class="glass-input w-full text-xs px-3.5 py-2 text-neutral-300"
+                >
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <!-- END: Left Column -->
+
+        <!-- ============================================================
+             RIGHT COLUMN: STATUS, VALUATION, INVENTORY, TAXONOMY (4 cols)
+             ============================================================ -->
+        <div class="lg:col-span-4 space-y-4 sm:space-y-5 lg:sticky lg:top-20 min-w-0">
+
+          <!-- 1. PRODUCT STATUS & STOREFRONT VISIBILITY -->
+          <div class="card-surface rounded-xl p-4 sm:p-6 space-y-4" data-purpose="status-visibility-card">
+            <div class="flex items-center justify-between pb-3 border-b border-obsidian-700/60">
+              <h2 class="text-sm font-semibold text-white tracking-wide">Product Status &amp; Visibility</h2>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                Live Synced
+              </span>
+            </div>
+
+            <!-- Active / Draft Toggle Switch Buttons -->
+            <div class="p-1 rounded-lg bg-obsidian-900 border border-obsidian-750 grid grid-cols-2 gap-1">
+              <button 
+                type="button" 
+                id="btnStatusActive" 
+                onclick="setProductStatus(true)" 
+                class="py-2 px-3 rounded-md text-xs font-semibold text-center transition-all cursor-pointer {% if original.is_available or not original %}bg-emerald-500 text-obsidian-950 shadow-sm{% else %}text-neutral-400 hover:text-white{% endif %}"
+              >
+                ✓ Active (Available)
+              </button>
+              <button 
+                type="button" 
+                id="btnStatusDraft" 
+                onclick="setProductStatus(false)" 
+                class="py-2 px-3 rounded-md text-xs font-semibold text-center transition-all cursor-pointer {% if original.is_available == False %}bg-obsidian-700 text-white shadow-sm{% else %}text-neutral-400 hover:text-white{% endif %}"
+              >
+                Draft / Hidden
+              </button>
+            </div>
+            <!-- Hidden Checkbox matching Django admin form -->
+            <input 
+              type="checkbox" 
+              name="is_available" 
+              id="id_is_available" 
+              style="display:none;" 
+              {% if original.is_available or not original %}checked{% endif %}
+            >
+
+
+
+            <!-- Merchandising Badge Dropdown -->
+            <div class="space-y-1.5 pt-2 border-t border-obsidian-700/60">
+              <div class="flex items-center justify-between text-[11px] font-mono text-neutral-400 uppercase tracking-wider">
+                <label for="merchandisingBadgeSelect">Storefront Badge</label>
+                <span class="text-neutral-500 text-[10px]">Merchandising</span>
+              </div>
+
+              <!-- Hidden Checkboxes for Formset & Model Compatibility -->
+              <input 
+                type="checkbox" 
+                name="is_featured" 
+                id="id_is_featured" 
+                style="display:none;" 
+                {% if original.is_featured %}checked{% endif %}
+              >
+              <input 
+                type="checkbox" 
+                name="is_bestseller" 
+                id="id_is_bestseller" 
+                style="display:none;" 
+                {% if original.is_bestseller %}checked{% endif %}
+              >
+              <input 
+                type="checkbox" 
+                name="is_new_arrival" 
+                id="id_new_arrival" 
+                style="display:none;" 
+                {% if original.is_new_arrival %}checked{% endif %}
+              >
+
+              <div class="relative">
+                <select 
+                  id="merchandisingBadgeSelect" 
+                  class="glass-input atelier-select w-full appearance-none rounded-lg text-xs px-3.5 pr-10 py-2.5 cursor-pointer text-neutral-200"
+                  onchange="handleMerchandisingBadgeChange(this.value)"
+                >
+                  <option value="none">None (Standard Listing)</option>
+                  <option value="featured" {% if original.is_featured %}selected{% endif %}>★ Featured Part (Homepage)</option>
+                  <option value="bestseller" {% if original.is_bestseller %}selected{% endif %}>⚡ Fast Mover (Top Shop SKU)</option>
+                  <option value="new_arrival" {% if original.is_new_arrival %}selected{% endif %}>✦ New Stock (Latest Drop)</option>
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-neutral-400">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. FINANCIAL TELEMETRY & PRICING -->
+          <div class="card-surface rounded-xl p-4 sm:p-6 space-y-4" data-purpose="pricing-card">
+            <div class="flex items-center justify-between pb-3 border-b border-obsidian-700/60">
+              <div class="flex items-center gap-2">
+                <span class="text-base">₹</span>
+                <h2 class="text-sm font-semibold text-white tracking-wide">Financial Logic &amp; Pricing</h2>
+              </div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 whitespace-nowrap">
+                Receivable
+              </span>
+            </div>
+
+            <div class="space-y-3.5">
+              <!-- Price Field (INR) -->
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <label class="block text-xs font-medium text-neutral-300" for="id_price">
+                    Client Price (INR ₹) <span class="text-emerald-400">*</span>
+                  </label>
+                  <span class="text-[10px] font-mono text-neutral-400" id="usdEquivalent">≈ $0.00 USD</span>
+                </div>
+                <div class="relative flex items-center">
+                  <span class="absolute left-3.5 text-neutral-400 font-mono text-sm">₹</span>
+                  <input 
+                    type="number" 
+                    step="0.01" 
+                    name="price" 
+                    id="id_price" 
+                    value="{{ adminform.form.price.value|default:'' }}" 
+                    required 
+                    class="glass-input w-full text-sm font-mono font-semibold pl-8 pr-3.5 py-2.5 text-white" 
+                    placeholder="3780.00"
+                    oninput="calculateValuation()"
+                  >
+                </div>
+                {% if adminform.form.price.errors %}
+                  <p class="text-red-400 text-xs mt-1">{{ adminform.form.price.errors.0 }}</p>
+                {% endif %}
+              </div>
+
+              <!-- Compare-At Price -->
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <label class="block text-xs font-medium text-neutral-300" for="id_compare_at_price">
+                    Compare-At Retail Price (INR ₹)
+                  </label>
+                  <span class="text-[10px] font-mono text-neutral-500">MSRP / Original</span>
+                </div>
+                <div class="relative flex items-center">
+                  <span class="absolute left-3.5 text-neutral-400 font-mono text-sm">₹</span>
+                  <input 
+                    type="number" 
+                    step="0.01" 
+                    name="compare_at_price" 
+                    id="id_compare_at_price" 
+                    value="{{ adminform.form.compare_at_price.value|default:'' }}" 
+                    class="glass-input w-full text-xs font-mono pl-8 pr-3.5 py-2 text-neutral-300" 
+                    placeholder="4200.00"
+                    oninput="calculateValuation()"
+                  >
+                </div>
+              </div>
+
+              <!-- Live Savings & Margin Badge -->
+              <div id="savingsBadgeContainer" class="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-center justify-between" style="display:none;">
+                <span class="flex items-center gap-1.5">
+                  <span>🏷️</span> <strong id="savingsText">Client Savings: ₹0 (0% OFF)</strong>
+                </span>
+                <span class="text-[10px] font-mono text-emerald-300">Optimal Promotion</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. INVENTORY & SKU VAULT -->
+          <div class="card-surface rounded-xl p-4 sm:p-6 space-y-4" data-purpose="inventory-card">
+            <div class="flex items-center justify-between pb-3 border-b border-obsidian-700/60">
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-neutral-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
+                <h2 class="text-sm font-semibold text-white tracking-wide">Inventory &amp; SKU Hub</h2>
+              </div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 whitespace-nowrap">
+                Stock Tracked
+              </span>
+            </div>
+
+            <div class="space-y-3.5">
+              <!-- SKU Field -->
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <label class="block text-xs font-medium text-neutral-300" for="id_sku">
+                    Fixpare SKU Identifier
+                  </label>
+                  <button type="button" onclick="autoGenerateSku()" class="text-[10px] font-mono text-emerald-400 hover:text-emerald-300 transition cursor-pointer">
+                    ✦ Auto-Generate SKU
+                  </button>
+                </div>
+                <input 
+                  type="text" 
+                  name="sku" 
+                  id="id_sku" 
+                  value="{{ adminform.form.sku.value|default:'' }}" 
+                  class="glass-input w-full text-xs font-mono font-semibold px-3.5 py-2 text-emerald-400 tracking-wider" 
+                  placeholder="e.g. FXP-DSP-15PM"
+                >
+              </div>
+
+              <!-- Inventory Units -->
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <label class="block text-xs font-medium text-neutral-300" for="id_inventory">
+                    Available Stock Units <span class="text-emerald-400">*</span>
+                  </label>
+                  <span class="text-[10px] font-mono text-neutral-400" id="stockStatusLabel">Optimal Stock</span>
+                </div>
+                <input 
+                  type="number" 
+                  name="inventory" 
+                  id="id_inventory" 
+                  value="{{ adminform.form.inventory.value|default:25 }}" 
+                  required 
+                  class="glass-input w-full text-sm font-mono font-semibold px-3.5 py-2 text-white" 
+                  placeholder="25"
+                  oninput="handleInventoryChange(this.value)"
+                >
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. ATELIER TAXONOMY & CLASSIFICATION -->
+          <div class="card-surface rounded-xl p-4 sm:p-6 space-y-4" data-purpose="taxonomy-card">
+            <div class="flex items-center justify-between pb-3 border-b border-obsidian-700/60">
+              <h2 class="text-sm font-semibold text-white tracking-wide">Part Organization &amp; Brand</h2>
+              <span class="text-[10px] font-mono text-neutral-400">Fixpare Catalog</span>
+            </div>
+
+            <div class="space-y-3.5">
+              <!-- Category Field -->
+              <div class="space-y-1.5">
+                <label class="block text-xs font-medium text-neutral-300" for="id_category">
+                  Part Category <span class="text-emerald-400">*</span>
+                </label>
+                <div class="relative">
+                  <select class="glass-input atelier-select w-full appearance-none rounded-lg text-xs px-3.5 pr-10 cursor-pointer" id="id_category" name="category" required onchange="handleCategoryChange(this)">
+                    {% for choice_val, choice_label in adminform.form.category.field.choices %}
+                      <option value="{{ choice_val }}" {% if adminform.form.category.value|stringformat:"s" == choice_val|stringformat:"s" %}selected{% endif %}>{{ choice_label }}</option>
+                    {% endfor %}
+                  </select>
+                  <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-neutral-400">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Device Brand Field -->
+              <div class="space-y-1.5">
+                <label class="block text-xs font-medium text-neutral-300" for="id_collection">
+                  Device Brand
+                </label>
+                <div class="relative">
+                  <select class="glass-input atelier-select w-full appearance-none rounded-lg text-xs px-3.5 pr-10 cursor-pointer" id="id_collection" name="collection">
+                    {% for choice_val, choice_label in adminform.form.collection.field.choices %}
+                      <option value="{{ choice_val }}" {% if adminform.form.collection.value|stringformat:"s" == choice_val|stringformat:"s" %}selected{% endif %}>{{ choice_label }}</option>
+                    {% endfor %}
+                  </select>
+                  <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-neutral-400">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
+                  </div>
+                </div>
+              </div>
+
+              <input type="hidden" name="style" id="id_style" value="{{ adminform.form.style.value|default:'display' }}">
+            </div>
+          </div>
+
+          <!-- 5. STICKY ACTION BUTTONS PANEL -->
+          <div class="card-surface rounded-xl p-4 space-y-2.5">
+            <button type="submit" name="_save" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 font-semibold text-xs tracking-wide transition shadow-lg glow-emerald cursor-pointer" style="color: #07080a !important; text-decoration: none !important;">
+              <svg class="w-4 h-4 text-[#07080a]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              Save Phone Part
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="submit" name="_continue" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-obsidian-800 hover:bg-obsidian-750 text-neutral-200 text-xs font-medium border border-obsidian-700 transition cursor-pointer">
+                Save &amp; Continue
+              </button>
+              <a href="{% url opts|admin_urlname:'changelist' %}" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-obsidian-800 hover:bg-obsidian-750 text-neutral-300 text-xs font-medium border border-obsidian-700 transition cursor-pointer" style="text-decoration: none !important;">
+                Cancel
+              </a>
+            </div>
+          </div>
+
+
+
+          <!-- 6. BENCH QC & ESD INSTALLATION DIRECTIVES -->
+          <div class="card-surface rounded-xl p-4 sm:p-6 space-y-4" data-purpose="craftsmanship-card">
+            <div class="flex items-center justify-between pb-3 border-b border-obsidian-700/60">
+              <div class="flex items-center gap-2">
+                <span class="text-base">🔬</span>
+                <h2 class="text-sm font-semibold text-white tracking-wide">Bench QC &amp; Installation Directives</h2>
+              </div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono text-champagne-400 bg-champagne-500/10 border border-champagne-500/20 whitespace-nowrap">
+                6-Mo DOA
+              </span>
+            </div>
+
+            <div class="space-y-3.5">
+              <div class="space-y-1.5">
+                <label class="block text-xs font-medium text-neutral-300" for="id_craftsmanship_details">
+                  Fixture QC &amp; Testing Statement
+                </label>
+                <textarea 
+                  name="craftsmanship_details" 
+                  id="id_craftsmanship_details" 
+                  rows="3" 
+                  class="glass-input w-full text-xs px-3.5 py-2.5 leading-relaxed"
+                >{{ adminform.form.craftsmanship_details.value|default:"Every unit undergoes multi-point fixture testing for touch response, brightness uniformity, dead pixels, and flex connector continuity before ESD anti-static sealing." }}</textarea>
+              </div>
+
+              <div class="space-y-1.5">
+                <label class="block text-xs font-medium text-neutral-300" for="id_care_instructions">
+                  Technician Handling &amp; Warranty Precautions
+                </label>
+                <textarea 
+                  name="care_instructions" 
+                  id="id_care_instructions" 
+                  rows="3" 
+                  class="glass-input w-full text-xs px-3.5 py-2.5 leading-relaxed"
+                >{{ adminform.form.care_instructions.value|default:"Dry-test display/flex assembly on motherboard before peeling protective film or applying adhesive. Ground bench with an ESD wrist strap." }}</textarea>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <!-- END: Right Column -->
+
+      </section>
+      <!-- END: Operational Grid -->
+
+    </main>
+  </form>
+</div>
+
+<!-- Interactive Client-side Scripting adhering to Haute Atelier Specifications -->
+<script data-purpose="atelier-product-script">
+// Ring Size Standards Framework
+const STANDARD_RING_SIZES = [
+  'US Size 4 (46.8mm circumference)',
+  'US Size 4.5 (48.0mm circumference)',
+  'US Size 5 (49.3mm circumference)',
+  'US Size 5.5 (50.6mm circumference)',
+  'US Size 6 (51.9mm circumference)',
+  'US Size 6.5 (53.1mm circumference)',
+  'US Size 7 (54.4mm - Most Popular)',
+  'US Size 7.5 (55.7mm circumference)',
+  'US Size 8 (57.0mm circumference)',
+  'US Size 8.5 (58.3mm circumference)',
+  'US Size 9 (59.5mm circumference)',
+  'US Size 9.5 (60.8mm circumference)',
+  'US Size 10 (62.1mm circumference)',
+  'US Size 10.5 (63.4mm circumference)',
+  'US Size 11 (64.6mm circumference)',
+  'US Size 11.5 (65.9mm circumference)',
+  'US Size 12 (67.2mm circumference)',
+  'US Size 12.5 (68.5mm circumference)',
+  'US Size 13 (69.7mm circumference)'
+];
+
+const SUITES = {
+  women: [
+    'US Size 5 (49.3mm circumference)',
+    'US Size 5.5 (50.6mm circumference)',
+    'US Size 6 (51.9mm circumference)',
+    'US Size 6.5 (53.1mm circumference)',
+    'US Size 7 (54.4mm - Most Popular)',
+    'US Size 7.5 (55.7mm circumference)',
+    'US Size 8 (57.0mm circumference)',
+    'US Size 8.5 (58.3mm circumference)',
+    'US Size 9 (59.5mm circumference)'
+  ],
+  men: [
+    'US Size 8 (57.0mm circumference)',
+    'US Size 8.5 (58.3mm circumference)',
+    'US Size 9 (59.5mm circumference)',
+    'US Size 9.5 (60.8mm circumference)',
+    'US Size 10 (62.1mm circumference)',
+    'US Size 10.5 (63.4mm circumference)',
+    'US Size 11 (64.6mm circumference)',
+    'US Size 11.5 (65.9mm circumference)',
+    'US Size 12 (67.2mm circumference)'
+  ],
+  full: STANDARD_RING_SIZES
+};
+
+function renderRingChips() {
+  const container = document.getElementById('ringChipsGrid');
+  if (!container) return;
+  const currentVal = (document.getElementById('id_available_sizes').value || '').toLowerCase();
+  
+  container.innerHTML = '';
+  STANDARD_RING_SIZES.forEach(size => {
+    const isSelected = currentVal.includes(size.toLowerCase()) || currentVal.includes(size.split(' ')[2]?.toLowerCase() || 'xyz');
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'atelier-chip ' + (isSelected ? 'is-active' : '');
+    chip.textContent = size.split(' (')[0].replace('US Size', 'US');
+    chip.onclick = () => toggleSize(size);
+    container.appendChild(chip);
+  });
+}
+
+function toggleSize(size) {
+  const input = document.getElementById('id_available_sizes');
+  let current = input.value.split(',').map(s => s.trim()).filter(Boolean);
+  const idx = current.findIndex(s => s.toLowerCase() === size.toLowerCase() || s.toLowerCase() === size.split(' (')[0].toLowerCase());
+  
+  if (idx !== -1) {
+    current.splice(idx, 1);
+  } else {
+    current.push(size);
+  }
+  input.value = current.join(', ');
+  initVariationsFromTextarea();
+}
+
+function applyQuickSuite(key) {
+  const input = document.getElementById('id_available_sizes');
+  if (SUITES[key]) {
+    input.value = SUITES[key].join(', ');
+    initVariationsFromTextarea();
+  }
+}
+
+function clearSizes() {
+  document.getElementById('id_available_sizes').value = '';
+  initVariationsFromTextarea();
+}
+
+// --- 2-BOX DYNAMIC SIZE VARIATIONS BUILDER ---
+let variationRowCounter = 0;
+
+function formatVariationPreview(unit, val) {
+  val = (val || '').trim();
+  if (!val) return '';
+  if (unit === 'in') {
+    const clean = val.replace(/\s*(inches|inch|"|'')\s*$/i, '').trim();
+    return clean ? `${clean} Inches` : val;
+  } else if (unit === 'quote') {
+    const clean = val.replace(/\s*(inches|inch|"|'')\s*$/i, '').trim();
+    return clean ? `${clean}"` : val;
+  } else if (unit === 'cm') {
+    const clean = val.replace(/\s*cm\s*$/i, '').trim();
+    return clean ? `${clean} cm` : val;
+  } else if (unit === 'mm') {
+    const clean = val.replace(/\s*mm\s*$/i, '').trim();
+    return clean ? `${clean} mm` : val;
+  } else if (unit === 'us') {
+    const clean = val.replace(/^US\s*(Size\s*)?/i, '').trim();
+    return clean ? `US Size ${clean}` : val;
+  }
+  return val;
+}
+
+function escapeHtml(text) {
+  if (!text) return '';
+  return text.toString()
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+function createVariationRowHtml(rowId, unit = 'in', val = '') {
+  const preview = formatVariationPreview(unit, val) || 'Enter size';
+  return `
+    <div class="variation-row flex items-center gap-2 sm:gap-3 p-2.5 rounded-lg bg-[#111318] border border-[#21242d] hover:border-obsidian-600 transition-colors" id="var_row_${rowId}" data-row-id="${rowId}">
+      <!-- Box 1: Size Type / Unit -->
+      <div class="w-36 sm:w-48 shrink-0">
+        <label class="block text-[10px] font-mono text-neutral-400 mb-1">Box 1: Size Type</label>
+        <div class="relative">
+          <select class="var-unit glass-input atelier-select w-full appearance-none rounded-lg text-xs px-3 py-2 pr-8 cursor-pointer font-medium" onchange="handleVariationChange()">
+            <option value="in" ${unit === 'in' ? 'selected' : ''}>Inch (Inches)</option>
+            <option value="quote" ${unit === 'quote' ? 'selected' : ''}>Inch (")</option>
+            <option value="cm" ${unit === 'cm' ? 'selected' : ''}>Centimeter (cm)</option>
+            <option value="mm" ${unit === 'mm' ? 'selected' : ''}>Millimeter (mm)</option>
+            <option value="us" ${unit === 'us' ? 'selected' : ''}>US Ring Size</option>
+            <option value="custom" ${unit === 'custom' ? 'selected' : ''}>Custom / Free Text</option>
+          </select>
+          <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-neutral-400">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Box 2: Size Value -->
+      <div class="flex-1">
+        <label class="block text-[10px] font-mono text-neutral-400 mb-1">Box 2: Size Value</label>
+        <input 
+          type="text" 
+          class="var-val glass-input w-full text-xs px-3.5 py-2 font-mono text-white placeholder-neutral-500" 
+          placeholder="e.g. 7" 
+          value="${escapeHtml(val)}" 
+          oninput="handleVariationChange()"
+        >
+      </div>
+
+      <!-- Live Preview Badge -->
+      <div class="shrink-0 hidden sm:flex flex-col items-start min-w-[90px]">
+        <span class="text-[10px] font-mono text-neutral-500 mb-1">Storefront Badge:</span>
+        <span class="var-badge text-xs font-mono text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded border border-emerald-500/20 whitespace-nowrap text-center">
+          ${preview}
+        </span>
+      </div>
+
+      <!-- Delete Button -->
+      <div class="shrink-0 flex items-end">
+        <button type="button" onclick="removeVariationRow(${rowId})" class="p-2 text-neutral-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors cursor-pointer" title="Remove this variation" style="text-decoration: none !important;">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function handleVariationChange() {
+  const rows = document.querySelectorAll('#variationRowsList .variation-row');
+  const sizeList = [];
+  
+  rows.forEach(row => {
+    const unitSelect = row.querySelector('.var-unit');
+    const valInput = row.querySelector('.var-val');
+    const badge = row.querySelector('.var-badge');
+    
+    const unit = unitSelect ? unitSelect.value : 'in';
+    const val = valInput ? valInput.value.trim() : '';
+    const formatted = formatVariationPreview(unit, val);
+    
+    if (badge) {
+      badge.textContent = formatted || 'Enter size';
+    }
+    if (formatted) {
+      sizeList.push(formatted);
+    }
+  });
+
+  // Update hidden/advanced textarea for Django form submission
+  const textarea = document.getElementById('id_available_sizes');
+  if (textarea) {
+    textarea.value = sizeList.join(', ');
+  }
+
+  // Update count badge & live preview
+  const countBadge = document.getElementById('variationsCountBadge');
+  if (countBadge) {
+    countBadge.textContent = `${rows.length} Size Variation${rows.length === 1 ? '' : 's'}`;
+  }
+  const previewSpan = document.getElementById('variationsLivePreview');
+  if (previewSpan) {
+    previewSpan.textContent = sizeList.length ? sizeList.join(' • ') : 'No sizes specified';
+  }
+  renderRingChips();
+}
+
+function addVariationRow(unit, val) {
+  const container = document.getElementById('variationRowsList');
+  if (!container) return;
+
+  if (!unit) {
+    const lastRow = container.querySelector('.variation-row:last-child');
+    if (lastRow) {
+      unit = lastRow.querySelector('.var-unit')?.value || 'in';
+    } else {
+      const cat = document.getElementById('id_size_category')?.value;
+      unit = (cat === 'bracelet' || cat === 'necklace') ? 'in' : ((cat === 'ring') ? 'us' : 'in');
+    }
+  }
+
+  variationRowCounter++;
+  const html = createVariationRowHtml(variationRowCounter, unit, val || '');
+  container.insertAdjacentHTML('beforeend', html);
+  handleVariationChange();
+
+  if (val === undefined || val === '') {
+    const newRow = document.getElementById(`var_row_${variationRowCounter}`);
+    if (newRow) {
+      const input = newRow.querySelector('.var-val');
+      if (input) input.focus();
+    }
+  }
+}
+
+function removeVariationRow(rowId) {
+  const row = document.getElementById(`var_row_${rowId}`);
+  if (row) {
+    row.remove();
+    const container = document.getElementById('variationRowsList');
+    if (container && container.children.length === 0) {
+      addVariationRow();
+    } else {
+      handleVariationChange();
+    }
+  }
+}
+
+function clearAllVariations() {
+  const container = document.getElementById('variationRowsList');
+  if (container) {
+    container.innerHTML = '';
+    const cat = document.getElementById('id_size_category')?.value;
+    const defaultUnit = (cat === 'bracelet' || cat === 'necklace') ? 'in' : ((cat === 'ring') ? 'us' : 'in');
+    addVariationRow(defaultUnit, '');
+    handleVariationChange();
+  }
+}
+
+function parseSizeToUnitAndValue(str) {
+  str = (str || '').trim();
+  if (!str) return { unit: 'in', val: '' };
+  
+  if (/\bcm\b/i.test(str)) {
+    return { unit: 'cm', val: str.replace(/\s*cm\s*/i, '').trim() };
+  }
+  if (/\bmm\b/i.test(str)) {
+    return { unit: 'mm', val: str.replace(/\s*mm\s*/i, '').trim() };
+  }
+  if (/\binches?\b/i.test(str)) {
+    return { unit: 'in', val: str.replace(/\s*inches?\s*/i, '').trim() };
+  }
+  if (/"/.test(str)) {
+    return { unit: 'quote', val: str.replace(/"/g, '').trim() };
+  }
+  if (/^US/i.test(str)) {
+    return { unit: 'us', val: str.replace(/^US\s*(Size\s*)?/i, '').replace(/\s*\(.*\)/, '').trim() };
+  }
+  if (/^[\d\.\/]+$/.test(str)) {
+    const cat = document.getElementById('id_size_category')?.value;
+    const defaultUnit = (cat === 'bracelet' || cat === 'necklace') ? 'in' : 'us';
+    return { unit: defaultUnit, val: str };
+  }
+  return { unit: 'custom', val: str };
+}
+
+function initVariationsFromTextarea() {
+  const container = document.getElementById('variationRowsList');
+  if (!container) return;
+  container.innerHTML = '';
+
+  const textarea = document.getElementById('id_available_sizes');
+  const rawText = textarea ? textarea.value.trim() : '';
+
+  if (rawText) {
+    const items = rawText.replace(/\n/g, ',').split(',').map(s => s.trim()).filter(Boolean);
+    if (items.length > 0) {
+      items.forEach(item => {
+        const parsed = parseSizeToUnitAndValue(item);
+        addVariationRow(parsed.unit, parsed.val);
+      });
+      return;
+    }
+  }
+
+  // If blank, check size_category
+  const cat = document.getElementById('id_size_category')?.value;
+  if (cat === 'bracelet') {
+    addVariationRow('in', '7');
+  } else if (cat === 'necklace') {
+    addVariationRow('in', '18');
+  } else if (cat === 'ring') {
+    addVariationRow('us', '7');
+  } else {
+    addVariationRow('in', '7');
+  }
+}
+
+function updateSizeChips() {
+  renderRingChips();
+}
+
+function setGemstonePreset(name) {
+  document.getElementById('id_gemstone').value = name;
+}
+
+function handleTitleInput(title) {
+  // Auto-fill slug if empty or freshly created
+  const slugInput = document.getElementById('id_slug');
+  if (slugInput && (!slugInput.value || slugInput.dataset.manual !== 'true')) {
+    slugInput.value = title.toLowerCase()
+      .replace(/[^\w\s-]/g, '')
+      .trim()
+      .replace(/[\s_-]+/g, '-');
+  }
+  updateSeoPreview();
+}
+
+function updateSeoPreview() {
+  const title = document.getElementById('id_meta_title')?.value || document.getElementById('id_title')?.value || 'iPhone 15 Pro Max 120Hz Soft OLED Display Assembly | Fixpare';
+  const slug = document.getElementById('id_slug')?.value || 'iphone-15-pro-max-soft-oled';
+  const desc = document.getElementById('id_meta_description')?.value || document.getElementById('id_description')?.value || 'Bench-tested OLED display & replacement phone parts stocked at Fixpare with 6-month DOA warranty.';
+  
+  const titleEl = document.getElementById('seo_preview_title');
+  const slugEl = document.getElementById('seo_slug_display');
+  const descEl = document.getElementById('seo_preview_desc');
+  
+  if (titleEl) titleEl.textContent = title;
+  if (slugEl) slugEl.textContent = slug;
+  if (descEl) descEl.textContent = desc;
+}
+
+function calculateValuation() {
+  const price = parseFloat(document.getElementById('id_price')?.value || 0) || 0;
+  const compare = parseFloat(document.getElementById('id_compare_at_price')?.value || 0) || 0;
+  
+  // Update KPI displays
+  const priceDisplay = document.getElementById('kpi_price_display');
+  const usdDisplay = document.getElementById('kpi_usd_display');
+  const compareDisplay = document.getElementById('kpi_compare_display');
+  const usdEquiv = document.getElementById('usdEquivalent');
+  
+  if (priceDisplay) priceDisplay.textContent = Math.round(price).toLocaleString('en-IN');
+  if (compareDisplay) compareDisplay.textContent = Math.round(compare).toLocaleString('en-IN');
+  
+  const usd = (price / 83.5).toFixed(2);
+  if (usdDisplay) usdDisplay.textContent = usd;
+  if (usdEquiv) usdEquiv.textContent = '≈ $' + usd + ' USD';
+  
+  const badgeContainer = document.getElementById('savingsBadgeContainer');
+  const savingsText = document.getElementById('savingsText');
+  const kpiSavingsBadge = document.getElementById('kpi_savings_badge');
+  
+  if (compare > price && price > 0) {
+    const diff = compare - price;
+    const pct = Math.round((diff / compare) * 100);
+    if (badgeContainer) badgeContainer.style.display = 'flex';
+    if (savingsText) savingsText.textContent = `Client Savings: ₹${Math.round(diff).toLocaleString('en-IN')} (${pct}% OFF Retail)`;
+    if (kpiSavingsBadge) {
+      kpiSavingsBadge.textContent = `${pct}% OFF RETAIL`;
+      kpiSavingsBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 whitespace-nowrap';
+    }
+  } else {
+    if (badgeContainer) badgeContainer.style.display = 'none';
+    if (kpiSavingsBadge) {
+      kpiSavingsBadge.textContent = 'RETAIL VALUE';
+      kpiSavingsBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-obsidian-800 text-neutral-400 border border-obsidian-700 whitespace-nowrap';
+    }
+  }
+}
+
+function handleInventoryChange(val) {
+  const count = parseInt(val, 10) || 0;
+  const kpiStock = document.getElementById('kpi_stock_display');
+  const kpiPill = document.getElementById('kpi_stock_pill');
+  const statusLabel = document.getElementById('stockStatusLabel');
+  
+  if (kpiStock) kpiStock.textContent = count;
+  
+  if (count > 5) {
+    if (kpiPill) {
+      kpiPill.textContent = 'OPTIMAL RESERVE';
+      kpiPill.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 whitespace-nowrap';
+    }
+    if (statusLabel) statusLabel.textContent = 'Optimal Reserve';
+  } else if (count > 0) {
+    if (kpiPill) {
+      kpiPill.textContent = 'LOW STOCK';
+      kpiPill.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 whitespace-nowrap';
+    }
+    if (statusLabel) statusLabel.textContent = 'Low Stock Alert';
+  } else {
+    if (kpiPill) {
+      kpiPill.textContent = 'OUT OF STOCK';
+      kpiPill.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-red-500/20 text-red-300 border border-red-500/40 whitespace-nowrap';
+    }
+    if (statusLabel) statusLabel.textContent = 'Sold Out';
+  }
+}
+
+function setProductStatus(isActive) {
+  const cb = document.getElementById('id_is_available');
+  const btnActive = document.getElementById('btnStatusActive');
+  const btnDraft = document.getElementById('btnStatusDraft');
+  
+  if (cb) cb.checked = isActive;
+  
+  if (isActive) {
+    btnActive.className = 'py-2 px-3 rounded-md text-xs font-semibold text-center transition-all cursor-pointer bg-emerald-500 text-obsidian-950 shadow-sm';
+    btnDraft.className = 'py-2 px-3 rounded-md text-xs font-semibold text-center transition-all cursor-pointer text-neutral-400 hover:text-white';
+  } else {
+    btnActive.className = 'py-2 px-3 rounded-md text-xs font-semibold text-center transition-all cursor-pointer text-neutral-400 hover:text-white';
+    btnDraft.className = 'py-2 px-3 rounded-md text-xs font-semibold text-center transition-all cursor-pointer bg-obsidian-700 text-white shadow-sm';
+  }
+}
+
+function handleMerchandisingBadgeChange(val) {
+  const chkFeatured = document.getElementById('id_is_featured');
+  const chkBestseller = document.getElementById('id_is_bestseller');
+  const chkNewArrival = document.getElementById('id_new_arrival');
+
+  if (chkFeatured) chkFeatured.checked = (val === 'featured');
+  if (chkBestseller) chkBestseller.checked = (val === 'bestseller');
+  if (chkNewArrival) chkNewArrival.checked = (val === 'new_arrival');
+}
+
+function autoGenerateSku() {
+  const catSelect = document.getElementById('id_category');
+  let prefix = 'PRT';
+  if (catSelect && catSelect.selectedIndex >= 0) {
+    const text = catSelect.options[catSelect.selectedIndex].text.toLowerCase();
+    if (text.includes('screen') || text.includes('display')) prefix = 'DSP';
+    else if (text.includes('batter') || text.includes('power')) prefix = 'BAT';
+    else if (text.includes('charg') || text.includes('flex')) prefix = 'CHG';
+    else if (text.includes('camera')) prefix = 'CAM';
+    else if (text.includes('glass') || text.includes('housing')) prefix = 'HSG';
+    else if (text.includes('tool') || text.includes('solder')) prefix = 'TLS';
+  }
+  const randomNum = Math.floor(100 + Math.random() * 900);
+  const sku = `FXP-${prefix}-${randomNum}`;
+  document.getElementById('id_sku').value = sku;
+}
+
+function handleCategoryChange(select) {
+  const text = select.options[select.selectedIndex]?.text || '';
+  const kpiCat = document.getElementById('kpi_category_display');
+  if (kpiCat && text && text !== '- Select an option -') {
+    kpiCat.textContent = text;
+  }
+}
+
+function handleStyleChange(select) {
+  const text = select.options[select.selectedIndex]?.text || '';
+  const kpiStyle = document.getElementById('kpi_style_display');
+  if (kpiStyle && text) {
+    kpiStyle.textContent = 'Style: ' + text;
+  }
+}
+
+function handleSizeCategoryChange(val) {
+  const ringSuites = document.getElementById('ringQuickSuites');
+  const chipsContainer = document.getElementById('interactiveChipsContainer');
+  const specInput = document.getElementById('id_chain_length_or_size');
+  
+  if (ringSuites) ringSuites.style.display = (val === 'ring') ? 'flex' : 'none';
+  if (chipsContainer) chipsContainer.style.display = (val === 'ring') ? 'block' : 'none';
+
+  if (val === 'ring') {
+    if (specInput && !specInput.value) specInput.placeholder = 'e.g. 2.0mm Classic Comfort Band';
+  } else if (val === 'necklace') {
+    if (specInput && !specInput.value) specInput.value = 'Universal 18" with 2" Extender';
+  } else if (val === 'bracelet') {
+    if (specInput && !specInput.value) specInput.value = 'Universal 7.0" Luxury Fit';
+  }
+}
+
+function updateImagePreview(prefix, url) {
+  const img = document.getElementById('preview_' + prefix);
+  if (img && url) {
+    img.src = url;
+  }
+}
+
+// --- DYNAMIC IMAGE INLINES & DEVICE UPLOADER ---
+function updateImageCounter() {
+  const badge = document.getElementById('imageCounterBadge');
+  const rows = document.querySelectorAll('#imagesFormsetList .image-inline-row:not([style*="display: none"])');
+  let validCount = 0;
+  rows.forEach(row => {
+    const urlInput = row.querySelector('input[name$="-image_url"]');
+    if (urlInput && urlInput.value.trim()) {
+      validCount++;
+    }
+  });
+  if (badge) {
+    badge.textContent = `${validCount} Image${validCount === 1 ? '' : 's'} Attached`;
+  }
+}
+
+function reindexImageRows() {
+  const container = document.getElementById('imagesFormsetList');
+  if (!container) return;
+
+  const totalFormsInput = document.getElementById('id_images-TOTAL_FORMS');
+  const rows = container.querySelectorAll('.image-inline-row');
+  let validIndex = 0;
+
+  rows.forEach((row) => {
+    const idField = row.querySelector('input[name$="-id"]');
+    const isSaved = idField && idField.value;
+
+    // Prune rows that were hidden without being saved in the database
+    if (row.style.display === 'none' && !isSaved) {
+      row.remove();
+      return;
+    }
+
+    const newPrefix = `images-${validIndex}`;
+
+    // Update row id
+    row.id = `image_row_${newPrefix}`;
+
+    // Update preview img id
+    const previewImg = row.querySelector('img[id^="preview_"]');
+    if (previewImg) {
+      previewImg.id = `preview_${newPrefix}`;
+    }
+
+    // Update all input names and IDs
+    row.querySelectorAll('input, select, textarea').forEach((input) => {
+      if (input.name) {
+        input.name = input.name.replace(/images-\d+-/, `${newPrefix}-`);
+      }
+      if (input.id) {
+        input.id = input.id.replace(/id_images-\d+-/, `id_${newPrefix}-`);
+      }
+    });
+
+    // Update oninput for image_url
+    const urlInput = row.querySelector(`input[name="${newPrefix}-image_url"]`);
+    if (urlInput) {
+      urlInput.setAttribute('oninput', `updateImagePreview('${newPrefix}', this.value)`);
+    }
+
+    // Update order input
+    const orderInput = row.querySelector(`input[name="${newPrefix}-order"]`);
+    if (orderInput) {
+      orderInput.value = validIndex;
+    }
+
+    // Update delete button onclick
+    const delBtn = row.querySelector('button[onclick*="removeImageInlineRow"]');
+    if (delBtn) {
+      delBtn.setAttribute('onclick', `removeImageInlineRow('${newPrefix}')`);
+    }
+
+    validIndex++;
+  });
+
+  if (totalFormsInput) {
+    totalFormsInput.value = validIndex;
+  }
+  updateImageCounter();
+}
+
+function optimizeImageToDataUrl(file, maxWidth = 1400, maxHeight = 1400, quality = 0.85) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width;
+        let h = img.height;
+        if (w > maxWidth || h > maxHeight) {
+          if (w / h > maxWidth / maxHeight) {
+            h = Math.round((h * maxWidth) / w);
+            w = maxWidth;
+          } else {
+            w = Math.round((w * maxHeight) / h);
+            h = maxHeight;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => resolve(e.target.result);
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function findEmptyImageRow() {
+  const rows = document.querySelectorAll('#imagesFormsetList .image-inline-row:not([style*="display: none"])');
+  for (let row of rows) {
+    const urlInput = row.querySelector('input[name$="-image_url"]');
+    if (urlInput && !urlInput.value.trim()) {
+      return row;
+    }
+  }
+  return null;
+}
+
+function fillImageRow(row, dataUrl, altText, isPrimary) {
+  const urlInput = row.querySelector('input[name$="-image_url"]');
+  const altInput = row.querySelector('input[name$="-alt_text"]');
+  const primaryCheck = row.querySelector('input[name$="-is_primary"]');
+  const img = row.querySelector('img[id^="preview_"]');
+
+  if (urlInput) {
+    urlInput.value = dataUrl;
+  }
+  if (altInput && !altInput.value) {
+    altInput.value = altText || '';
+  }
+  if (primaryCheck && isPrimary) {
+    primaryCheck.checked = true;
+  }
+  if (img) {
+    img.src = dataUrl;
+  }
+}
+
+function addNewImageRow(imgUrl = '', altText = '', isPrimary = false) {
+  const container = document.getElementById('imagesFormsetList');
+  if (!container) return;
+
+  const rows = container.querySelectorAll('.image-inline-row');
+  const index = rows.length;
+  const prefix = `images-${index}`;
+
+  const previewSrc = imgUrl || 'https://images.unsplash.com/photo-1603561591411-07134e71a2a9?auto=format&fit=crop&w=400&q=80';
+
+  const rowHtml = `
+    <div class="p-3.5 sm:p-4 rounded-lg bg-obsidian-850/80 border border-obsidian-700/70 flex flex-col sm:flex-row items-start gap-4 image-inline-row" id="image_row_${prefix}">
+      <div class="relative w-20 h-20 sm:w-24 sm:h-24 rounded-lg bg-obsidian-900 border border-obsidian-700 p-1 shrink-0 overflow-hidden flex items-center justify-center">
+        <img 
+          id="preview_${prefix}" 
+          src="${previewSrc}" 
+          onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1603561591411-07134e71a2a9?auto=format&fit=crop&w=400&q=80';"
+          alt="Piece preview" 
+          class="w-full h-full object-cover rounded"
+        >
+      </div>
+
+      <div class="flex-1 space-y-2.5 w-full min-w-0">
+        <input type="hidden" name="${prefix}-id" id="id_${prefix}-id">
+        <input type="hidden" name="${prefix}-product" id="id_${prefix}-product">
+
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <label class="block text-[10px] font-mono text-neutral-400 uppercase">Image Asset URL / Source *</label>
+            <span class="text-[10px] font-mono text-emerald-400">Direct Upload or Web Link</span>
+          </div>
+          <input 
+            type="text" 
+            name="${prefix}-image_url" 
+            id="id_${prefix}-image_url" 
+            value="${escapeHtml(imgUrl)}" 
+            class="glass-input w-full text-xs px-3 py-1.5 font-mono text-neutral-200" 
+            placeholder="Upload file above or paste image URL here"
+            oninput="updateImagePreview('${prefix}', this.value)"
+          >
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center">
+          <div class="sm:col-span-2 space-y-1">
+            <label class="block text-[10px] font-mono text-neutral-400 uppercase">Alt Description</label>
+            <input 
+              type="text" 
+              name="${prefix}-alt_text" 
+              id="id_${prefix}-alt_text" 
+              value="${escapeHtml(altText)}" 
+              class="glass-input w-full text-xs px-2.5 py-1" 
+              placeholder="e.g. Ring top angle view"
+            >
+          </div>
+          <div class="flex items-center justify-between sm:justify-end gap-3 pt-3 sm:pt-0">
+            <label class="inline-flex items-center gap-1.5 text-xs text-neutral-300 cursor-pointer">
+              <input 
+                type="checkbox" 
+                name="${prefix}-is_primary" 
+                id="id_${prefix}-is_primary" 
+                class="atelier-checkbox" 
+                ${isPrimary ? 'checked' : ''}
+              >
+              <span class="text-[11px] font-medium text-emerald-400">Primary</span>
+            </label>
+            
+            <input 
+              type="hidden" 
+              name="${prefix}-order" 
+              id="id_${prefix}-order" 
+              value="${index}" 
+            >
+
+            <button type="button" onclick="removeImageInlineRow('${prefix}')" class="p-1.5 text-neutral-400 hover:text-red-400 hover:bg-red-500/10 rounded transition-colors cursor-pointer" title="Delete Image">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  container.insertAdjacentHTML('beforeend', rowHtml);
+  reindexImageRows();
+}
+
+function removeImageInlineRow(prefix) {
+  const row = document.getElementById(`image_row_${prefix}`);
+  if (!row) return;
+
+  const idField = document.getElementById(`id_${prefix}-id`);
+  const deleteCheckbox = document.getElementById(`id_${prefix}-DELETE`);
+
+  if (idField && idField.value) {
+    if (deleteCheckbox) deleteCheckbox.checked = true;
+    row.style.display = 'none';
+  } else {
+    row.remove();
+    reindexImageRows();
+  }
+  updateImageCounter();
+}
+
+async function handleProductImageUploads(files) {
+  if (!files || !files.length) return;
+  
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    if (!file.type.startsWith('image/')) continue;
+    
+    const dataUrl = await optimizeImageToDataUrl(file);
+    const existingRows = document.querySelectorAll('#imagesFormsetList .image-inline-row');
+    const isFirst = (existingRows.length === 0 || (existingRows.length === 1 && !existingRows[0].querySelector('input[name$="-image_url"]')?.value));
+    
+    const emptyRow = findEmptyImageRow();
+    if (emptyRow) {
+      fillImageRow(emptyRow, dataUrl, file.name.replace(/\.[^/.]+$/, ''), isFirst);
+    } else {
+      addNewImageRow(dataUrl, file.name.replace(/\.[^/.]+$/, ''), isFirst);
+    }
+  }
+  reindexImageRows();
+  updateImageCounter();
+}
+
+// Initial script execution on DOM ready
+document.addEventListener('DOMContentLoaded', () => {
+  const catSelect = document.getElementById('id_size_category');
+  if (catSelect) {
+    handleSizeCategoryChange(catSelect.value);
+  }
+  initVariationsFromTextarea();
+  renderRingChips();
+  calculateValuation();
+  updateSeoPreview();
+  reindexImageRows();
+
+  // Form submit listener: prune any unsaved empty image rows and sanitize indices
+  const productForm = document.getElementById('{{ opts.model_name }}_form');
+  if (productForm) {
+    productForm.addEventListener('submit', function() {
+      const container = document.getElementById('imagesFormsetList');
+      if (container) {
+        const rows = container.querySelectorAll('.image-inline-row');
+        rows.forEach(row => {
+          const idField = row.querySelector('input[name$="-id"]');
+          const isSaved = idField && idField.value;
+          const urlInput = row.querySelector('input[name$="-image_url"]');
+          if (!isSaved && (!urlInput || !urlInput.value.trim())) {
+            row.remove();
+          }
+        });
+        reindexImageRows();
+
+        // Ensure at least one image is marked Primary if images exist
+        const primaryInputs = container.querySelectorAll('input[name$="-is_primary"]');
+        const anyPrimaryChecked = Array.from(primaryInputs).some(cb => cb.checked);
+        if (!anyPrimaryChecked && primaryInputs.length > 0) {
+          primaryInputs[0].checked = true;
+        }
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

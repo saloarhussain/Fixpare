@@ -1,0 +1,901 @@
+{% extends "admin/change_form.html" %}
+{% load i18n admin_urls static admin_modify %}
+
+{% block extrahead %}
+{{ block.super }}
+<!-- Google Fonts: Luxury Typography Palette matching Haute Atelier Design System -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+<!-- Tailwind CSS v3 with Plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+
+<!-- Tailwind Custom Configuration matching Haute Atelier Design System -->
+<script data-purpose="tailwind-config">
+    tailwind.config = {
+      important: true,
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: {
+              950: '#07080a',
+              900: '#0c0d10',
+              850: '#111317',
+              800: '#171920',
+              750: '#1c1f28',
+              700: '#21242d',
+              600: '#2f3440',
+              canvas: '#07080a',
+              surface: '#0c0d10',
+              card: '#111317',
+              hover: '#171920',
+              border: '#21242d',
+            },
+            champagne: {
+              DEFAULT: '#cca55a',
+              100: '#fbf7ee',
+              200: '#f4ebd4',
+              300: '#ebd9b0',
+              400: '#dfc287',
+              500: '#cca55a',
+            },
+            emerald: {
+              DEFAULT: '#10b981',
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+              950: '#022c22',
+            },
+            neutral: {
+              100: '#f5f5f5',
+              200: '#e5e5e5',
+              300: '#d4d4d4',
+              400: '#a3a3a3',
+              500: '#737373',
+              600: '#525252',
+            }
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+</script>
+
+<style data-purpose="atelier-color-system-styles">
+    /* Universal Underline Killer */
+    a, a *, a:hover, a:hover *, a:focus, a:active,
+    button, button *, button:hover, button:active {
+      text-decoration: none !important;
+      text-decoration-line: none !important;
+    }
+
+    /* Core Luxury Atelier Card Surface */
+    .card-surface {
+      background: linear-gradient(145deg, rgba(23, 25, 32, 0.75) 0%, rgba(17, 19, 23, 0.95) 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.06) !important;
+      backdrop-filter: blur(12px) !important;
+      border-radius: 0.75rem !important;
+    }
+    .card-surface:hover {
+      border-color: rgba(255, 255, 255, 0.1) !important;
+    }
+
+    .nested-surface {
+      background-color: #111317 !important;
+      border: 1px solid rgba(255, 255, 255, 0.06) !important;
+      border-radius: 0.5rem !important;
+    }
+
+    .glow-emerald {
+      box-shadow: 0 0 20px -3px rgba(16, 185, 129, 0.3) !important;
+    }
+
+    /* Universal Luxury Dark Inputs */
+    .glass-input,
+    #content-main select,
+    #content-main input[type="text"],
+    #content-main input[type="url"],
+    #content-main input[type="date"],
+    #content-main textarea {
+      background-color: #111317 !important;
+      background: #111317 !important;
+      border: 1px solid rgba(255, 255, 255, 0.08) !important;
+      color: #f3f4f6 !important;
+      color-scheme: dark !important;
+      outline: none !important;
+      border-radius: 0.5rem !important;
+      transition: all 0.2s ease !important;
+      font-family: 'Plus Jakarta Sans', sans-serif !important;
+    }
+    .glass-input:focus,
+    #content-main select:focus,
+    #content-main input[type="text"]:focus,
+    #content-main input[type="url"]:focus,
+    #content-main textarea:focus {
+      background-color: #111317 !important;
+      border-color: rgba(16, 185, 129, 0.6) !important;
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.4) !important;
+      color: #ffffff !important;
+    }
+
+    /* Clean select dropdown styling */
+    #content-main select,
+    .atelier-select {
+      height: 40px !important;
+      min-height: 40px !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      padding-left: 0.875rem !important;
+      padding-right: 2.25rem !important;
+      font-size: 0.8125rem !important;
+      font-family: 'Plus Jakarta Sans', sans-serif !important;
+      color: #f3f4f6 !important;
+      background-color: #111317 !important;
+      -webkit-appearance: none !important;
+      -moz-appearance: none !important;
+      appearance: none !important;
+      box-sizing: border-box !important;
+      cursor: pointer !important;
+    }
+
+    #content-main select option,
+    .atelier-select option {
+      background-color: #111317 !important;
+      color: #f3f4f6 !important;
+      padding: 10px 14px !important;
+      font-size: 0.8125rem !important;
+    }
+
+    /* Layout flush reset to ensure pure deep obsidian canvas */
+    #content-start,
+    #content-start.shopify-content-canvas,
+    #content,
+    #content.shopify-content-box,
+    .shopify-content-box,
+    #content-main,
+    #order_form {
+      background-color: #07080a !important;
+      background: #07080a !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      border: none !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      box-sizing: border-box !important;
+    }
+
+    /* Suppress default Django title / tools duplication */
+    .titles-and-tools,
+    .shopify-breadcrumbs-nav,
+    .shopify-messages-list,
+    .breadcrumbs {
+      display: none !important;
+      height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    /* Primary buttons: Strict Emerald #10b981 with pitch-black #07080a text */
+    .btn-emerald-primary,
+    .btn-primary {
+      background-color: #10b981 !important;
+      background: #10b981 !important;
+      color: #07080a !important;
+      font-weight: 600 !important;
+      box-shadow: 0 0 20px -3px rgba(16, 185, 129, 0.35) !important;
+      text-decoration: none !important;
+      border: 1px solid rgba(16, 185, 129, 0.4) !important;
+      border-radius: 0.5rem !important;
+    }
+    .btn-emerald-primary:hover,
+    .btn-primary:hover {
+      background-color: #34d399 !important;
+      background: #34d399 !important;
+      color: #07080a !important;
+      box-shadow: 0 0 25px -2px rgba(16, 185, 129, 0.45) !important;
+    }
+
+    /* Secondary buttons: Obsidian #171920 with #e5e5e5 text */
+    .btn-obsidian-secondary,
+    .btn-secondary {
+      background-color: #171920 !important;
+      color: #e5e5e5 !important;
+      border: 1px solid #21242d !important;
+      text-decoration: none !important;
+      border-radius: 0.5rem !important;
+    }
+    .btn-obsidian-secondary:hover,
+    .btn-secondary:hover {
+      background-color: #21242d !important;
+      color: #ffffff !important;
+      border-color: rgba(255, 255, 255, 0.15) !important;
+    }
+</style>
+{% endblock %}
+
+{% block nav-breadcrumbs %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+{% block content_title %}{% endblock %}
+{% block content_subtitle %}{% endblock %}
+{% block object-tools %}{% endblock %}
+
+{% block content %}
+<div id="content-main" class="min-h-screen bg-obsidian-950 text-neutral-300 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-300">
+  <form {% if has_file_field %}enctype="multipart/form-data" {% endif %}action="{{ form_url }}" method="post" id="{{ opts.model_name }}_form" novalidate>
+    {% csrf_token %}
+    
+    <!-- Inline Management Forms for Django Formset Validation -->
+    {% for inline_admin_formset in inline_admin_formsets %}
+      {{ inline_admin_formset.formset.management_form }}
+      {% for inline_admin_form in inline_admin_formset %}
+        {% if inline_admin_form.original %}
+          {{ inline_admin_form.pk_field.field }}
+          {{ inline_admin_form.fk_field.field }}
+        {% endif %}
+      {% endfor %}
+    {% endfor %}
+
+    <!-- BEGIN: MainContentWorkspace (Haute Atelier Obsidian Architecture) -->
+    <main class="flex-1 overflow-y-auto bg-obsidian-950 p-4 sm:p-6 lg:p-8 space-y-6" data-purpose="modern-vault-workspace">
+      <!-- 2-Column Precision Split Layout: Left 68% / Right 32% -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start max-w-[1600px] mx-auto">
+      
+        <!-- ================= LEFT MAIN COLUMN (68% / col-span-8) ================= -->
+        <div class="lg:col-span-8 space-y-6">
+        
+          <!-- 1a. Order Header with clean breadcrumb & top quick actions -->
+          <section class="card-surface p-5 lg:p-6 space-y-4" data-purpose="order-header-card">
+            <div class="flex items-center justify-between gap-4 text-xs font-mono pb-2 border-b border-obsidian-700/60">
+              <nav class="flex items-center gap-2 text-neutral-500">
+                <a class="hover:text-neutral-300 transition-colors cursor-pointer" href="{% url opts|admin_urlname:'changelist' %}">Orders</a>
+                <span class="text-neutral-600">/</span>
+                <span class="text-neutral-200 font-medium font-mono">{% if original.order_number %}{{ original.order_number }}{% else %}New Order{% endif %}</span>
+              </nav>
+            </div>
+
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-1">
+              <div class="flex items-center gap-3.5 flex-wrap">
+                <h1 class="text-2xl lg:text-3xl font-serif text-white font-normal tracking-tight whitespace-nowrap">
+                  Order <span class="font-mono text-xl lg:text-2xl font-normal text-neutral-200">{% if original.order_number %}#{{ original.order_number }}{% else %}New Order{% endif %}</span>
+                </h1>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-medium bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                  {% if original.status == 'SHIPPED' or not original.status %}In Transit{% elif original.status == 'PROCESSING' %}In Production{% elif original.status == 'DELIVERED' %}Delivered{% elif original.status == 'PENDING' %}Order Placed{% else %}{{ original.get_status_display }}{% endif %}
+                </span>
+              </div>
+              <div class="flex items-center gap-2.5 shrink-0">
+                <button class="btn-obsidian-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg transition-all active:scale-[0.98] cursor-pointer" onclick="window.print()" type="button">
+                  <svg class="w-3.5 h-3.5 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zM9 9V5a2 2 0 012-2h2a2 2 0 012 2v4" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"></path></svg>
+                  <span>Print Packing Slip</span>
+                </button>
+                <button type="submit" name="_save" class="btn-emerald-primary glow-emerald inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg shadow-lg transition-all active:scale-[0.98] cursor-pointer" style="background-color: #10b981 !important; color: #07080a !important; text-decoration: none !important;">
+                  <svg class="w-3.5 h-3.5 stroke-[2.5]" fill="none" stroke="#07080a" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                  <span>Update Status</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 border-t border-obsidian-700/60">
+              <div class="nested-surface p-2.5 bg-obsidian-850/90 border border-obsidian-700/60 rounded-lg">
+                <span class="text-[9px] font-mono uppercase text-neutral-500 block mb-0.5">Placed On</span>
+                <div class="text-xs font-mono text-neutral-200 font-medium truncate">{{ original.created_at|date:"M d, Y • H:i"|default:"Not placed yet" }}</div>
+                <span class="text-[10px] font-mono text-neutral-500 block truncate">UTC</span>
+              </div>
+              <div class="nested-surface p-2.5 bg-obsidian-850/90 border border-obsidian-700/60 rounded-lg">
+                <span class="text-[9px] font-mono uppercase text-neutral-500 block mb-0.5">Customer</span>
+                <div class="flex items-center gap-1.5 truncate">
+                  <span class="text-xs font-sans text-neutral-200 font-medium truncate">{{ original.full_name|default:"New Customer" }}</span>
+                </div>
+                <span class="text-[10px] font-mono text-neutral-500 block truncate">{% if original.pk %}#ORD-{{ original.pk|stringformat:"05d" }}{% else %}Draft{% endif %}</span>
+              </div>
+              <div class="nested-surface p-2.5 bg-obsidian-850/90 border border-obsidian-700/60 rounded-lg">
+                <span class="text-[9px] font-mono uppercase text-neutral-500 block mb-0.5">Payment</span>
+                <div class="text-xs font-mono text-emerald-400 font-medium truncate">
+                  {% if original.payment_status == 'PAID' %}Paid in Full{% elif original.payment_status == 'PENDING' %}Payment Pending{% else %}{{ original.payment_status|default:"Pending" }}{% endif %}
+                </div>
+                <span class="text-[10px] font-mono text-neutral-400 block truncate">{{ original.payment_method|default:"—" }}</span>
+              </div>
+              <div class="nested-surface p-2.5 bg-obsidian-850/90 border border-obsidian-700/60 rounded-lg">
+                <span class="text-[9px] font-mono uppercase text-neutral-500 block mb-0.5">Fulfillment</span>
+                <div class="text-xs font-mono text-neutral-200 font-medium truncate">{{ original.carrier|default:"—" }}</div>
+                <span class="text-[10px] font-mono text-emerald-400 block truncate">{% if original.tracking_number %}{{ original.tracking_number }}{% else %}Pending dispatch{% endif %}</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- 1b. Clean Fulfillment Progression Pipeline -->
+          <section class="card-surface p-3.5 sm:p-5 lg:p-6" data-purpose="fulfillment-pipeline-card">
+            <div class="flex items-center justify-between mb-4 sm:mb-5">
+              <div class="flex items-center gap-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <h2 class="text-xs font-mono uppercase tracking-wider text-neutral-300 font-medium">Order Timeline</h2>
+              </div>
+              <span class="text-[10px] sm:text-[11px] font-mono text-neutral-400">
+                {% if original.status == 'PENDING' %}Step 1 of 4: Order Placed
+                {% elif original.status == 'PROCESSING' %}Step 2 of 4: In Production
+                {% elif original.status == 'SHIPPED' or not original.status %}Step 3 of 4: In Transit
+                {% else %}Step 4 of 4: Delivered{% endif %}
+              </span>
+            </div>
+            <div class="relative px-0.5 sm:px-2 py-1">
+              <!-- Precision Connecting Track from Center of Step 1 (12.5%) to Center of Step 4 (87.5%) -->
+              <div class="absolute top-4 left-[12.5%] right-[12.5%] h-[1px] -translate-y-1/2 pointer-events-none">
+                <div class="w-full h-full bg-obsidian-700/80"></div>
+                <div class="absolute top-0 left-0 h-full bg-emerald-400 transition-all duration-300
+                  {% if original.status == 'PENDING' %}w-0
+                  {% elif original.status == 'PROCESSING' %}w-[33.33%]
+                  {% elif original.status == 'SHIPPED' or not original.status %}w-[66.66%]
+                  {% else %}w-full{% endif %}"></div>
+              </div>
+              <div class="grid grid-cols-4 relative z-10 text-center">
+                <!-- Step 1: Order Placed (Always Completed) -->
+                <div class="flex flex-col items-center px-0.5 sm:px-1 min-w-0">
+                  <div class="w-8 h-8 rounded-full flex items-center justify-center relative z-10 shadow-md font-mono text-xs shrink-0" style="background-color: #10b981 !important; color: #07080a !important;">
+                    <svg class="w-4 h-4 stroke-[2.5]" fill="none" stroke="#07080a" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                  </div>
+                  <span class="mt-1.5 sm:mt-2 text-[10px] sm:text-xs font-medium text-neutral-200 text-center leading-tight truncate w-full">
+                    <span class="hidden sm:inline">Order </span>Placed
+                  </span>
+                  <span class="text-[9px] sm:text-[10px] font-mono text-neutral-500 mt-0.5 text-center truncate w-full">{{ original.created_at|date:"M d"|default:"Nov 12" }}</span>
+                </div>
+                <!-- Step 2: In Production -->
+                <div class="flex flex-col items-center px-0.5 sm:px-1 min-w-0">
+                  {% if original.status == 'PROCESSING' %}
+                  <div class="w-8 h-8 rounded-full flex items-center justify-center relative z-10 shadow-lg glow-emerald ring-4 ring-emerald-400/20 font-mono text-xs font-semibold shrink-0" style="background-color: #10b981 !important;">
+                    <span class="w-2 h-2 rounded-full bg-[#07080a]"></span>
+                  </div>
+                  <span class="mt-1.5 sm:mt-2 text-[10px] sm:text-xs font-semibold text-white text-center leading-tight truncate w-full">
+                    <span class="hidden sm:inline">In </span>Production
+                  </span>
+                  <span class="text-[9px] sm:text-[10px] font-mono text-emerald-400 font-medium mt-0.5 text-center truncate w-full">In Progress</span>
+                  {% elif original.status in 'SHIPPED,DELIVERED' or not original.status %}
+                  <div class="w-8 h-8 rounded-full flex items-center justify-center relative z-10 shadow-md font-mono text-xs shrink-0" style="background-color: #10b981 !important; color: #07080a !important;">
+                    <svg class="w-4 h-4 stroke-[2.5]" fill="none" stroke="#07080a" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                  </div>
+                  <span class="mt-1.5 sm:mt-2 text-[10px] sm:text-xs font-medium text-neutral-200 text-center leading-tight truncate w-full">
+                    <span class="hidden sm:inline">In </span>Production
+                  </span>
+                  <span class="text-[9px] sm:text-[10px] font-mono text-neutral-500 mt-0.5 text-center truncate w-full">Completed</span>
+                  {% else %}
+                  <div class="w-8 h-8 rounded-full border border-obsidian-700/70 text-neutral-500 flex items-center justify-center font-mono text-xs relative z-10 shrink-0" style="background-color: #111317 !important;">
+                    2
+                  </div>
+                  <span class="mt-1.5 sm:mt-2 text-[10px] sm:text-xs font-medium text-neutral-400 text-center leading-tight truncate w-full">
+                    <span class="hidden sm:inline">In </span>Production
+                  </span>
+                  <span class="text-[9px] sm:text-[10px] font-mono text-neutral-500 mt-0.5 text-center truncate w-full">Pending</span>
+                  {% endif %}
+                </div>
+                <!-- Step 3: Shipped -->
+                <div class="flex flex-col items-center px-0.5 sm:px-1 min-w-0">
+                  {% if original.status == 'DELIVERED' %}
+                  <div class="w-8 h-8 rounded-full flex items-center justify-center relative z-10 shadow-md font-mono text-xs shrink-0" style="background-color: #10b981 !important; color: #07080a !important;">
+                    <svg class="w-4 h-4 stroke-[2.5]" fill="none" stroke="#07080a" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                  </div>
+                  <span class="mt-1.5 sm:mt-2 text-[10px] sm:text-xs font-medium text-neutral-200 text-center leading-tight truncate w-full">Shipped</span>
+                  <span class="text-[9px] sm:text-[10px] font-mono text-neutral-500 mt-0.5 text-center truncate w-full">Completed</span>
+                  {% elif original.status == 'SHIPPED' or not original.status %}
+                  <div class="w-8 h-8 rounded-full flex items-center justify-center relative z-10 shadow-lg glow-emerald ring-4 ring-emerald-400/20 font-mono text-xs font-semibold shrink-0" style="background-color: #10b981 !important;">
+                    <span class="w-2 h-2 rounded-full bg-[#07080a]"></span>
+                  </div>
+                  <span class="mt-1.5 sm:mt-2 text-[10px] sm:text-xs font-semibold text-white text-center leading-tight truncate w-full">Shipped</span>
+                  <span class="text-[9px] sm:text-[10px] font-mono text-emerald-400 font-medium mt-0.5 text-center truncate w-full">In Transit</span>
+                  {% else %}
+                  <div class="w-8 h-8 rounded-full border border-obsidian-700/70 text-neutral-500 flex items-center justify-center font-mono text-xs relative z-10 shrink-0" style="background-color: #111317 !important;">
+                    3
+                  </div>
+                  <span class="mt-1.5 sm:mt-2 text-[10px] sm:text-xs font-medium text-neutral-400 text-center leading-tight truncate w-full">Shipped</span>
+                  <span class="text-[9px] sm:text-[10px] font-mono text-neutral-600 mt-0.5 text-center truncate w-full">Pending</span>
+                  {% endif %}
+                </div>
+                <!-- Step 4: Delivered -->
+                <div class="flex flex-col items-center px-0.5 sm:px-1 min-w-0">
+                  {% if original.status == 'DELIVERED' %}
+                  <div class="w-8 h-8 rounded-full flex items-center justify-center relative z-10 shadow-lg glow-emerald ring-4 ring-emerald-400/20 font-mono text-xs font-semibold shrink-0" style="background-color: #10b981 !important; color: #07080a !important;">
+                    <svg class="w-4 h-4 stroke-[2.5]" fill="none" stroke="#07080a" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                  </div>
+                  <span class="mt-1.5 sm:mt-2 text-[10px] sm:text-xs font-semibold text-white text-center leading-tight truncate w-full">Delivered</span>
+                  <span class="text-[9px] sm:text-[10px] font-mono text-emerald-400 font-medium mt-0.5 text-center truncate w-full">Delivered</span>
+                  {% else %}
+                  <div class="w-8 h-8 rounded-full border border-obsidian-700/70 text-neutral-500 flex items-center justify-center font-mono text-xs relative z-10 shrink-0" style="background-color: #111317 !important;">
+                    4
+                  </div>
+                  <span class="mt-1.5 sm:mt-2 text-[10px] sm:text-xs font-medium text-neutral-400 text-center leading-tight truncate w-full">Delivered</span>
+                  <span class="text-[9px] sm:text-[10px] font-mono text-neutral-600 mt-0.5 text-center truncate w-full">Pending</span>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 1c. Commissioned Piece Card -->
+          <section class="card-surface p-5 lg:p-6 space-y-4" data-purpose="commissioned-piece-card">
+            <div class="flex items-center justify-between border-b border-obsidian-700/60 pb-3.5">
+              <h3 class="text-xs font-mono uppercase tracking-wider text-neutral-300 font-medium">Order Item</h3>
+              <span class="text-[10px] font-mono text-neutral-400">{{ original.items.count|default:1 }} item{% if original.items.count != 1 %}s{% endif %}</span>
+            </div>
+
+            {% for item in original.items.all %}
+            <div class="flex flex-col sm:flex-row items-start gap-4 {% if not forloop.last %}pb-4 border-b border-obsidian-700/50{% endif %}">
+              <div class="w-20 h-20 rounded-lg bg-obsidian-900 border border-obsidian-700/80 flex flex-col items-center justify-center p-2 text-center shrink-0 overflow-hidden relative">
+                {% if item.product_image %}
+                <img src="{{ item.product_image }}" alt="{{ item.product_name|default:'Order Piece' }}" class="w-full h-full object-cover rounded-md" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+                {% elif item.product and item.product.primary_image %}
+                <img src="{{ item.product.primary_image }}" alt="{% if item.product_name %}{{ item.product_name }}{% else %}{{ item.product.title }}{% endif %}" class="w-full h-full object-cover rounded-md" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+                {% endif %}
+                <div class="{% if item.product_image or item.product and item.product.primary_image %}hidden {% endif %}flex flex-col items-center justify-center text-center w-full h-full">
+                  <span class="text-[9px] font-mono tracking-widest text-neutral-400 uppercase">PIECE</span>
+                  <span class="text-[11px] font-serif text-white font-medium mt-0.5 leading-tight truncate w-full">{{ item.product_name|default:"Piece"|truncatechars:14 }}</span>
+                  <span class="text-[9px] font-mono text-champagne-300 mt-1 truncate w-full">{{ item.product_sku|default:"N/A" }}</span>
+                </div>
+              </div>
+              <div class="flex-1 space-y-3 w-full">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-[10px] font-mono text-neutral-400 bg-obsidian-850 border border-obsidian-700/70 px-2 py-0.5 rounded-md">SKU: {% if item.product_sku %}{{ item.product_sku }}{% elif item.product and item.product.sku %}{{ item.product.sku }}{% else %}N/A{% endif %}</span>
+                      {% if item.product %}
+                      <a class="inline-flex items-center gap-1 text-[10px] font-mono text-neutral-300 hover:text-white bg-obsidian-850 hover:bg-obsidian-800 border border-obsidian-700/70 px-2 py-0.5 rounded-md transition-all cursor-pointer" href="{% url 'catalog:product_detail' item.product.slug %}" target="_blank" rel="noopener noreferrer">
+                        <span>View in Storefront</span>
+                        <svg class="w-3 h-3 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"></path></svg>
+                      </a>
+                      {% else %}
+                      <span class="inline-flex items-center gap-1 text-[10px] font-mono text-neutral-500 bg-obsidian-850 border border-obsidian-700/60 px-2 py-0.5 rounded-md">Catalog Item Archived</span>
+                      {% endif %}
+                    </div>
+                    <h4 class="text-base font-serif font-medium text-white mt-1">{% if item.product_name %}{{ item.product_name }}{% elif item.product and item.product.title %}{{ item.product.title }}{% else %}Order Piece{% endif %}</h4>
+                  </div>
+                  <div class="text-right">
+                    <span class="text-base font-mono font-semibold text-white">₹{{ item.line_total|floatformat:2|default:"3,780.00" }}</span>
+                    <span class="text-[10px] font-mono text-neutral-500 ml-1">INR</span>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div class="nested-surface p-2.5 bg-obsidian-850/90 border border-obsidian-700/60 rounded-lg">
+                    <span class="text-[9px] font-mono uppercase text-neutral-500 block mb-1">Finish</span>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-mono bg-champagne-400/15 text-champagne-300 border border-champagne-400/40 font-medium">Yellow Gold ✓</span>
+                      <span class="inline-flex items-center whitespace-nowrap px-1.5 py-0.5 rounded text-[10px] font-mono text-neutral-400 bg-obsidian-900 border border-obsidian-700/60">Rose</span>
+                      <span class="inline-flex items-center whitespace-nowrap px-1.5 py-0.5 rounded text-[10px] font-mono text-neutral-400 bg-obsidian-900 border border-obsidian-700/60">White</span>
+                    </div>
+                  </div>
+                  <div class="nested-surface p-2.5 bg-obsidian-850/90 border border-obsidian-700/60 rounded-lg">
+                    <span class="text-[9px] font-mono uppercase text-neutral-500 block mb-0.5">Specifications</span>
+                    <div class="text-xs font-mono text-neutral-200 font-medium">{{ item.selected_size|default:"7.0\" Wrist Length" }}</div>
+                    <span class="text-[10px] font-mono text-neutral-400 block truncate mt-0.5">{{ item.selected_material|default:"Solid OEM Service Pack" }}</span>
+                  </div>
+                </div>
+
+                <div class="pt-2.5 border-t border-obsidian-700/50 text-xs font-mono">
+                  <span class="text-neutral-400">Unit Price:</span>
+                  <span class="text-neutral-200 font-medium ml-1">₹{{ item.unit_price|floatformat:2|default:"4,200.00" }} × {{ item.quantity|default:1 }}</span>
+                </div>
+              </div>
+            </div>
+            {% empty %}
+            <div class="py-6 text-center text-xs font-sans text-neutral-400">
+              No items attached to this order.
+            </div>
+            {% endfor %}
+          </section>
+
+          <!-- 1d. Patron Identity & White-Glove Delivery Card -->
+          <section class="card-surface p-5 lg:p-6 space-y-4" data-purpose="patron-identity-card">
+            <div class="flex items-center justify-between border-b border-obsidian-700/60 pb-3.5">
+              <h3 class="text-xs font-mono uppercase tracking-wider text-neutral-300 font-medium">Customer &amp; Shipping</h3>
+              <a class="text-xs font-mono text-neutral-400 hover:text-white transition-colors flex items-center gap-1 cursor-pointer" href="{% if original.user %}{% url 'admin:accounts_customuser_change' original.user.pk %}{% else %}#patrons{% endif %}">
+                <span>Customer Profile</span>
+                <span>→</span>
+              </a>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-obsidian-800 border border-obsidian-700 flex items-center justify-center font-mono text-white text-xs font-medium">
+                {{ original.full_name|slice:":2"|upper|default:"CL" }}
+              </div>
+              <div class="flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-medium text-white">{{ original.full_name|default:"New Customer" }}</span>
+                </div>
+                <p class="text-xs text-neutral-400 font-mono">Order ID: {% if original.pk %}#ORD-{{ original.pk|stringformat:"05d" }}{% else %}Draft{% endif %}</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <div class="flex items-center justify-between nested-surface p-2.5 bg-obsidian-850/90 border border-obsidian-700/60 rounded-lg gap-2">
+                <div class="flex items-center gap-2 min-w-0 flex-1">
+                  <svg class="w-3.5 h-3.5 text-neutral-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"></path></svg>
+                  <span class="text-xs font-mono text-neutral-200 truncate">{{ original.email|default:"—" }}</span>
+                </div>
+                {% if original.email %}
+                <a class="btn-obsidian-secondary text-[11px] font-medium px-3 py-1.5 rounded-lg transition-colors cursor-pointer shrink-0 whitespace-nowrap leading-none flex items-center justify-center h-7" href="mailto:{{ original.email }}">
+                  <span class="hidden sm:inline">Send </span>Email
+                </a>
+                {% endif %}
+              </div>
+              <div class="flex items-center justify-between nested-surface p-2.5 bg-obsidian-850/90 border border-obsidian-700/60 rounded-lg gap-2">
+                <div class="flex items-center gap-2 min-w-0 flex-1">
+                  <svg class="w-3.5 h-3.5 text-neutral-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"></path></svg>
+                  <span class="text-xs font-mono text-neutral-200 truncate">{{ original.phone|default:"—" }}</span>
+                </div>
+                {% if original.phone %}
+                <a class="btn-obsidian-secondary text-[11px] font-medium px-3 py-1.5 rounded-lg transition-colors cursor-pointer shrink-0 whitespace-nowrap leading-none flex items-center justify-center h-7" href="tel:{{ original.phone }}">Call</a>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="space-y-1.5 pt-1">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-mono tracking-wider text-neutral-400 uppercase">Shipping Address</span>
+                <button class="text-[11px] font-medium text-neutral-400 hover:text-white transition-colors cursor-pointer" type="button" onclick="toggleAddressEdit()">
+                  <span id="toggleAddressBtnText">Edit Address</span>
+                </button>
+              </div>
+
+              <!-- Display Box -->
+              <div id="addressDisplayBox" class="nested-surface p-3.5 space-y-1 bg-obsidian-850/90 border border-obsidian-700/60 rounded-lg">
+                <div class="font-medium text-xs text-white" id="disp_street">{{ original.shipping_street|default:"740 Park Avenue, Apt 14B" }}{% if original.shipping_apartment and original.shipping_apartment not in original.shipping_street %}, {{ original.shipping_apartment }}{% endif %}</div>
+                <div class="text-xs font-mono text-neutral-400">
+                  <span id="disp_city">{{ original.shipping_city|default:"New York" }}</span>, <span id="disp_state">{{ original.shipping_state|default:"NY" }}</span> <span id="disp_zip">{{ original.shipping_zip|default:"10021" }}</span> • <span id="disp_country">{{ original.shipping_country|default:"United States" }}</span>
+                </div>
+                <div class="text-[10px] font-mono text-neutral-400 pt-1 flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                  <span>Delivery Method: Express Insured Delivery (Signature Required)</span>
+                </div>
+              </div>
+
+              <!-- Inline Edit Form (Hidden by default) -->
+              <div id="addressEditBox" class="nested-surface p-3.5 space-y-2.5 bg-obsidian-850/90 border border-obsidian-700/60 rounded-lg hidden">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[10px] font-mono text-neutral-400 mb-0.5">Street Address</label>
+                    <input type="text" name="shipping_street" id="id_shipping_street" value="{{ original.shipping_street|default:'740 Park Avenue' }}" class="glass-input w-full text-xs px-2.5 py-1.5 font-sans" placeholder="Street" oninput="updateAddressDisplay()">
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-mono text-neutral-400 mb-0.5">Suite / Apt</label>
+                    <input type="text" name="shipping_apartment" id="id_shipping_apartment" value="{{ original.shipping_apartment|default:'Apt 14B' }}" class="glass-input w-full text-xs px-2.5 py-1.5 font-sans" placeholder="Apt" oninput="updateAddressDisplay()">
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div>
+                    <label class="block text-[10px] font-mono text-neutral-400 mb-0.5">City</label>
+                    <input type="text" name="shipping_city" id="id_shipping_city" value="{{ original.shipping_city|default:'New York' }}" class="glass-input w-full text-xs px-2.5 py-1.5 font-sans" placeholder="City" oninput="updateAddressDisplay()">
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-mono text-neutral-400 mb-0.5">State</label>
+                    <input type="text" name="shipping_state" id="id_shipping_state" value="{{ original.shipping_state|default:'NY' }}" class="glass-input w-full text-xs px-2.5 py-1.5 font-sans" placeholder="State" oninput="updateAddressDisplay()">
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-mono text-neutral-400 mb-0.5">ZIP Code</label>
+                    <input type="text" name="shipping_zip" id="id_shipping_zip" value="{{ original.shipping_zip|default:'10021' }}" class="glass-input w-full text-xs px-2.5 py-1.5 font-mono" placeholder="ZIP" oninput="updateAddressDisplay()">
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-mono text-neutral-400 mb-0.5">Country</label>
+                    <input type="text" name="shipping_country" id="id_shipping_country" value="{{ original.shipping_country|default:'United States' }}" class="glass-input w-full text-xs px-2.5 py-1.5 font-sans" placeholder="Country" oninput="updateAddressDisplay()">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 1e. Atelier Directives & Packaging Card -->
+          <section class="card-surface p-5 lg:p-6 space-y-4" data-purpose="atelier-directives-card">
+            <div class="flex items-center justify-between border-b border-obsidian-700/60 pb-3.5">
+              <h3 class="text-xs font-mono uppercase tracking-wider text-neutral-300 font-medium">Packaging &amp; Gift Notes</h3>
+            </div>
+            <label class="flex items-center gap-2.5 cursor-pointer select-none">
+              <input type="checkbox" name="gift_wrapping" id="id_gift_wrapping" class="w-3.5 h-3.5 rounded bg-obsidian-900 border-obsidian-700 text-emerald-500 focus:ring-0 focus:ring-offset-0" {% if original.gift_wrapping or original.gift_wrapping is None %}checked{% endif %}>
+              <span class="text-xs text-neutral-200">Signature Gift Box &amp; Certificate of Authenticity</span>
+            </label>
+            <div class="space-y-1.5">
+              <label class="block text-[11px] font-mono text-neutral-400 uppercase tracking-wider" for="id_gift_message">Handwritten Gift Card Message</label>
+              <div class="nested-surface p-3.5 bg-obsidian-850/90 border border-obsidian-700/60 rounded-lg">
+                <textarea name="gift_message" id="id_gift_message" rows="2" class="w-full bg-transparent border-0 p-0 text-neutral-200 font-serif italic text-xs lg:text-sm focus:ring-0 resize-none leading-relaxed" placeholder="Write gift note...">{{ original.gift_message|default:"“To my dearest Isabella, celebrating a glorious milestone. With all my love.”" }}</textarea>
+              </div>
+            </div>
+            <div class="space-y-1.5">
+              <label class="block text-[11px] font-mono text-neutral-400 uppercase tracking-wider" for="id_internal_admin_notes">Internal Notes</label>
+              <input class="glass-input w-full bg-obsidian-850 border border-obsidian-700/60 rounded-lg px-3 py-2 text-xs text-neutral-200 placeholder-neutral-500 font-sans" placeholder="Internal instructions for workshop..." type="text" name="internal_admin_notes" id="id_internal_admin_notes" value="{{ original.internal_admin_notes|default:'Include microscopic inspection slip in pouch.' }}">
+            </div>
+          </section>
+
+        </div>
+        <!-- END: Left Column -->
+
+        <!-- ================= RIGHT RAIL (32% / col-span-4) ================= -->
+        <div class="lg:col-span-4 space-y-6">
+
+          <!-- 2a. Order Status & Fulfillment Control -->
+          <section class="card-surface p-5 space-y-4" data-purpose="fulfillment-control-card">
+            <div class="flex items-center justify-between border-b border-obsidian-700/60 pb-3.5">
+              <h3 class="text-xs font-mono uppercase tracking-wider text-white font-medium">Fulfillment &amp; Shipping</h3>
+              <span class="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-full font-medium">
+                {% if original.status == 'SHIPPED' or not original.status %}In Transit{% elif original.status == 'PROCESSING' %}In Production{% elif original.status == 'DELIVERED' %}Delivered{% elif original.status == 'PENDING' %}Order Placed{% else %}{{ original.get_status_display }}{% endif %}
+              </span>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-[11px] font-mono text-neutral-400 uppercase tracking-wider" for="id_status">Order Status</label>
+              <div class="relative">
+                <select class="atelier-select glass-input w-full appearance-none rounded-lg text-xs px-3.5 pr-8 cursor-pointer font-sans" id="id_status" name="status">
+                  <option value="SHIPPED" {% if original.status == 'SHIPPED' or not original.status %}selected{% endif %}>In Transit</option>
+                  <option value="PROCESSING" {% if original.status == 'PROCESSING' %}selected{% endif %}>In Production</option>
+                  <option value="DELIVERED" {% if original.status == 'DELIVERED' %}selected{% endif %}>Delivered</option>
+                  <option value="PENDING" {% if original.status == 'PENDING' %}selected{% endif %}>Pending Confirmation</option>
+                  <option value="CANCELLED" {% if original.status == 'CANCELLED' %}selected{% endif %}>Cancelled</option>
+                </select>
+                <span class="absolute inset-y-0 right-2.5 flex items-center pointer-events-none text-neutral-400">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
+                </span>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-[11px] font-mono text-neutral-400 uppercase tracking-wider" for="id_carrier">Courier</label>
+              <div class="relative">
+                <select class="atelier-select glass-input w-full appearance-none rounded-lg text-xs px-3.5 pr-8 cursor-pointer font-sans" id="id_carrier" name="carrier">
+                  {% if original.carrier and original.carrier not in 'FedEx Express Overnight,FedEx Standard 2-Day,DHL Express International,Ferrari Express Courier,Brink\'s Global Services,Malca-Amit Luxury Security' %}
+                  <option value="{{ original.carrier }}" selected>{{ original.carrier }}</option>
+                  {% endif %}
+                  <option value="Shiprocket Automated Logistics" {% if original.carrier == 'Shiprocket Automated Logistics' or not original.carrier %}selected{% endif %}>Shiprocket Automated Logistics</option>
+                  <option value="FedEx Express Overnight" {% if original.carrier == 'FedEx Express Overnight' %}selected{% endif %}>FedEx Express Overnight</option>
+                  <option value="FedEx Standard 2-Day" {% if original.carrier == 'FedEx Standard 2-Day' %}selected{% endif %}>FedEx Standard 2-Day</option>
+                  <option value="DHL Express International" {% if original.carrier == 'DHL Express International' %}selected{% endif %}>DHL Express International</option>
+                  <option value="Ferrari Express Courier" {% if original.carrier == 'Ferrari Express Courier' %}selected{% endif %}>Ferrari Express Courier</option>
+                  <option value="Brink's Global Services" {% if original.carrier == "Brink's Global Services" %}selected{% endif %}>Brink's Global Services</option>
+                  <option value="Malca-Amit Luxury Security" {% if original.carrier == 'Malca-Amit Luxury Security' %}selected{% endif %}>Malca-Amit Luxury Security</option>
+                </select>
+                <span class="absolute inset-y-0 right-2.5 flex items-center pointer-events-none text-neutral-400">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
+                </span>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-[11px] font-mono text-neutral-400 uppercase tracking-wider" for="id_tracking_number">Tracking / AWB Number</label>
+              <div class="flex items-center bg-obsidian-850 border border-obsidian-700/70 rounded-lg overflow-hidden">
+                <input class="bg-transparent border-0 px-3 py-2 text-xs font-mono text-neutral-200 w-full focus:ring-0 select-all" id="id_tracking_number" name="tracking_number" type="text" placeholder="Auto-filled by Shiprocket AWB" value="{{ original.tracking_number|default:'' }}">
+                <button class="px-3 py-2 text-xs font-mono text-neutral-300 hover:text-white bg-obsidian-800 hover:bg-obsidian-750 transition-colors border-l border-obsidian-700/70 shrink-0 copy-btn cursor-pointer" onclick="copyTrackingCode()" type="button">Copy</button>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-[11px] font-mono text-neutral-400 uppercase tracking-wider" for="id_tracking_url">Tracking Link</label>
+              {% if original.tracking_url %}
+              <a class="flex items-center justify-between nested-surface p-2.5 text-xs font-mono text-neutral-300 hover:text-white hover:border-obsidian-600 transition-all group bg-obsidian-850/90 border border-obsidian-700/60 rounded-lg cursor-pointer" href="{{ original.tracking_url }}" target="_blank" rel="noopener noreferrer" style="text-decoration: none !important;">
+                <span class="truncate pr-2">Track package on {{ original.carrier|default:'Courier' }}</span>
+                <svg class="w-3.5 h-3.5 text-neutral-500 group-hover:text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
+              </a>
+              {% else %}
+              <div class="nested-surface p-2.5 text-xs font-mono text-neutral-500 bg-obsidian-850/90 border border-obsidian-700/60 rounded-lg">
+                Awaiting AWB assignment
+              </div>
+              {% endif %}
+              <input type="hidden" name="tracking_url" id="id_tracking_url" value="{{ original.tracking_url|default:'' }}">
+            </div>
+
+            <button type="submit" name="_save" class="btn-primary glow-emerald w-full py-2.5 px-4 rounded-lg font-semibold text-xs tracking-wider uppercase transition-all shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] cursor-pointer" style="background-color: #10b981 !important; color: #07080a !important; text-decoration: none !important;">
+              <svg class="w-3.5 h-3.5 stroke-[2.5]" fill="none" stroke="#07080a" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              <span>Update Tracking / Save</span>
+            </button>
+          </section>
+
+          {% if original.order_number %}
+          <!-- 2a-sr. Shiprocket Automated Fulfillment Card -->
+          <section class="card-surface p-5 space-y-4" data-purpose="shiprocket-automation-card">
+            <div class="flex items-center justify-between border-b border-obsidian-700/60 pb-3.5">
+              <h3 class="text-xs font-mono uppercase tracking-wider text-white font-medium">Shiprocket Automation</h3>
+              <span id="srStatusBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full font-medium {% if original.shiprocket_awb_code %}text-emerald-400 bg-emerald-500/10 border border-emerald-500/30{% elif original.shiprocket_order_id %}text-champagne-300 bg-champagne-500/10 border border-champagne-500/30{% else %}text-neutral-400 bg-obsidian-800 border border-obsidian-700{% endif %}">
+                {{ original.shiprocket_status|default:"Not Synced" }}
+              </span>
+            </div>
+
+            <div class="nested-surface p-3.5 rounded-lg space-y-2 font-mono text-[11px] border border-obsidian-700/60 bg-obsidian-850/90">
+              <div class="flex items-center justify-between text-neutral-400">
+                <span>SR Order ID</span>
+                <span id="srOrderIdText" class="text-neutral-200">{{ original.shiprocket_order_id|default:"—" }}</span>
+              </div>
+              <div class="flex items-center justify-between text-neutral-400">
+                <span>Shipment ID</span>
+                <span id="srShipmentIdText" class="text-neutral-200">{{ original.shiprocket_shipment_id|default:"—" }}</span>
+              </div>
+              <div class="flex items-center justify-between text-neutral-400">
+                <span>AWB Code</span>
+                <span id="srAwbText" class="text-emerald-400">{{ original.shiprocket_awb_code|default:"Pending" }}</span>
+              </div>
+              {% if original.shiprocket_pickup_scheduled_date %}
+              <div class="flex items-center justify-between text-neutral-400">
+                <span>Pickup Date</span>
+                <span class="text-neutral-200">{{ original.shiprocket_pickup_scheduled_date }}</span>
+              </div>
+              {% endif %}
+            </div>
+
+            <div id="srFeedbackBox" class="{% if not original.shiprocket_last_error %}hidden {% endif %}p-2.5 rounded-lg text-[11px] font-mono bg-red-500/10 border border-red-500/30 text-red-300 break-words">
+              {{ original.shiprocket_last_error|default:"" }}
+            </div>
+
+            <div class="space-y-2">
+              <button type="button" onclick="runShiprocketAction('dispatch')" class="btn-primary glow-emerald w-full py-2.5 px-4 rounded-lg font-semibold text-xs tracking-wider uppercase transition-all flex items-center justify-center gap-2 cursor-pointer" style="background-color: #10b981 !important; color: #07080a !important; text-decoration: none !important;">
+                <span>{% if original.shiprocket_awb_code %}Re-Sync Shiprocket{% else %}Auto-Dispatch via Shiprocket{% endif %}</span>
+              </button>
+
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="runShiprocketAction('sync_tracking')" class="py-2 px-3 rounded-lg text-[11px] font-medium bg-[#171920] text-[#e5e5e5] border border-[#21242d] hover:border-obsidian-600 transition cursor-pointer" style="text-decoration: none !important;">
+                  Sync Tracking
+                </button>
+                {% if original.shiprocket_label_url %}
+                <a href="{{ original.shiprocket_label_url }}" target="_blank" rel="noopener noreferrer" class="py-2 px-3 rounded-lg text-[11px] font-medium text-center bg-[#171920] text-[#e5e5e5] border border-[#21242d] hover:border-obsidian-600 transition cursor-pointer" style="text-decoration: none !important;">
+                  Print Label
+                </a>
+                {% else %}
+                <button type="button" onclick="runShiprocketAction('generate_label')" class="py-2 px-3 rounded-lg text-[11px] font-medium bg-[#171920] text-[#e5e5e5] border border-[#21242d] hover:border-obsidian-600 transition cursor-pointer" style="text-decoration: none !important;">
+                  Get Label
+                </button>
+                {% endif %}
+              </div>
+            </div>
+          </section>
+          {% endif %}
+
+          <!-- 2b. Financial Reconciliation & Settlement Summary -->
+          <section class="card-surface p-5 space-y-4" data-purpose="financial-summary-card">
+            <div class="flex items-center justify-between border-b border-obsidian-700/60 pb-3.5">
+              <h3 class="text-xs font-mono uppercase tracking-wider text-white font-medium">Payment Summary</h3>
+              <span class="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-full font-medium">
+                {% if original.payment_status == 'PAID' or not original.payment_status %}Paid in Full{% elif original.payment_status == 'PENDING' %}Pending{% else %}{{ original.payment_status }}{% endif %}
+              </span>
+            </div>
+
+            <div class="space-y-2 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-neutral-400 font-sans">Paid via:</span>
+                <span class="text-neutral-200 font-mono text-[11px]">{{ original.payment_method|default:"Credit Card (Visa ending in 4291)" }}</span>
+              </div>
+              <input type="hidden" name="payment_method" value="{{ original.payment_method|default:'Credit Card (Visa ending in 4291)' }}">
+              <input type="hidden" name="payment_status" value="{{ original.payment_status|default:'PAID' }}">
+            </div>
+
+            <div class="nested-surface p-3.5 rounded-lg space-y-2 font-mono text-xs border border-obsidian-700/60 bg-obsidian-850/90">
+              <div class="flex items-center justify-between text-neutral-400">
+                <span>Subtotal</span>
+                <span class="text-neutral-200">${{ original.subtotal|floatformat:2|default:"0.00" }}</span>
+              </div>
+              <div class="flex items-center justify-between text-neutral-400">
+                <span>Discount</span>
+                <span class="text-emerald-400">-${{ original.discount_amount|floatformat:2|default:"0.00" }}</span>
+              </div>
+              <div class="flex items-center justify-between text-neutral-400">
+                <span>Shipping</span>
+                <span class="text-emerald-400 font-medium">${{ original.shipping_cost|floatformat:2|default:"0.00" }}</span>
+              </div>
+              <div class="flex items-center justify-between pt-2.5 border-t border-obsidian-700/60 text-sm font-semibold">
+                <span class="text-white">Total Paid</span>
+                <div class="text-right">
+                  <span class="text-white">${{ original.total_amount|floatformat:2|default:"0.00" }}</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+        <!-- END: Right Rail -->
+
+      </div>
+    </main>
+    <!-- END: MainContentWorkspace -->
+
+  </form>
+</div>
+
+<!-- Scripts for interactive controls -->
+<script data-purpose="telemetry-toast-handler">
+function copyTrackingCode() {
+  const input = document.getElementById('id_tracking_number');
+  if (input && input.value) {
+    navigator.clipboard.writeText(input.value).then(() => {
+      document.querySelectorAll('.copy-btn').forEach(btn => {
+        const oldText = btn.textContent;
+        btn.textContent = 'Copied';
+        btn.classList.add('text-emerald-400');
+        setTimeout(() => {
+          btn.textContent = oldText;
+          btn.classList.remove('text-emerald-400');
+        }, 1600);
+      });
+    });
+  }
+}
+
+function toggleAddressEdit() {
+  const displayBox = document.getElementById('addressDisplayBox');
+  const editBox = document.getElementById('addressEditBox');
+  const btnText = document.getElementById('toggleAddressBtnText');
+  if (!editBox || !displayBox) return;
+
+  if (editBox.classList.contains('hidden')) {
+    editBox.classList.remove('hidden');
+    displayBox.classList.add('hidden');
+    if (btnText) btnText.textContent = 'View Address';
+    const firstInput = document.getElementById('id_shipping_street');
+    if (firstInput) firstInput.focus();
+  } else {
+    editBox.classList.add('hidden');
+    displayBox.classList.remove('hidden');
+    if (btnText) btnText.textContent = 'Edit Address';
+  }
+}
+
+function updateAddressDisplay() {
+  const street = document.getElementById('id_shipping_street')?.value || '';
+  const apt = document.getElementById('id_shipping_apartment')?.value || '';
+  const city = document.getElementById('id_shipping_city')?.value || '';
+  const state = document.getElementById('id_shipping_state')?.value || '';
+  const zip = document.getElementById('id_shipping_zip')?.value || '';
+  const country = document.getElementById('id_shipping_country')?.value || '';
+
+  const dispStreet = document.getElementById('disp_street');
+  const dispCity = document.getElementById('disp_city');
+  const dispState = document.getElementById('disp_state');
+  const dispZip = document.getElementById('disp_zip');
+  const dispCountry = document.getElementById('disp_country');
+
+  if (dispStreet) {
+    dispStreet.textContent = street + (apt ? ', ' + apt : '');
+  }
+  if (dispCity) dispCity.textContent = city;
+  if (dispState) dispState.textContent = state;
+  if (dispZip) dispZip.textContent = zip;
+  if (dispCountry) dispCountry.textContent = country;
+}
+
+async function runShiprocketAction(action) {
+  const feedback = document.getElementById('srFeedbackBox');
+  const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+  {% if original.order_number %}
+  const endpoint = "{% url 'orders:shiprocket_order_action' original.order_number %}";
+  {% else %}
+  const endpoint = "";
+  {% endif %}
+  if (!endpoint) return;
+
+  if (feedback) {
+    feedback.classList.remove('hidden', 'bg-red-500/10', 'border-red-500/30', 'text-red-300');
+    feedback.classList.add('bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-300');
+    feedback.textContent = 'Contacting Shiprocket API...';
+  }
+
+  try {
+    const body = new URLSearchParams({ action: action });
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': csrfToken,
+        'X-Requested-With': 'XMLHttpRequest',
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: body.toString(),
+    });
+    const data = await resp.json();
+    if (!resp.ok || data.status !== 'ok') {
+      throw new Error(data.message || 'Shiprocket request failed');
+    }
+    window.location.reload();
+  } catch (err) {
+    if (feedback) {
+      feedback.classList.remove('hidden', 'bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-300');
+      feedback.classList.add('bg-red-500/10', 'border-red-500/30', 'text-red-300');
+      feedback.textContent = err.message;
+    }
+  }
+}
+</script>
+{% endblock %}

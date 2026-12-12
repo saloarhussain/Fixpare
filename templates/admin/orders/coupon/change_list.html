@@ -1,0 +1,498 @@
+{% load i18n admin_urls static tz %}<!DOCTYPE html>
+<html class="dark h-full bg-[#07080a]" lang="en">
+<head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport">
+<title>Discounts &amp; Coupons Vault | Fixpare B2B Hub</title>
+
+<!-- Google Fonts: Cormorant Garamond for luxury serif accents, Plus Jakarta Sans for UI, JetBrains Mono for codes & telemetry -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+
+<!-- Tailwind CSS CDN with Plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        obsidian: {
+          DEFAULT: '#07080a',
+          950: '#07080a',
+          900: '#0c0d10',
+          850: '#111317',
+          800: '#171920',
+          750: '#1c1f26',
+          700: '#21242d',
+          600: '#2f3440',
+          500: '#3c4252',
+        },
+        champagne: {
+          100: '#fbf7ee',
+          200: '#f4ebd4',
+          300: '#ebd9b0',
+          400: '#dfc287',
+          500: '#cca55a',
+        },
+        emerald: {
+          400: '#34d399',
+          500: '#10b981',
+          600: '#059669',
+          950: '#022c22',
+        },
+        "surface-dim": "#07080a",
+        "surface-card": "#171920",
+        "surface-container": "#111317",
+        "border-subtle": "rgba(255, 255, 255, 0.06)",
+        "border-strong": "#21242d",
+        "primary": "#10b981",
+        "text-platinum": "#e5e5e5",
+        "text-muted": "#9ca3af"
+      },
+      fontFamily: {
+        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'SFMono-Regular', 'Menlo', 'monospace']
+      }
+    }
+  }
+};
+</script>
+
+<style data-purpose="atelier-design-system">
+/* Base Resets */
+html, body {
+  background-color: #07080a !important;
+  color: #e5e5e5 !important;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  min-height: 100vh !important;
+  width: 100% !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Luxury Atelier Card Surface */
+.card-surface {
+  background: linear-gradient(145deg, rgba(23, 25, 32, 0.7) 0%, rgba(17, 19, 23, 0.95) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  backdrop-filter: blur(12px) !important;
+}
+.card-surface:hover {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.glow-emerald {
+  box-shadow: 0 0 20px -3px rgba(16, 185, 129, 0.35) !important;
+}
+
+/* Primary Button Rule: Emerald 500, Pitch Black Text, Glow, Zero Underlines */
+.btn-primary-atelier {
+  background-color: #10b981 !important;
+  color: #07080a !important;
+  font-weight: 600 !important;
+  border: 1px solid rgba(16, 185, 129, 0.35) !important;
+  text-decoration: none !important;
+  box-shadow: 0 0 20px -3px rgba(16, 185, 129, 0.35) !important;
+}
+.btn-primary-atelier:hover {
+  background-color: #34d399 !important;
+  color: #07080a !important;
+  text-decoration: none !important;
+}
+
+/* Universal Zero-Underline Policy */
+a, a *, a:hover, a:hover *, a:focus, a:active,
+button, button *, button:hover, button:focus {
+  text-decoration: none !important;
+  text-decoration-line: none !important;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #07080a;
+}
+::-webkit-scrollbar-thumb {
+  background: #21242d;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #2f3440;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+</style>
+</head>
+
+<body class="h-full bg-[#07080a] text-zinc-200 font-sans antialiased flex flex-col min-h-screen selection:bg-emerald-500/20 selection:text-emerald-300">
+
+<!-- App Container: Left Side Panel + Right Workspace Area -->
+<div class="flex flex-1 w-full min-h-screen">
+
+  <!-- Left Side Panel (Mobile Drawer & Desktop Docked Sidebar) -->
+  {% include "admin/includes/atelier_sidebar.html" with active_nav="discounts" %}
+
+  <!-- Main Content Shell -->
+  <div class="flex-1 min-w-0 flex flex-col min-h-screen overflow-x-hidden bg-[#07080a]">
+    
+    <!-- Top Universal Header Bar -->
+    {% include "admin/includes/atelier_header.html" %}
+
+    <!-- Main Workspace -->
+    <main class="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 w-full">
+
+      <!-- Breadcrumbs -->
+      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs font-mono text-zinc-400 mb-4 tracking-wide">
+        <a href="{% url 'admin:index' %}" class="text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer">Home</a>
+        <span class="text-zinc-600">›</span>
+        <span class="text-zinc-200 font-medium">Discounts &amp; Coupons</span>
+      </nav>
+
+      <!-- Page Header: Clean Title & Add Coupon CTA -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-white/[0.06]">
+        <h1 class="text-2xl sm:text-3xl md:text-4xl font-serif text-white font-normal tracking-wide">
+          Discounts &amp; Coupons
+        </h1>
+
+        <!-- Add Coupon Primary Button (Emerald 500, Pitch Black Text, Zero Underline) -->
+        <a href="{% url 'admin:orders_coupon_add' %}" class="btn-primary-atelier inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg font-sans font-semibold text-xs tracking-wide transition whitespace-nowrap cursor-pointer shadow-lg shrink-0" style="color: #07080a !important; text-decoration: none !important;">
+          <svg class="w-4 h-4 stroke-[2.5]" fill="none" stroke="#07080a" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="16"></line>
+            <line x1="8" y1="12" x2="16" y2="12"></line>
+          </svg>
+          <span>Add Coupon</span>
+        </a>
+      </div>
+
+      <!-- Messages Alert Bar -->
+      {% if messages %}
+      <div class="space-y-2">
+        {% for message in messages %}
+        <div class="px-4 py-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-xs flex items-center justify-between">
+          <span class="flex items-center gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            {{ message }}
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+<!-- Main Form with Django Admin Action & Filter Support -->
+      <form id="changelist-form" method="post" action="" novalidate class="space-y-4">
+        {% csrf_token %}
+        {% if cl.formset %}
+          {{ cl.formset.management_form }}
+        {% endif %}
+
+        <!-- Toolbar: Search & Batch Action Bar -->
+        <section class="card-surface rounded-xl p-3 sm:p-3.5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4" data-purpose="actions-toolbar">
+          
+          <!-- Batch Action Controls -->
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <div class="flex items-center gap-1.5 bg-[#121317] border border-[#21242d] rounded-lg p-1">
+              <label class="text-[11px] font-mono text-neutral-400 pl-2 uppercase tracking-wider hidden sm:inline" for="action-select">Action:</label>
+              <select id="action-select" name="action" class="bg-transparent text-xs text-neutral-200 border-0 focus:ring-0 py-1 pl-2 pr-8 cursor-pointer font-sans focus:outline-none">
+                {% if action_form %}
+                  {% for choice in action_form.fields.action.choices %}
+                    <option value="{{ choice.0 }}" class="bg-[#171920] text-neutral-200">{% if not choice.0 %}Select Batch Action{% else %}{{ choice.1 }}{% endif %}</option>
+                  {% endfor %}
+                {% else %}
+                  <option value="">Select Batch Action</option>
+                  <option value="make_active" class="bg-[#171920] text-neutral-200">Mark selected coupons as active</option>
+                  <option value="make_inactive" class="bg-[#171920] text-neutral-200">Mark selected coupons as inactive</option>
+                  <option value="delete_selected" class="bg-[#171920] text-neutral-200">Delete selected coupons</option>
+                {% endif %}
+              </select>
+              <button class="px-3 py-1 bg-[#171920] hover:bg-[#21242d] text-neutral-200 hover:text-white rounded text-xs font-mono font-medium transition-colors border border-[#21242d] cursor-pointer" type="submit" name="index" value="0">
+                Run
+              </button>
+            </div>
+            <span class="text-[11px] font-mono text-neutral-400 hidden sm:inline-flex items-center px-2.5 py-1 rounded bg-[#121317] border border-[#21242d]" id="selectionCounter">
+              0 of {{ cl.result_count }} selected
+            </span>
+            <input type="hidden" name="select_across" value="0" class="select-across">
+          </div>
+
+          <!-- Quick Search Bar -->
+          <div class="flex items-center gap-2 w-full md:w-auto justify-end">
+            <div class="relative flex-1 md:flex-initial">
+              <input id="couponFilterInput" 
+                     name="q"
+                     class="w-full md:w-60 bg-[#121317] text-xs text-neutral-200 placeholder-neutral-500 rounded-lg pl-8 pr-3 py-1.5 border border-[#21242d] focus:border-emerald-500 focus:outline-none font-sans" 
+                     placeholder="Search coupon code..." 
+                     type="text" 
+                     value="{{ cl.query|default:'' }}">
+              <svg class="w-3.5 h-3.5 text-neutral-500 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </div>
+            {% if cl.query %}
+            <a href="?" class="p-1.5 text-neutral-400 hover:text-white bg-[#121317] rounded-lg border border-[#21242d] flex-shrink-0" title="Reset Search">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </a>
+            {% endif %}
+          </div>
+        </section>
+
+        <!-- ==============================================
+             1. DESKTOP COUPONS TABLE (>= md)
+             Obsidian Card Surface, JetBrains Mono Telemetry
+             ============================================== -->
+        <div class="hidden md:block card-surface rounded-2xl shadow-xl overflow-hidden mb-6">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse font-sans text-xs" id="couponsTable">
+              <thead>
+                <tr class="border-b border-white/[0.06] bg-obsidian-850/80 text-[11px] font-bold tracking-[0.08em] text-neutral-400 uppercase font-mono">
+                  <th class="py-3.5 px-4 w-12 text-center">
+                    <input id="action-toggle" class="w-4 h-4 rounded border-obsidian-700 bg-obsidian-900 text-emerald-500 focus:ring-emerald-500 cursor-pointer" type="checkbox" title="Select All">
+                  </th>
+                  <th class="py-3.5 px-4 font-semibold">CODE</th>
+                  <th class="py-3.5 px-4 font-semibold">DISCOUNT VALUE</th>
+                  <th class="py-3.5 px-4 font-semibold">TYPE</th>
+                  <th class="py-3.5 px-4 font-semibold">ACTIVE</th>
+                  <th class="py-3.5 px-4 font-semibold text-right">MIN SPEND</th>
+                  <th class="py-3.5 px-4 font-semibold text-center w-24">ACTION</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-white/[0.04] text-zinc-200">
+                {% for coupon in cl.result_list %}
+                <tr class="hover:bg-white/[0.025] transition-colors group coupon-row" data-code="{{ coupon.code|lower }}">
+                  <td class="py-3.5 px-4 text-center">
+                    <input class="action-select w-4 h-4 rounded border-obsidian-700 bg-obsidian-900 text-emerald-500 focus:ring-emerald-500 cursor-pointer" type="checkbox" name="_selected_action" value="{{ coupon.pk }}">
+                  </td>
+                  <td class="py-3.5 px-4 whitespace-nowrap">
+                    <!-- Technical Monospace Obsidian Badge (matches Order Reference IDs standard) -->
+                    <button type="button" 
+                            class="copy-code-btn inline-flex items-center gap-1.5 font-mono font-bold text-xs text-neutral-200 bg-obsidian-800 hover:bg-obsidian-750 border border-obsidian-700 hover:border-emerald-500/40 px-3 py-1.5 rounded-lg transition-all cursor-pointer shadow-sm group-hover:border-obsidian-600" 
+                            data-code="{{ coupon.code }}" 
+                            title="Click to copy coupon code">
+                      <span>#{{ coupon.code }}</span>
+                      <svg class="w-3.5 h-3.5 text-neutral-400 group-hover:text-emerald-400 transition-colors shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect height="13" rx="2" ry="2" width="13" x="9" y="9"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    </button>
+                  </td>
+                  <td class="py-3.5 px-4 whitespace-nowrap">
+                    {% if coupon.is_percent %}
+                    <span class="inline-flex items-center gap-1.5 text-xs font-semibold font-mono px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>{{ coupon.discount_percent }}% OFF
+                    </span>
+                    {% else %}
+                    <span class="inline-flex items-center gap-1.5 text-xs font-semibold font-mono px-3 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/25">
+                      <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>₹{{ coupon.discount_amount|floatformat:0 }} OFF
+                    </span>
+                    {% endif %}
+                  </td>
+                  <td class="py-3.5 px-4 whitespace-nowrap font-mono text-xs">
+                    {% if coupon.is_percent %}
+                    <span class="inline-flex items-center gap-1.5 text-neutral-300">
+                      <span class="w-5 h-5 rounded-md bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 text-[10px] font-bold">%</span>
+                      Percent Ratio
+                    </span>
+                    {% else %}
+                    <span class="inline-flex items-center gap-1.5 text-neutral-300">
+                      <span class="w-5 h-5 rounded-md bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-300 text-[10px] font-bold">₹</span>
+                      Fixed Rupee
+                    </span>
+                    {% endif %}
+                  </td>
+                  <td class="py-3.5 px-4 whitespace-nowrap">
+                    {% if coupon.active %}
+                    <span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-[#0d2822] text-[#34d399] border border-[#10b981]/35">
+                      <span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>Active
+                    </span>
+                    {% else %}
+                    <span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-obsidian-850 text-neutral-400 border border-obsidian-700">
+                      <span class="w-1.5 h-1.5 rounded-full bg-neutral-500"></span>Inactive
+                    </span>
+                    {% endif %}
+                  </td>
+                  <td class="py-3.5 px-4 text-right whitespace-nowrap font-mono text-xs">
+                    {% if coupon.min_spend > 0 %}
+                    <span class="font-bold text-white tracking-tight">₹{{ coupon.min_spend|floatformat:2 }}</span>
+                    {% else %}
+                    <span class="text-neutral-500 text-[11px]">No Minimum</span>
+                    {% endif %}
+                  </td>
+                  <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                    <a href="{% url 'admin:orders_coupon_change' coupon.pk %}" class="table-action-link inline-flex items-center justify-center px-4 py-1.5 rounded-lg bg-[#171920] hover:bg-[#21242d] border border-[#21242d] text-xs font-semibold text-[#e5e5e5] hover:text-white transition-all shadow-sm" style="text-decoration: none !important;">
+                      Edit
+                    </a>
+                  </td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="7" class="py-12 text-center text-neutral-500 font-mono text-xs">
+                    No discount coupons found in atelier database.
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ==============================================
+             2. MOBILE COUPONS LIST (< md)
+             Responsive luxury cards matching Fixpare system
+             ============================================== -->
+        <div class="block md:hidden space-y-3.5">
+          {% for coupon in cl.result_list %}
+          <article class="card-surface rounded-2xl p-4 sm:p-5 transition-all hover:border-emerald-500/30 shadow-xl border border-white/[0.08] space-y-3.5 coupon-row" data-code="{{ coupon.code|lower }}">
+            <!-- Header: Checkbox + Code Badge + Status -->
+            <div class="flex items-center justify-between pb-3 border-b border-white/[0.06] gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <input class="action-select w-4 h-4 rounded border-obsidian-700 bg-obsidian-900 text-emerald-500 focus:ring-emerald-500 cursor-pointer shrink-0" type="checkbox" name="_selected_action" value="{{ coupon.pk }}">
+                <button type="button" 
+                        class="copy-code-btn inline-flex items-center gap-1.5 font-mono font-bold text-xs text-neutral-200 bg-obsidian-800 hover:bg-obsidian-750 border border-obsidian-700 px-2.5 py-1 rounded-lg transition-colors cursor-pointer shadow-sm truncate" 
+                        data-code="{{ coupon.code }}" 
+                        title="Click to copy coupon code">
+                  <span>#{{ coupon.code }}</span>
+                  <svg class="w-3 h-3 text-neutral-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect height="13" rx="2" ry="2" width="13" x="9" y="9"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                </button>
+              </div>
+              <div class="shrink-0">
+                {% if coupon.active %}
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-medium bg-[#0d2822] text-[#34d399] border border-[#10b981]/35">
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span> Active
+                </span>
+                {% else %}
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-medium bg-obsidian-850 text-neutral-400 border border-obsidian-700">
+                  <span class="w-1.5 h-1.5 rounded-full bg-neutral-500"></span> Inactive
+                </span>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Discount Box: Elevated Container -->
+            <div class="bg-obsidian-900/60 rounded-xl p-3 border border-white/[0.05] flex items-center justify-between gap-3">
+              <div>
+                <span class="text-[9px] font-mono text-neutral-400 uppercase tracking-wider block font-bold mb-0.5">DISCOUNT BENEFIT</span>
+                {% if coupon.is_percent %}
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xl font-bold text-emerald-400 font-mono tracking-tight">{{ coupon.discount_percent }}% OFF</span>
+                  <span class="text-[10px] text-emerald-400/80 font-mono">Ratio</span>
+                </div>
+                {% else %}
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xl font-bold text-amber-300 font-mono tracking-tight">₹{{ coupon.discount_amount|floatformat:0 }} OFF</span>
+                  <span class="text-[10px] text-amber-400/80 font-mono">Rupee</span>
+                </div>
+                {% endif %}
+                {% if coupon.description %}
+                <p class="text-[11px] text-zinc-400 font-sans mt-0.5 truncate">{{ coupon.description }}</p>
+                {% endif %}
+              </div>
+              <div class="text-right shrink-0">
+                <span class="text-[9px] font-mono text-neutral-400 uppercase tracking-wider block font-bold mb-0.5">MIN SPEND</span>
+                <span class="font-mono text-sm font-bold text-white block">
+                  {% if coupon.min_spend > 0 %}₹{{ coupon.min_spend|floatformat:0 }}{% else %}No Min{% endif %}
+                </span>
+              </div>
+            </div>
+
+            <!-- Footer: Creation Timestamp & Edit CTA -->
+            <div class="pt-3 border-t border-white/[0.06] flex items-center justify-between gap-3">
+              <span class="text-[10px] font-mono text-neutral-500">Created {{ coupon.created_at|date:"M d, Y" }}</span>
+              <a href="{% url 'admin:orders_coupon_change' coupon.pk %}" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#171920] hover:bg-[#21242d] border border-[#21242d] text-xs font-semibold text-[#e5e5e5] hover:text-white transition-all shadow-sm" style="text-decoration: none !important;">
+                <span>Edit Voucher</span>
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+              </a>
+            </div>
+          </article>
+          {% empty %}
+          <div class="card-surface rounded-2xl p-8 text-center text-neutral-500 font-mono text-xs">
+            No discount coupons found in atelier database.
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Result Count Footer -->
+        <div class="pt-3 text-xs text-neutral-400 font-mono flex flex-col sm:flex-row items-center justify-between gap-2">
+          <span>Showing {{ cl.result_count }} of {{ cl.result_count }} coupons</span>
+          <span class="text-[11px] text-neutral-500">Fixpare B2B Hub • Privilege Telemetry</span>
+        </div>
+      </form>
+
+    </main>
+  </div>
+</div>
+
+<!-- Copy to Clipboard, Live Search and Selection Scripts -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Select All Checkbox
+  const toggleAll = document.getElementById('action-toggle');
+  const checkboxes = document.querySelectorAll('.action-select');
+  const counter = document.getElementById('selectionCounter');
+
+  function updateCounter() {
+    const checked = document.querySelectorAll('.action-select:checked').length;
+    if (counter) {
+      counter.textContent = `${checked} of {{ cl.result_count }} selected`;
+    }
+  }
+
+  if (toggleAll) {
+    toggleAll.addEventListener('change', function() {
+      checkboxes.forEach(cb => cb.checked = toggleAll.checked);
+      updateCounter();
+    });
+  }
+
+  checkboxes.forEach(cb => {
+    cb.addEventListener('change', updateCounter);
+  });
+
+  // Client-Side Instant Live Search Filter
+  const searchInput = document.getElementById('couponFilterInput');
+  if (searchInput) {
+    searchInput.addEventListener('input', function() {
+      const q = this.value.trim().toLowerCase();
+      const rows = document.querySelectorAll('.coupon-row');
+      rows.forEach(row => {
+        const code = row.getAttribute('data-code') || '';
+        const text = row.innerText.toLowerCase();
+        if (!q || code.includes(q) || text.includes(q)) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+      });
+    });
+  }
+
+  // Copy Code to Clipboard with Inline Feedback
+  const copyButtons = document.querySelectorAll('.copy-code-btn');
+  copyButtons.forEach(btn => {
+    btn.addEventListener('click', function(e) {
+      e.preventDefault();
+      const code = this.getAttribute('data-code');
+      if (code && navigator.clipboard) {
+        navigator.clipboard.writeText(code).then(() => {
+          const span = this.querySelector('span');
+          const originalText = span.textContent;
+          span.textContent = 'Copied!';
+          span.classList.add('text-emerald-400');
+          setTimeout(() => {
+            span.textContent = originalText;
+            span.classList.remove('text-emerald-400');
+          }, 1500);
+        });
+      }
+    });
+  });
+});
+</script>
+
+</body>
+</html>

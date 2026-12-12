@@ -1,0 +1,1585 @@
+  // ==========================================
+  // ELEMENTOR-STYLE HOMEPAGE CONTENT BUILDER
+  // ==========================================
+  const isHpDedicatedStudio = document.body.dataset.hpStudioMode === 'dedicated';
+  let homepageContentState = JSON.parse(JSON.stringify(heroThemeState.homepage_content || {}));
+  let hpOpenSections = new Set(['announcement', 'hero']);
+  let hpSectionFilterQuery = '';
+
+  const HP_DEFAULT_SECTION_ORDER = [
+    'hero',
+    'carousel',
+    'bento',
+    'wrapped',
+    'price_and_personalised',
+    'trust_guarantees',
+    'vault_atelier',
+    'concierge',
+  ];
+
+  const HP_SECTION_LABELS = {
+    hero: '02 · Campaign Hero Slider',
+    carousel: '03 · 925 Diamonds Carousel',
+    bento: '04 · Bento 3-Card Showcase',
+    wrapped: '05 · Wrapped With Love',
+    price_and_personalised: '06 · Shop by Price & Personalized',
+    trust_guarantees: '07 · Trust Guarantees',
+    vault_atelier: '08 · Vault Plan & Salons',
+    concierge: '09 · Private Concierge Form',
+  };
+
+  function buildLayoutFieldsGroup(secKey, opts) {
+    const o = opts || {};
+    const fields = [
+      { path: `layout.sections.${secKey}.width_mode`, label: 'Container Width', type: 'select', responsive: true, options: [
+        { value: 'full', label: 'Full Width' },
+        { value: 'boxed', label: 'Boxed Container' },
+      ]},
+      { path: `layout.sections.${secKey}.max_width`, label: 'Box Max Width', type: 'range', min: 320, max: 1680, step: 20, default: 1440, suffix: 'px', responsive: true },
+      { path: `layout.sections.${secKey}.height_unit`, label: 'Height Unit', type: 'select', responsive: true, options: [
+        { value: 'px', label: 'Fixed Pixels (px)' },
+        { value: 'vh', label: 'Screen Height % (vh)' },
+      ]},
+      { path: `layout.sections.${secKey}.min_height`, label: 'Min Height (0 = Auto)', type: 'range', min: 0, max: 820, step: 10, default: o.defaultHeight ?? 0, suffix: 'px', responsive: true, showWhenHeightUnit: 'px' },
+      { path: `layout.sections.${secKey}.min_height_vh`, label: 'Screen Height % (vh)', type: 'range', min: 15, max: 100, step: 1, default: 52, suffix: 'vh', responsive: true, showWhenHeightUnit: 'vh' },
+      { path: `layout.sections.${secKey}.pad_y`, label: 'Vertical Padding', type: 'range', min: 0, max: 96, step: 4, default: o.defaultPadY ?? 0, suffix: 'px', responsive: true },
+      { path: `layout.sections.${secKey}.radius`, label: 'Corner Radius', type: 'range', min: 0, max: 36, step: 2, default: o.defaultRadius ?? 12, suffix: 'px', responsive: true },
+    ];
+    if (o.columnsOptions) {
+      fields.push({ path: `layout.sections.${secKey}.columns`, label: 'Grid Columns', type: 'select', responsive: true, options: o.columnsOptions });
+    }
+    if (o.splitOptions) {
+      fields.push({ path: `layout.sections.${secKey}.split`, label: 'Column Split', type: 'select', responsive: true, options: o.splitOptions });
+    }
+    if (o.hasFlip) {
+      fields.push({ path: `layout.sections.${secKey}.flip_columns`, label: 'Swap Left / Right Columns', type: 'checkbox', span: 2, responsive: true });
+    }
+    return { title: 'Layout & Dimensions', responsiveGroup: true, fields };
+  }
+
+  const HP_SECTIONS_SCHEMA = [
+    {
+      key: 'layout',
+      num: '00',
+      title: 'Page Layout, Section Order & Spacing',
+      subtitle: 'Reorder homepage sections, resize section spacing, and reset layout',
+      hasToggle: false,
+      hasLayoutManager: true,
+      groups: [
+        {
+          title: 'Global Page Spacing',
+          responsiveGroup: true,
+          fields: [
+            { path: 'layout.section_gap', label: 'Gap Between Sections', type: 'range', min: 8, max: 96, step: 4, default: 32, suffix: 'px', span: 2, responsive: true },
+          ]
+        }
+      ]
+    },
+    {
+      key: 'announcement',
+      num: '01',
+      title: 'Announcement Bar & Header Brand',
+      subtitle: 'Top promotional strip, link, and header brand title',
+      hasToggle: true,
+      groups: [
+        {
+          title: 'Top Announcement Strip',
+          fields: [
+            { path: 'announcement.text', label: 'Announcement Text', type: 'text' },
+            { path: 'announcement.link_text', label: 'Link Label', type: 'text' },
+            { path: 'announcement.link_url', label: 'Link URL', type: 'url' },
+            { path: 'announcement.secondary_text', label: 'Secondary Notice (Desktop)', type: 'text', span: 2 },
+          ]
+        },
+        {
+          title: 'Header Brand Mark',
+          fields: [
+            { path: 'announcement.brand_name', label: 'Brand Title', type: 'text' },
+            { path: 'announcement.brand_sub', label: 'Brand Subtitle', type: 'text' },
+          ]
+        }
+      ]
+    },
+    {
+      key: 'hero',
+      num: '02',
+      title: 'Campaign Hero Slider & Offer Strip',
+      subtitle: 'Multi-slide hero banner, autoplay & transition controls, and bottom strip',
+      hasToggle: true,
+      hasHeroSlidesManager: true,
+      groups: [
+        {
+          title: 'Hero Slider Controls & Playback',
+          fields: [
+            { path: 'hero.autoplay', label: 'Auto-Advance Slides', type: 'checkbox' },
+            { path: 'hero.pause_on_hover', label: 'Pause Autoplay on Hover', type: 'checkbox' },
+            { path: 'hero.autoplay_interval', label: 'Slide Interval (Seconds)', type: 'range', min: 2, max: 15, step: 1, default: 5, suffix: 's' },
+            { path: 'hero.transition_style', label: 'Transition Effect', type: 'select', options: [
+              { value: 'fade', label: 'Smooth Crossfade' },
+              { value: 'slide', label: 'Horizontal Slide' },
+            ]},
+            { path: 'hero.show_arrows', label: 'Show Prev / Next Arrows', type: 'checkbox' },
+            { path: 'hero.show_dots', label: 'Show Slide Indicator Dots', type: 'checkbox' },
+          ]
+        },
+        {
+          title: 'Bottom White Offer Strip',
+          fields: [
+            { path: 'hero.strip_enabled', label: 'Show Offer Strip Below Hero', type: 'checkbox', span: 2 },
+            { path: 'hero.strip_icon', label: 'Material Icon Name', type: 'text' },
+            { path: 'hero.strip_text_primary', label: 'Primary Savings Text', type: 'text' },
+            { path: 'hero.strip_text_secondary', label: 'Validity / Shipping Note', type: 'text', span: 2 },
+          ]
+        },
+        buildLayoutFieldsGroup('hero', { defaultHeight: 460, defaultRadius: 0 })
+      ]
+    },
+    {
+      key: 'carousel',
+      num: '03',
+      title: '925 Diamonds Promo & Product Carousel',
+      subtitle: 'Promo banner copy, product source mode & 3 custom showcase cards',
+      hasToggle: true,
+      groups: [
+        {
+          title: 'Promo Banner & Controls',
+          fields: [
+            { path: 'carousel.eyebrow', label: 'Eyebrow Label', type: 'text' },
+            { path: 'carousel.title', label: 'Promo Headline', type: 'text' },
+            { path: 'carousel.subtitle', label: 'Starting Price Line', type: 'text' },
+            { path: 'carousel.source_mode', label: 'Product Cards Source', type: 'select', options: [
+              { value: 'auto', label: 'Auto (Featured 925 Silver Catalog Products)' },
+              { value: 'custom', label: 'Custom (Always Show 3 Manual Cards Below)' },
+            ]},
+            { path: 'carousel.header_cta_text', label: 'Top Link Text', type: 'text' },
+            { path: 'carousel.header_cta_url', label: 'Top Link URL', type: 'url' },
+            { path: 'carousel.bottom_cta_text', label: 'Bottom Button Text', type: 'text' },
+            { path: 'carousel.bottom_cta_url', label: 'Bottom Button URL', type: 'url' },
+            { path: 'carousel.bg_image_url', label: 'Section Background Image', type: 'image', imageKey: 'hp-carousel-bg', span: 2 },
+          ]
+        },
+        ...[0, 1, 2].map(i => ({
+          title: `Custom / Fallback Card #${i + 1}`,
+          fields: [
+            { path: `carousel.cards.${i}.title`, label: 'Product Title', type: 'text', span: 2 },
+            { path: `carousel.cards.${i}.price`, label: 'Sale Price', type: 'text' },
+            { path: `carousel.cards.${i}.compare_price`, label: 'Compare Price', type: 'text' },
+            { path: `carousel.cards.${i}.link_url`, label: 'Product / Category URL', type: 'url', span: 2 },
+            { path: `carousel.cards.${i}.image_url`, label: 'Card Image', type: 'image', imageKey: `hp-carousel-card-${i}`, span: 2 },
+          ]
+        })),
+        buildLayoutFieldsGroup('carousel', {
+          defaultHeight: 340,
+          hasFlip: true,
+          columnsOptions: [
+            { value: 2, label: '2 Columns' },
+            { value: 3, label: '3 Columns (Default)' },
+            { value: 4, label: '4 Columns' },
+          ]
+        })
+      ]
+    },
+    {
+      key: 'bento',
+      num: '04',
+      title: 'Bento 3-Card Editorial Showcase',
+      subtitle: '1 tall left feature card + 2 stacked right editorial cards',
+      hasToggle: true,
+      groups: [
+        {
+          title: 'Left Tall Portrait Card',
+          fields: [
+            { path: 'bento.left.brand_label', label: 'Top Left Brand Label', type: 'text' },
+            { path: 'bento.left.pill_badge', label: 'Top Right Pill Badge', type: 'text' },
+            { path: 'bento.left.eyebrow', label: 'Bottom Eyebrow', type: 'text' },
+            { path: 'bento.left.title', label: 'Headline', type: 'text' },
+            { path: 'bento.left.cta_badge', label: 'Offer Badge', type: 'text' },
+            { path: 'bento.left.link_url', label: 'Target URL', type: 'url' },
+            { path: 'bento.left.image_url', label: 'Card Image', type: 'image', imageKey: 'hp-bento-left', span: 2 },
+          ]
+        },
+        {
+          title: 'Top Right Card',
+          fields: [
+            { path: 'bento.top_right.eyebrow', label: 'Eyebrow', type: 'text' },
+            { path: 'bento.top_right.title', label: 'Title', type: 'text' },
+            { path: 'bento.top_right.subtitle', label: 'Description', type: 'textarea', span: 2 },
+            { path: 'bento.top_right.cta_text', label: 'Action Label', type: 'text' },
+            { path: 'bento.top_right.link_url', label: 'Target URL', type: 'url' },
+            { path: 'bento.top_right.image_url', label: 'Card Image', type: 'image', imageKey: 'hp-bento-top-right', span: 2 },
+          ]
+        },
+        {
+          title: 'Bottom Right Card',
+          fields: [
+            { path: 'bento.bottom_right.eyebrow', label: 'Eyebrow', type: 'text' },
+            { path: 'bento.bottom_right.title', label: 'Title', type: 'text' },
+            { path: 'bento.bottom_right.subtitle', label: 'Description', type: 'textarea', span: 2 },
+            { path: 'bento.bottom_right.link_url', label: 'Target URL', type: 'url', span: 2 },
+            { path: 'bento.bottom_right.image_url', label: 'Card Image', type: 'image', imageKey: 'hp-bento-bottom-right', span: 2 },
+          ]
+        },
+        buildLayoutFieldsGroup('bento', { defaultHeight: 480, hasFlip: true })
+      ]
+    },
+    {
+      key: 'wrapped',
+      num: '05',
+      title: 'Wrapped With Love (6 Category Tiles)',
+      subtitle: 'Cream gifting strip heading, icon, and 6 clickable tiles',
+      hasToggle: true,
+      groups: [
+        {
+          title: 'Strip Header',
+          fields: [
+            { path: 'wrapped.icon', label: 'Material Icon Name', type: 'text' },
+            { path: 'wrapped.title', label: 'Section Title', type: 'text' },
+          ]
+        },
+        ...[0, 1, 2, 3, 4, 5].map(i => ({
+          title: `Category Tile #${i + 1}`,
+          fields: [
+            { path: `wrapped.items.${i}.label`, label: 'Tile Label', type: 'text' },
+            { path: `wrapped.items.${i}.link_url`, label: 'Target URL', type: 'url' },
+            { path: `wrapped.items.${i}.image_url`, label: 'Tile Image', type: 'image', imageKey: `hp-wrapped-${i}`, span: 2 },
+          ]
+        })),
+        buildLayoutFieldsGroup('wrapped', {
+          defaultPadY: 32,
+          columnsOptions: [
+            { value: 3, label: '3 Columns' },
+            { value: 4, label: '4 Columns' },
+            { value: 6, label: '6 Columns (Default)' },
+          ]
+        })
+      ]
+    },
+    {
+      key: 'price_and_personalised',
+      num: '06',
+      title: 'Shop by Price & Personalized Atelier',
+      subtitle: '2 budget cards (Under $1,000 / $2,000) + Bespoke Personalized card',
+      hasToggle: true,
+      groups: [
+        ...[0, 1].map(i => ({
+          title: `Price Card #${i + 1}`,
+          fields: [
+            { path: `price_and_personalised.price_cards.${i}.eyebrow`, label: 'Eyebrow', type: 'text' },
+            { path: `price_and_personalised.price_cards.${i}.title`, label: 'Price Heading', type: 'text' },
+            { path: `price_and_personalised.price_cards.${i}.cta_text`, label: 'Link Label', type: 'text' },
+            { path: `price_and_personalised.price_cards.${i}.link_url`, label: 'Filter URL', type: 'url' },
+          ]
+        })),
+        {
+          title: 'Personalized Jewellery Card',
+          fields: [
+            { path: 'price_and_personalised.personalised.enabled', label: 'Show Personalized Card', type: 'checkbox', span: 2 },
+            { path: 'price_and_personalised.personalised.eyebrow', label: 'Eyebrow', type: 'text' },
+            { path: 'price_and_personalised.personalised.title', label: 'Headline', type: 'text' },
+            { path: 'price_and_personalised.personalised.subtitle', label: 'Description', type: 'textarea', span: 2 },
+            { path: 'price_and_personalised.personalised.cta_text', label: 'Button Label', type: 'text' },
+            { path: 'price_and_personalised.personalised.link_url', label: 'Target URL', type: 'url' },
+            { path: 'price_and_personalised.personalised.image_url', label: 'Background Image', type: 'image', imageKey: 'hp-personalised', span: 2 },
+          ]
+        },
+        buildLayoutFieldsGroup('price_and_personalised', { defaultHeight: 220, hasFlip: true })
+      ]
+    },
+    {
+      key: 'trust_guarantees',
+      num: '07',
+      title: 'Trust Guarantees (4 Badges)',
+      subtitle: 'Certification, 15-Day Exchange, Lifetime Exchange & Warranty',
+      hasToggle: true,
+      groups: [
+        ...[0, 1, 2, 3].map(i => ({
+          title: `Trust Badge #${i + 1}`,
+          fields: [
+            { path: `trust_guarantees.items.${i}.icon`, label: 'Material Icon Name', type: 'text' },
+            { path: `trust_guarantees.items.${i}.label`, label: 'Badge Title', type: 'text' },
+          ]
+        })),
+        buildLayoutFieldsGroup('trust_guarantees', { defaultPadY: 16 })
+      ]
+    },
+    {
+      key: 'vault_atelier',
+      num: '08',
+      title: 'Vault Plan & Atelier Salons',
+      subtitle: '9=10 Saving Scheme, Minimalist Chains & Boutique Salon cards',
+      hasToggle: true,
+      groups: [
+        {
+          title: 'Left Vault Plan Card',
+          fields: [
+            { path: 'vault_atelier.vault.eyebrow', label: 'Eyebrow', type: 'text' },
+            { path: 'vault_atelier.vault.title', label: 'Headline', type: 'text' },
+            { path: 'vault_atelier.vault.subtitle', label: 'Description', type: 'textarea', span: 2 },
+            { path: 'vault_atelier.vault.link_url', label: 'Target URL', type: 'url', span: 2 },
+            { path: 'vault_atelier.vault.image_url', label: 'Background Image', type: 'image', imageKey: 'hp-vault-left', span: 2 },
+          ]
+        },
+        {
+          title: 'Top Right Card (Everyday Vermeil)',
+          fields: [
+            { path: 'vault_atelier.top_right.eyebrow', label: 'Eyebrow', type: 'text' },
+            { path: 'vault_atelier.top_right.title', label: 'Headline', type: 'text' },
+            { path: 'vault_atelier.top_right.subtitle', label: 'Description', type: 'textarea', span: 2 },
+            { path: 'vault_atelier.top_right.link_url', label: 'Target URL', type: 'url', span: 2 },
+            { path: 'vault_atelier.top_right.image_url', label: 'Background Image', type: 'image', imageKey: 'hp-vault-top', span: 2 },
+          ]
+        },
+        {
+          title: 'Bottom Right Card (Private Salons)',
+          fields: [
+            { path: 'vault_atelier.bottom_right.eyebrow', label: 'Eyebrow', type: 'text' },
+            { path: 'vault_atelier.bottom_right.title', label: 'Headline', type: 'text' },
+            { path: 'vault_atelier.bottom_right.subtitle', label: 'Description', type: 'textarea', span: 2 },
+            { path: 'vault_atelier.bottom_right.link_url', label: 'Target URL', type: 'url', span: 2 },
+            { path: 'vault_atelier.bottom_right.image_url', label: 'Background Image', type: 'image', imageKey: 'hp-vault-bottom', span: 2 },
+          ]
+        },
+        buildLayoutFieldsGroup('vault_atelier', { defaultHeight: 360, hasFlip: true })
+      ]
+    },
+    {
+      key: 'concierge',
+      num: '09',
+      title: 'Private Concierge Inquiry Form',
+      subtitle: 'Headline, consultation highlights, form heading & submit button',
+      hasToggle: true,
+      groups: [
+        {
+          title: 'Atelier Concierge Copy',
+          fields: [
+            { path: 'concierge.eyebrow', label: 'Eyebrow Label', type: 'text' },
+            { path: 'concierge.title', label: 'Headline', type: 'text' },
+            { path: 'concierge.subtitle', label: 'Description', type: 'textarea', span: 2 },
+            { path: 'concierge.badge_1', label: 'Highlight #1', type: 'text' },
+            { path: 'concierge.badge_2', label: 'Highlight #2', type: 'text' },
+            { path: 'concierge.badge_3', label: 'Highlight #3', type: 'text', span: 2 },
+          ]
+        },
+        {
+          title: 'Inquiry Form Labels',
+          fields: [
+            { path: 'concierge.form_heading', label: 'Form Heading', type: 'text' },
+            { path: 'concierge.button_text', label: 'Submit Button Text', type: 'text' },
+          ]
+        },
+        buildLayoutFieldsGroup('concierge', {
+          defaultPadY: 32,
+          hasFlip: true,
+          splitOptions: [
+            { value: '5-7', label: '5 / 7 Split (Default)' },
+            { value: '6-6', label: '50 / 50 Equal Columns' },
+            { value: '12-12', label: 'Stacked Full Width' },
+          ]
+        })
+      ]
+    },
+    {
+      key: 'footer',
+      num: '10',
+      title: 'Deep Burgundy Footer & Newsletter',
+      subtitle: 'Brand bio, navigation columns (6 links) & newsletter signup',
+      hasToggle: true,
+      groups: [
+        {
+          title: 'Footer Brand Summary',
+          fields: [
+            { path: 'footer.brand_name', label: 'Brand Title', type: 'text' },
+            { path: 'footer.tagline', label: 'Brand Tagline', type: 'textarea', span: 2 },
+          ]
+        },
+        {
+          title: 'Column 1 Links',
+          fields: [
+            { path: 'footer.col1_heading', label: 'Column 1 Heading', type: 'text', span: 2 },
+            { path: 'footer.col1_links.0.label', label: 'Link 1 Label', type: 'text' },
+            { path: 'footer.col1_links.0.url', label: 'Link 1 URL', type: 'url' },
+            { path: 'footer.col1_links.1.label', label: 'Link 2 Label', type: 'text' },
+            { path: 'footer.col1_links.1.url', label: 'Link 2 URL', type: 'url' },
+            { path: 'footer.col1_links.2.label', label: 'Link 3 Label', type: 'text' },
+            { path: 'footer.col1_links.2.url', label: 'Link 3 URL', type: 'url' },
+          ]
+        },
+        {
+          title: 'Column 2 Links',
+          fields: [
+            { path: 'footer.col2_heading', label: 'Column 2 Heading', type: 'text', span: 2 },
+            { path: 'footer.col2_links.0.label', label: 'Link 1 Label', type: 'text' },
+            { path: 'footer.col2_links.0.url', label: 'Link 1 URL', type: 'url' },
+            { path: 'footer.col2_links.1.label', label: 'Link 2 Label', type: 'text' },
+            { path: 'footer.col2_links.1.url', label: 'Link 2 URL', type: 'url' },
+            { path: 'footer.col2_links.2.label', label: 'Link 3 Label', type: 'text' },
+            { path: 'footer.col2_links.2.url', label: 'Link 3 URL', type: 'url' },
+          ]
+        },
+        {
+          title: 'Newsletter Box',
+          fields: [
+            { path: 'footer.newsletter_heading', label: 'Heading', type: 'text' },
+            { path: 'footer.newsletter_placeholder', label: 'Email Placeholder', type: 'text' },
+            { path: 'footer.newsletter_button', label: 'Submit Button Text', type: 'text' },
+            { path: 'footer.newsletter_note', label: 'Helper Note', type: 'text' },
+          ]
+        }
+      ]
+    }
+  ];
+
+  function getHpVal(path) {
+    return path.split('.').reduce((acc, part) => (acc !== undefined && acc !== null ? acc[part] : undefined), homepageContentState);
+  }
+
+  function setHpVal(path, val) {
+    const parts = path.split('.');
+    let cur = homepageContentState;
+    for (let i = 0; i < parts.length - 1; i++) {
+      const k = parts[i];
+      if (cur[k] === undefined || cur[k] === null) cur[k] = {};
+      cur = cur[k];
+    }
+    cur[parts[parts.length - 1]] = val;
+  }
+
+  function delHpVal(path) {
+    const parts = path.split('.');
+    let cur = homepageContentState;
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (!cur || typeof cur !== 'object') return;
+      cur = cur[parts[i]];
+    }
+    if (cur && typeof cur === 'object') {
+      delete cur[parts[parts.length - 1]];
+    }
+  }
+
+  function getHpDeviceTarget(device) {
+    return (device === 'mobile' || device === 'tablet') ? device : 'desktop';
+  }
+
+  function getHpResponsivePath(basePath, device) {
+    const dev = getHpDeviceTarget(device || hpPreviewDevice);
+    if (dev === 'desktop') return basePath;
+    if (basePath === 'layout.section_gap') return `layout.section_gap_${dev}`;
+    const m = basePath.match(/^layout\.sections\.([^.]+)\.([^.]+)$/);
+    if (m && m[2] !== 'responsive') {
+      return `layout.sections.${m[1]}.responsive.${dev}.${m[2]}`;
+    }
+    return basePath;
+  }
+
+  function getHpResponsiveVal(basePath, device) {
+    const dev = getHpDeviceTarget(device || hpPreviewDevice);
+    if (dev !== 'desktop') {
+      const devVal = getHpVal(getHpResponsivePath(basePath, dev));
+      if (devVal !== undefined && devVal !== null && devVal !== '') return devVal;
+    }
+    return getHpVal(basePath);
+  }
+
+  function isHpResponsiveOverridden(basePath, device) {
+    const dev = getHpDeviceTarget(device || hpPreviewDevice);
+    if (dev === 'desktop') return false;
+    const devVal = getHpVal(getHpResponsivePath(basePath, dev));
+    return devVal !== undefined && devVal !== null && devVal !== '';
+  }
+
+  window.resetHpResponsiveField = function(basePath) {
+    const dev = getHpDeviceTarget(hpPreviewDevice);
+    if (dev === 'desktop') return;
+    delHpVal(getHpResponsivePath(basePath, dev));
+    renderHomepageBuilder();
+    markHpUnsaved();
+    window.pushHomepageLivePreview();
+    recordHpHistory(true);
+  };
+
+  function escapeHpAttr(str) {
+    return String(str ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function markHpUnsaved() {
+    const badge = document.getElementById('hpSyncBadge');
+    if (badge) {
+      badge.textContent = 'Unsaved edits (live in preview)';
+      badge.className = 'text-[11px] font-mono text-amber-300';
+    }
+  }
+
+  // Undo / Redo History Stack
+  const HP_MAX_HISTORY = 60;
+  let hpHistoryStack = [JSON.stringify(homepageContentState)];
+  let hpHistoryIndex = 0;
+  let hpHistoryTimer = null;
+
+  function updateHpUndoRedoButtons() {
+    const undoBtn = document.getElementById('hpUndoBtn');
+    const redoBtn = document.getElementById('hpRedoBtn');
+    const canUndo = hpHistoryIndex > 0;
+    const canRedo = hpHistoryIndex < hpHistoryStack.length - 1;
+    if (undoBtn) {
+      undoBtn.disabled = !canUndo;
+      undoBtn.title = canUndo ? `Undo (Ctrl+Z) · ${hpHistoryIndex} step${hpHistoryIndex > 1 ? 's' : ''}` : 'Nothing to undo (Ctrl+Z)';
+    }
+    if (redoBtn) {
+      redoBtn.disabled = !canRedo;
+      redoBtn.title = canRedo ? `Redo (Ctrl+Y) · ${hpHistoryStack.length - 1 - hpHistoryIndex} step${hpHistoryStack.length - 1 - hpHistoryIndex > 1 ? 's' : ''}` : 'Nothing to redo (Ctrl+Y)';
+    }
+  }
+
+  function commitHpHistorySnapshot() {
+    if (hpHistoryTimer) {
+      clearTimeout(hpHistoryTimer);
+      hpHistoryTimer = null;
+    }
+    const snap = JSON.stringify(homepageContentState);
+    if (snap === hpHistoryStack[hpHistoryIndex]) {
+      updateHpUndoRedoButtons();
+      return;
+    }
+    hpHistoryStack = hpHistoryStack.slice(0, hpHistoryIndex + 1);
+    hpHistoryStack.push(snap);
+    if (hpHistoryStack.length > HP_MAX_HISTORY) {
+      hpHistoryStack.shift();
+    }
+    hpHistoryIndex = hpHistoryStack.length - 1;
+    updateHpUndoRedoButtons();
+  }
+
+  function recordHpHistory(immediate) {
+    if (immediate) {
+      commitHpHistorySnapshot();
+      return;
+    }
+    if (hpHistoryTimer) clearTimeout(hpHistoryTimer);
+    hpHistoryTimer = setTimeout(() => {
+      commitHpHistorySnapshot();
+    }, 420);
+  }
+
+  window.undoHomepageChange = function() {
+    if (hpHistoryTimer) commitHpHistorySnapshot();
+    if (hpHistoryIndex <= 0) return;
+    hpHistoryIndex -= 1;
+    homepageContentState = JSON.parse(hpHistoryStack[hpHistoryIndex]);
+    renderHomepageBuilder();
+    markHpUnsaved();
+    window.pushHomepageLivePreview({ forceSync: true });
+    updateHpUndoRedoButtons();
+    showToast('Undid change');
+  };
+
+  window.redoHomepageChange = function() {
+    if (hpHistoryTimer) commitHpHistorySnapshot();
+    if (hpHistoryIndex >= hpHistoryStack.length - 1) return;
+    hpHistoryIndex += 1;
+    homepageContentState = JSON.parse(hpHistoryStack[hpHistoryIndex]);
+    renderHomepageBuilder();
+    markHpUnsaved();
+    window.pushHomepageLivePreview({ forceSync: true });
+    updateHpUndoRedoButtons();
+    showToast('Redid change');
+  };
+
+  let hpVisualEditMode = true;
+
+  window.pushHomepageLivePreview = function(opts) {
+    const frame = document.getElementById('homepagePreviewFrame');
+    if (frame && frame.contentWindow) {
+      frame.contentWindow.postMessage({
+        type: 'luckjary_homepage_preview',
+        content: homepageContentState,
+        skipPath: opts && opts.skipPath ? opts.skipPath : null,
+        forceSync: !!(opts && opts.forceSync)
+      }, window.location.origin);
+    }
+  };
+
+  window.pushHpEditModeToFrame = function() {
+    const frame = document.getElementById('homepagePreviewFrame');
+    if (frame && frame.contentWindow) {
+      frame.contentWindow.postMessage({ type: 'luckjary_set_edit_mode', enabled: hpVisualEditMode }, window.location.origin);
+    }
+  };
+
+  window.toggleHpVisualEditMode = function() {
+    hpVisualEditMode = !hpVisualEditMode;
+    const btn = document.getElementById('hpVisualEditToggleBtn');
+    const hint = document.getElementById('hpVisualEditHint');
+    if (btn) {
+      if (hpVisualEditMode) {
+        btn.className = 'btn-primary glow-emerald inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold font-sans cursor-pointer border border-[#10b981]/40';
+        btn.style.backgroundColor = '#10b981';
+        btn.style.color = '#07080a';
+        btn.innerHTML = '<span style="color: #07080a !important;">✦ Click-to-Edit</span>';
+      } else {
+        btn.className = 'btn-secondary inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-mono text-neutral-300 hover:text-white cursor-pointer';
+        btn.style.backgroundColor = '#171920';
+        btn.style.color = '#e5e5e5';
+        btn.innerHTML = '<span>Browse Mode</span>';
+      }
+    }
+    if (hint) {
+      hint.innerHTML = hpVisualEditMode
+        ? '<span>Click any text, badge, button, icon, link, or image directly inside the preview to edit inline.</span>'
+        : '<span>Browse mode active — links, sliders, and autoplay behave like the live storefront.</span>';
+    }
+    window.pushHpEditModeToFrame();
+  };
+
+  let hpPreviewDevice = isHpDedicatedStudio ? 'desktop' : 'mobile';
+  let hpPreviewExpanded = false;
+  let hpInspectorOpen = true;
+  const HP_PREVIEW_DEVICES = {
+    mobile: { w: 390, text: '390px Mobile', btn: 'hpDevMobile' },
+    tablet: { w: 768, text: '768px Tablet', btn: 'hpDevTablet' },
+    desktop: { w: 1440, text: '1440px Desktop', btn: 'hpDevDesktop' }
+  };
+
+  window.applyHpPreviewScale = function() {
+    const stage = document.getElementById('hpPreviewStage');
+    const wrap = document.getElementById('hpPreviewFrameWrap');
+    const frame = document.getElementById('homepagePreviewFrame');
+    const lbl = document.getElementById('hpPreviewWidthLabel');
+    const cfg = HP_PREVIEW_DEVICES[hpPreviewDevice] || HP_PREVIEW_DEVICES.mobile;
+    if (!stage || !wrap || !frame) return;
+
+    const isDedicatedDesktop = isHpDedicatedStudio && hpPreviewDevice === 'desktop';
+    if (isHpDedicatedStudio) {
+      if (isDedicatedDesktop) {
+        stage.classList.remove('p-2', 'sm:p-4');
+        stage.classList.add('p-0');
+        wrap.classList.remove('rounded-lg', 'border', 'border-white/10');
+      } else {
+        stage.classList.add('p-2', 'sm:p-4');
+        stage.classList.remove('p-0');
+        wrap.classList.add('rounded-lg', 'border', 'border-white/10');
+      }
+    }
+
+    if (isDedicatedDesktop) {
+      const availW = Math.max(0, stage.clientWidth);
+      const availH = Math.max(420, stage.clientHeight);
+      if (availW < 40) return;
+
+      const minDesktopW = 1024;
+      const scale = availW >= minDesktopW ? 1 : (availW / minDesktopW);
+      const targetFrameW = availW >= minDesktopW ? availW : minDesktopW;
+      const frameH = Math.max(availH, Math.round(availH / scale));
+
+      wrap.style.width = `${availW}px`;
+      wrap.style.height = `${availH}px`;
+
+      frame.style.width = `${targetFrameW}px`;
+      frame.style.height = `${frameH}px`;
+      frame.style.transform = scale < 0.999 ? `scale(${scale})` : 'none';
+      frame.style.transformOrigin = 'top left';
+
+      if (lbl) {
+        const pct = Math.round(scale * 100);
+        lbl.textContent = scale < 0.999 ? `Desktop · ${availW}px (${pct}%)` : `Desktop · ${availW}px (100%)`;
+      }
+      return;
+    }
+
+    const cs = window.getComputedStyle(stage);
+    const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    const availW = Math.max(0, stage.clientWidth - padX);
+    if (availW < 40) return;
+
+    const scale = Math.min(1, availW / cfg.w);
+    const visualW = Math.round(cfg.w * scale);
+    let visualH;
+    if (isHpDedicatedStudio) {
+      visualH = Math.max(420, stage.clientHeight - padY);
+    } else {
+      visualH = hpPreviewExpanded ? Math.max(540, Math.round(window.innerHeight * 0.72)) : 680;
+    }
+    const frameH = Math.max(visualH, Math.round(visualH / scale));
+
+    wrap.style.width = `${visualW}px`;
+    wrap.style.height = `${visualH}px`;
+
+    frame.style.width = `${cfg.w}px`;
+    frame.style.height = `${frameH}px`;
+    frame.style.transform = scale < 0.999 ? `scale(${scale})` : 'none';
+    frame.style.transformOrigin = 'top left';
+
+    if (lbl) {
+      const pct = Math.round(scale * 100);
+      lbl.textContent = pct < 100 ? `${cfg.text} · ${pct}%` : cfg.text;
+    }
+  };
+
+  window.pushHpDeviceToFrame = function() {
+    const frame = document.getElementById('homepagePreviewFrame');
+    if (frame && frame.contentWindow) {
+      frame.contentWindow.postMessage({ type: 'luckjary_preview_device', device: hpPreviewDevice }, window.location.origin);
+    }
+  };
+
+  window.ensureHpPreviewLoaded = function() {
+    const frame = document.getElementById('homepagePreviewFrame');
+    if (frame && !frame.getAttribute('src') && frame.dataset.src) {
+      frame.setAttribute('src', frame.dataset.src);
+      frame.addEventListener('load', () => {
+        window.pushHpDeviceToFrame();
+        window.pushHomepageLivePreview();
+        window.pushHpEditModeToFrame();
+      }, { once: true });
+    }
+    requestAnimationFrame(() => window.applyHpPreviewScale());
+  };
+
+  window.reloadHpPreviewFrame = function() {
+    const frame = document.getElementById('homepagePreviewFrame');
+    if (!frame) return;
+    frame.setAttribute('src', `/?builder_preview=1&t=${Date.now()}`);
+    frame.addEventListener('load', () => {
+      window.pushHpDeviceToFrame();
+      window.pushHomepageLivePreview();
+      window.pushHpEditModeToFrame();
+    }, { once: true });
+  };
+
+  window.toggleHpPreviewExpanded = function() {
+    hpPreviewExpanded = !hpPreviewExpanded;
+    const col = document.getElementById('hpPreviewColumn');
+    const leftCol = document.getElementById('homepageBuilderSections');
+    const icon = document.getElementById('hpPreviewExpandIcon');
+    const text = document.getElementById('hpPreviewExpandText');
+    if (col && leftCol) {
+      if (hpPreviewExpanded) {
+        col.className = 'xl:col-span-12 order-first';
+        leftCol.className = 'xl:col-span-12 space-y-3';
+      } else {
+        col.className = 'xl:col-span-6 xl:sticky xl:top-4';
+        leftCol.className = 'xl:col-span-6 space-y-3';
+      }
+    }
+    if (icon) icon.textContent = hpPreviewExpanded ? '⤡' : '⤢';
+    if (text) text.textContent = hpPreviewExpanded ? 'Split View' : 'Expand';
+    requestAnimationFrame(() => window.applyHpPreviewScale());
+  };
+
+  window.toggleHpInspectorDrawer = function(forceOpen) {
+    const drawer = document.getElementById('hpInspectorDrawer');
+    const label = document.getElementById('hpInspectorToggleText');
+    if (!drawer) return;
+    hpInspectorOpen = typeof forceOpen === 'boolean' ? forceOpen : !hpInspectorOpen;
+    if (hpInspectorOpen) {
+      drawer.classList.remove('hidden');
+      drawer.classList.add('flex');
+    } else {
+      drawer.classList.add('hidden');
+      drawer.classList.remove('flex');
+    }
+    if (label) {
+      label.textContent = hpInspectorOpen ? 'Hide Panel' : 'Show Panel';
+    }
+    requestAnimationFrame(() => window.applyHpPreviewScale());
+  };
+
+  window.setHpPreviewDevice = function(device) {
+    if (!HP_PREVIEW_DEVICES[device]) device = 'mobile';
+    hpPreviewDevice = device;
+    const cfg = HP_PREVIEW_DEVICES[device];
+    const lbl = document.getElementById('hpPreviewWidthLabel');
+    if (lbl) lbl.textContent = cfg.text;
+    document.querySelectorAll('.hp-dev-btn').forEach(b => {
+      if (b.id === cfg.btn) {
+        b.className = 'hp-dev-btn px-2.5 py-1.5 rounded text-[11px] font-mono bg-[#171920] text-emerald-400 border border-emerald-500/35 cursor-pointer';
+      } else {
+        b.className = 'hp-dev-btn px-2.5 py-1.5 rounded text-[11px] font-mono text-[#9ca3af] hover:text-white border border-transparent cursor-pointer';
+      }
+    });
+    window.applyHpPreviewScale();
+    window.pushHpDeviceToFrame();
+    renderHomepageBuilder();
+  };
+
+  const hpPreviewStageEl = document.getElementById('hpPreviewStage');
+  if (hpPreviewStageEl && typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => window.applyHpPreviewScale()).observe(hpPreviewStageEl);
+  }
+  window.addEventListener('resize', () => window.applyHpPreviewScale());
+
+  window.filterHpSections = function(query) {
+    hpSectionFilterQuery = String(query || '').trim().toLowerCase();
+    renderHomepageBuilder();
+  };
+
+  window.toggleHpSectionOpen = function(sectionKey) {
+    if (hpOpenSections.has(sectionKey)) {
+      hpOpenSections.delete(sectionKey);
+    } else {
+      hpOpenSections.add(sectionKey);
+      const frame = document.getElementById('homepagePreviewFrame');
+      if (frame && frame.contentWindow) {
+        frame.contentWindow.postMessage({ type: 'luckjary_homepage_focus', section: sectionKey }, window.location.origin);
+      }
+    }
+    renderHomepageBuilder();
+  };
+
+  window.toggleAllHpSections = function(openAll) {
+    hpOpenSections = openAll ? new Set(HP_SECTIONS_SCHEMA.map(s => s.key)) : new Set();
+    renderHomepageBuilder();
+  };
+
+  let hpOpenHeroSlides = new Set([0]);
+
+  function ensureHeroSlidesArray() {
+    if (!homepageContentState.hero || typeof homepageContentState.hero !== 'object') {
+      homepageContentState.hero = {};
+    }
+    const h = homepageContentState.hero;
+    if (!Array.isArray(h.slides) || !h.slides.length) {
+      h.slides = [{
+        enabled: true,
+        eyebrow: h.eyebrow || 'FIXPARE Atelier Event',
+        title: h.title || 'Golden Atelier Days',
+        offer_badge: h.offer_badge || 'Exclusive Offer',
+        offer_highlight: h.offer_highlight || '50% Off',
+        offer_subtitle: h.offer_subtitle || 'On Making Charges · All Diamond & 925 Designs',
+        cta_text: h.cta_text || 'Shop the Event',
+        cta_url: h.cta_url || '/shop/',
+        image_url: h.image_url || 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=2000&q=85',
+      }];
+    }
+    return h.slides;
+  }
+
+  function syncHeroSlide0ToLegacy() {
+    const slides = ensureHeroSlidesArray();
+    const s0 = slides[0] || {};
+    ['eyebrow', 'title', 'offer_badge', 'offer_highlight', 'offer_subtitle', 'cta_text', 'cta_url', 'image_url'].forEach(k => {
+      if (s0[k] !== undefined) homepageContentState.hero[k] = s0[k];
+    });
+  }
+
+  window.onHpFieldChange = function(path, value) {
+    const cleanVal = path.endsWith('.columns') ? (parseInt(value, 10) || value) : value;
+    setHpVal(path, cleanVal);
+    if (path.startsWith('hero.slides.')) {
+      syncHeroSlide0ToLegacy();
+      const match = path.match(/^hero\.slides\.(\d+)\.(.+)$/);
+      if (match) {
+        const sIdx = match[1];
+        const fieldName = match[2];
+        if (fieldName === 'title') {
+          const titleEl = document.querySelector(`[data-hp-slide-title="${sIdx}"]`);
+          if (titleEl) titleEl.textContent = value || 'Untitled Slide';
+        } else if (fieldName === 'offer_highlight') {
+          const badgeEl = document.querySelector(`[data-hp-slide-highlight="${sIdx}"]`);
+          if (badgeEl) {
+            badgeEl.textContent = value;
+            badgeEl.classList.toggle('hidden', !String(value || '').trim());
+          }
+        } else if (fieldName === 'enabled') {
+          renderHomepageBuilder();
+        }
+      }
+    }
+    if (path.endsWith('.image_url')) {
+      const thumb = document.querySelector(`[data-hp-thumb="${path}"]`);
+      if (thumb) thumb.src = value;
+    } else if (/^[^.]+\.enabled$/.test(path) || path.endsWith('.height_unit')) {
+      renderHomepageBuilder();
+    }
+    markHpUnsaved();
+    window.pushHomepageLivePreview();
+    recordHpHistory(typeof cleanVal === 'boolean' || path.endsWith('.source_mode') || path.endsWith('.width_mode') || path.endsWith('.columns') || path.endsWith('.split') || path.endsWith('.transition_style'));
+  };
+
+  window.onHpRangeChange = function(path, value, suffix) {
+    const num = Number(value);
+    setHpVal(path, isNaN(num) ? value : num);
+    const valEl = document.querySelector(`[data-hp-range-val="${path}"]`);
+    if (valEl) valEl.textContent = `${value}${suffix || ''}`;
+    markHpUnsaved();
+    window.pushHomepageLivePreview();
+    recordHpHistory(false);
+  };
+
+  window.toggleHeroSlideOpen = function(idx) {
+    if (hpOpenHeroSlides.has(idx)) {
+      hpOpenHeroSlides.delete(idx);
+    } else {
+      hpOpenHeroSlides.add(idx);
+    }
+    renderHomepageBuilder();
+  };
+
+  window.previewHeroSlide = function(idx) {
+    const frame = document.getElementById('homepagePreviewFrame');
+    if (frame && frame.contentWindow) {
+      frame.contentWindow.postMessage({ type: 'luckjary_hero_goto_slide', rawIndex: idx }, window.location.origin);
+    }
+  };
+
+  window.addHeroSlide = function() {
+    const slides = ensureHeroSlidesArray();
+    if (slides.length >= 10) {
+      showToast('Maximum 10 hero slides allowed');
+      return;
+    }
+    const nextNum = slides.length + 1;
+    const defaultImgs = [
+      'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=2000&q=85',
+      'https://images.unsplash.com/photo-1599643477877-530eb83abc8e?auto=format&fit=crop&w=2000&q=85',
+      'https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=2000&q=85',
+    ];
+    slides.push({
+      enabled: true,
+      eyebrow: 'FIXPARE HUB',
+      title: `New Campaign Slide ${nextNum}`,
+      offer_badge: 'Limited Edition',
+      offer_highlight: '25% Off',
+      offer_subtitle: 'Handcrafted OEM Service Pack & Certified Stones',
+      cta_text: 'Explore Collection',
+      cta_url: '/shop/',
+      image_url: defaultImgs[(nextNum - 1) % defaultImgs.length],
+    });
+    const newIdx = slides.length - 1;
+    hpOpenHeroSlides.add(newIdx);
+    syncHeroSlide0ToLegacy();
+    renderHomepageBuilder();
+    markHpUnsaved();
+    window.pushHomepageLivePreview();
+    recordHpHistory(true);
+    setTimeout(() => window.previewHeroSlide(newIdx), 60);
+    showToast(`Added Slide #${nextNum}`);
+  };
+
+  window.duplicateHeroSlide = function(idx) {
+    const slides = ensureHeroSlidesArray();
+    if (slides.length >= 10 || !slides[idx]) {
+      showToast('Maximum 10 hero slides allowed');
+      return;
+    }
+    const copy = JSON.parse(JSON.stringify(slides[idx]));
+    copy.title = `${copy.title || 'Slide'} (Copy)`;
+    slides.splice(idx + 1, 0, copy);
+    hpOpenHeroSlides = new Set([idx + 1]);
+    syncHeroSlide0ToLegacy();
+    renderHomepageBuilder();
+    markHpUnsaved();
+    window.pushHomepageLivePreview();
+    recordHpHistory(true);
+    setTimeout(() => window.previewHeroSlide(idx + 1), 60);
+  };
+
+  window.moveHeroSlide = function(idx, delta) {
+    const slides = ensureHeroSlidesArray();
+    const target = idx + delta;
+    if (target < 0 || target >= slides.length) return;
+    const tmp = slides[idx];
+    slides[idx] = slides[target];
+    slides[target] = tmp;
+    hpOpenHeroSlides = new Set([target]);
+    syncHeroSlide0ToLegacy();
+    renderHomepageBuilder();
+    markHpUnsaved();
+    window.pushHomepageLivePreview();
+    recordHpHistory(true);
+    setTimeout(() => window.previewHeroSlide(target), 60);
+  };
+
+  window.removeHeroSlide = function(idx) {
+    const slides = ensureHeroSlidesArray();
+    if (slides.length <= 1) {
+      showToast('At least 1 hero slide is required');
+      return;
+    }
+    slides.splice(idx, 1);
+    hpOpenHeroSlides = new Set([Math.max(0, idx - 1)]);
+    syncHeroSlide0ToLegacy();
+    renderHomepageBuilder();
+    markHpUnsaved();
+    window.pushHomepageLivePreview();
+    recordHpHistory(true);
+    showToast('Hero slide removed');
+  };
+
+  window.uploadHpFieldImage = async function(imageKey, path, input) {
+    if (!input || !input.files || !input.files[0]) return;
+    const file = input.files[0];
+    const lbl = document.querySelector(`[data-hp-upload-lbl="${path}"]`);
+    if (lbl) lbl.textContent = 'Uploading...';
+    try {
+      const blob = await compressSiteImageIfNeeded(file);
+      const fd = new FormData();
+      fd.append('image_key', imageKey);
+      fd.append('image', blob, file.name || `${imageKey}.webp`);
+      const resp = await fetch('/admin/api/theme-customize/upload-image/', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCsrfToken() },
+        body: fd
+      });
+      const data = await parseJsonSafe(resp);
+      if (!resp.ok || data.status !== 'ok') {
+        showToast(data.message || 'Image upload failed');
+      } else {
+        setHpVal(path, data.image_url);
+        const textInput = document.querySelector(`[data-hp-input="${path}"]`);
+        if (textInput) textInput.value = data.image_url;
+        const thumb = document.querySelector(`[data-hp-thumb="${path}"]`);
+        if (thumb) thumb.src = data.image_url;
+        markHpUnsaved();
+        window.pushHomepageLivePreview();
+        recordHpHistory(true);
+        showToast('Image uploaded! Click Save & Publish to persist.');
+      }
+    } catch (err) {
+      showToast('Image upload failed');
+    } finally {
+      if (lbl) lbl.textContent = '+ Upload Image';
+      input.value = '';
+    }
+  };
+
+  function renderHpFieldHTML(field) {
+    if (field.showWhenHeightUnit) {
+      const unitPath = field.path.replace(/\.(min_height|min_height_vh)$/, '.height_unit');
+      const curUnit = getHpResponsiveVal(unitPath) || 'px';
+      if (curUnit !== field.showWhenHeightUnit) return '';
+    }
+    const isResp = !!field.responsive;
+    const effectivePath = isResp ? getHpResponsivePath(field.path) : field.path;
+    const isOverridden = isResp && isHpResponsiveOverridden(field.path);
+    const val = isResp ? getHpResponsiveVal(field.path) : getHpVal(field.path);
+    const spanCls = field.span === 2 ? 'sm:col-span-2' : '';
+    const inputCls = 'w-full px-3 py-1.5 rounded-lg bg-[#0d0e10] border border-[#21242d] text-white text-xs font-sans focus:border-emerald-500 focus:outline-none';
+    const monoInputCls = 'w-full px-3 py-1.5 rounded-lg bg-[#0d0e10] border border-[#21242d] text-white text-xs font-mono focus:border-emerald-500 focus:outline-none';
+    const respBadge = isResp && hpPreviewDevice !== 'desktop'
+      ? (isOverridden
+          ? `<button type="button" onclick="resetHpResponsiveField('${field.path}')" title="Reset ${hpPreviewDevice} override to inherit Desktop" class="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/35 text-[9px] font-mono text-emerald-300 cursor-pointer">${hpPreviewDevice.toUpperCase()} ↺</button>`
+          : `<span class="px-1.5 py-0.5 rounded bg-[#171920] border border-[#21242d] text-[9px] font-mono text-neutral-500">INHERITED</span>`)
+      : '';
+    const baseAttr = isResp ? `data-hp-base-path="${field.path}"` : '';
+
+    if (field.type === 'checkbox') {
+      return `
+        <div class="${spanCls} flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#0d0e10] border border-[#21242d]">
+          <label class="flex items-center gap-2.5 cursor-pointer select-none flex-1 min-w-0">
+            <input type="checkbox" data-hp-input="${effectivePath}" ${baseAttr} ${val ? 'checked' : ''} onchange="onHpFieldChange('${effectivePath}', this.checked)" class="accent-emerald-500 w-4 h-4 cursor-pointer">
+            <span class="text-xs text-neutral-200 font-sans truncate">${field.label}</span>
+          </label>
+          ${respBadge}
+        </div>`;
+    }
+    if (field.type === 'range') {
+      const numVal = Number(val ?? field.default ?? field.min ?? 5);
+      const suffix = field.suffix || '';
+      return `
+        <div class="${spanCls} p-2.5 rounded-lg bg-[#0d0e10] border border-[#21242d] space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-[10px] font-mono uppercase tracking-wider text-[#9ca3af]">${field.label}</label>
+            <div class="flex items-center gap-1.5">
+              ${respBadge}
+              <span data-hp-range-val="${effectivePath}" ${baseAttr} class="text-[11px] font-mono text-emerald-400 font-semibold">${numVal}${suffix}</span>
+            </div>
+          </div>
+          <input type="range" data-hp-input="${effectivePath}" ${baseAttr} min="${field.min ?? 1}" max="${field.max ?? 20}" step="${field.step ?? 1}" value="${numVal}"
+                 oninput="onHpRangeChange('${effectivePath}', this.value, '${suffix}')"
+                 class="w-full accent-emerald-500 cursor-pointer">
+        </div>`;
+    }
+    if (field.type === 'textarea') {
+      return `
+        <div class="${spanCls}">
+          <label class="block text-[10px] font-mono uppercase tracking-wider text-[#9ca3af] mb-1">${field.label}</label>
+          <textarea rows="2" data-hp-input="${effectivePath}" ${baseAttr} oninput="onHpFieldChange('${effectivePath}', this.value)" class="${inputCls}">${escapeHpAttr(val)}</textarea>
+        </div>`;
+    }
+    if (field.type === 'select') {
+      const opts = (field.options || []).map(o => `<option value="${o.value}" ${String(val) === String(o.value) ? 'selected' : ''}>${o.label}</option>`).join('');
+      return `
+        <div class="${spanCls}">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <label class="block text-[10px] font-mono uppercase tracking-wider text-[#9ca3af]">${field.label}</label>
+            ${respBadge}
+          </div>
+          <select data-hp-input="${effectivePath}" ${baseAttr} onchange="onHpFieldChange('${effectivePath}', this.value)" class="${inputCls} cursor-pointer">${opts}</select>
+        </div>`;
+    }
+    if (field.type === 'image') {
+      return `
+        <div class="${spanCls} space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="block text-[10px] font-mono uppercase tracking-wider text-[#9ca3af]">${field.label}</label>
+            <label class="text-[10px] font-mono text-emerald-400 hover:text-emerald-300 cursor-pointer">
+              <span data-hp-upload-lbl="${field.path}">+ Upload Image</span>
+              <input type="file" accept="image/*" class="hidden" onchange="uploadHpFieldImage('${field.imageKey}', '${field.path}', this)">
+            </label>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <img data-hp-thumb="${field.path}" src="${escapeHpAttr(val)}" alt="" class="w-10 h-10 rounded-lg object-cover border border-[#21242d] bg-[#0d0e10] shrink-0">
+            <input type="text" data-hp-input="${field.path}" value="${escapeHpAttr(val)}" oninput="onHpFieldChange('${field.path}', this.value)" class="${monoInputCls}">
+          </div>
+        </div>`;
+    }
+    const cls = field.type === 'url' ? monoInputCls : inputCls;
+    return `
+      <div class="${spanCls}">
+        <label class="block text-[10px] font-mono uppercase tracking-wider text-[#9ca3af] mb-1">${field.label}</label>
+        <input type="text" data-hp-input="${field.path}" value="${escapeHpAttr(val)}" oninput="onHpFieldChange('${field.path}', this.value)" class="${cls}">
+      </div>`;
+  }
+
+  function renderHeroSlidesManagerHTML() {
+    const slides = ensureHeroSlidesArray();
+    const atMax = slides.length >= 10;
+    const slidesCardsHtml = slides.map((slide, i) => {
+      const isSlideOpen = hpOpenHeroSlides.has(i);
+      const slideEnabled = slide.enabled !== false;
+      const slideNum = String(i + 1).padStart(2, '0');
+      const slideFields = [
+        { path: `hero.slides.${i}.eyebrow`, label: 'Eyebrow Label', type: 'text' },
+        { path: `hero.slides.${i}.title`, label: 'Main Headline', type: 'text' },
+        { path: `hero.slides.${i}.offer_badge`, label: 'Offer Box Pill', type: 'text' },
+        { path: `hero.slides.${i}.offer_highlight`, label: 'Offer Big Highlight', type: 'text' },
+        { path: `hero.slides.${i}.offer_subtitle`, label: 'Offer Description', type: 'text', span: 2 },
+        { path: `hero.slides.${i}.cta_text`, label: 'Button Label', type: 'text' },
+        { path: `hero.slides.${i}.cta_url`, label: 'Button Target URL', type: 'url' },
+        { path: `hero.slides.${i}.image_url`, label: 'Slide Background Image', type: 'image', imageKey: `hp-hero-slide-${i}`, span: 2 },
+      ];
+
+      return `
+        <div class="rounded-xl bg-[#0d0e10] border ${isSlideOpen ? 'border-emerald-500/40' : 'border-[#21242d]'} overflow-hidden transition-colors">
+          <div class="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-[#111317]">
+            <button type="button" onclick="toggleHeroSlideOpen(${i})" class="flex-1 min-w-[140px] flex items-center gap-2 text-left bg-transparent border-0 p-0 cursor-pointer">
+              <span class="px-1.5 py-0.5 rounded bg-[#171920] border border-[#21242d] text-[10px] font-mono text-emerald-400 font-semibold shrink-0">SLIDE ${slideNum}</span>
+              <span data-hp-slide-title="${i}" class="text-xs font-semibold text-white font-sans truncate">${escapeHpAttr(slide.title || 'Untitled Slide')}</span>
+              <span data-hp-slide-highlight="${i}" class="${slide.offer_highlight ? '' : 'hidden'} px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/25 text-[10px] font-mono text-emerald-300 shrink-0">${escapeHpAttr(slide.offer_highlight || '')}</span>
+              ${!slideEnabled ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-[10px] font-mono text-amber-300 shrink-0">HIDDEN</span>' : ''}
+            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="previewHeroSlide(${i})" title="Jump Preview to Slide ${i + 1}" class="btn-secondary px-2 py-1 rounded-lg text-[10px] font-mono text-neutral-200 hover:text-white bg-[#171920] border border-[#21242d] cursor-pointer" style="text-decoration: none !important;">Preview</button>
+              <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#171920] border border-[#21242d] cursor-pointer select-none" title="Show/Hide Slide">
+                <input type="checkbox" ${slideEnabled ? 'checked' : ''} onchange="onHpFieldChange('hero.slides.${i}.enabled', this.checked)" class="accent-emerald-500 w-3 h-3 cursor-pointer">
+                <span class="text-[10px] font-mono ${slideEnabled ? 'text-emerald-300' : 'text-neutral-500'}">${slideEnabled ? 'ON' : 'OFF'}</span>
+              </label>
+              <button type="button" onclick="moveHeroSlide(${i}, -1)" ${i === 0 ? 'disabled' : ''} title="Move Up" class="btn-secondary w-6 h-6 rounded-lg text-[11px] font-mono bg-[#171920] border border-[#21242d] text-neutral-300 disabled:opacity-35 cursor-pointer inline-flex items-center justify-center" style="text-decoration: none !important;">↑</button>
+              <button type="button" onclick="moveHeroSlide(${i}, 1)" ${i === slides.length - 1 ? 'disabled' : ''} title="Move Down" class="btn-secondary w-6 h-6 rounded-lg text-[11px] font-mono bg-[#171920] border border-[#21242d] text-neutral-300 disabled:opacity-35 cursor-pointer inline-flex items-center justify-center" style="text-decoration: none !important;">↓</button>
+              <button type="button" onclick="duplicateHeroSlide(${i})" title="Duplicate Slide" class="btn-secondary px-2 py-1 rounded-lg text-[10px] font-mono bg-[#171920] border border-[#21242d] text-neutral-300 hover:text-white cursor-pointer" style="text-decoration: none !important;">Copy</button>
+              ${slides.length > 1 ? `<button type="button" onclick="removeHeroSlide(${i})" title="Remove Slide" class="px-2 py-1 rounded-lg text-[10px] font-mono bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/25 cursor-pointer" style="text-decoration: none !important;">Remove</button>` : ''}
+              <button type="button" onclick="toggleHeroSlideOpen(${i})" class="w-6 h-6 rounded-lg bg-[#171920] border border-[#21242d] text-neutral-300 hover:text-white inline-flex items-center justify-center cursor-pointer text-xs font-mono">${isSlideOpen ? '−' : '+'}</button>
+            </div>
+          </div>
+          ${isSlideOpen ? `
+            <div class="p-3 border-t border-[#21242d] grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${slideFields.map(renderHpFieldHTML).join('')}
+            </div>
+          ` : ''}
+        </div>`;
+    }).join('');
+
+    return `
+      <div class="p-3.5 rounded-xl bg-[#12141a] border border-[#21242d] space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.05] pb-2">
+          <div>
+            <div class="text-[11px] font-mono uppercase tracking-wider text-emerald-400/90 font-semibold">Hero Slides (${slides.length}/10)</div>
+            <div class="text-[11px] text-[#9ca3af] font-sans">Add, reorder, toggle visibility, or preview each hero banner slide.</div>
+          </div>
+          <button type="button" onclick="addHeroSlide()" ${atMax ? 'disabled' : ''} class="btn-primary glow-emerald inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold font-sans cursor-pointer border border-[#10b981]/40 disabled:opacity-45" style="background-color: #10b981; color: #07080a !important; text-decoration: none !important;">
+            <span style="color: #07080a !important; font-weight: 700;">+ Add Slide</span>
+          </button>
+        </div>
+        <div class="space-y-2.5">${slidesCardsHtml}</div>
+      </div>`;
+  }
+
+  function getHpSectionOrder() {
+    if (!homepageContentState.layout || typeof homepageContentState.layout !== 'object') {
+      homepageContentState.layout = {};
+    }
+    const raw = Array.isArray(homepageContentState.layout.section_order) ? homepageContentState.layout.section_order : [];
+    const clean = [];
+    raw.forEach(k => { if (HP_DEFAULT_SECTION_ORDER.includes(k) && !clean.includes(k)) clean.push(k); });
+    HP_DEFAULT_SECTION_ORDER.forEach(k => { if (!clean.includes(k)) clean.push(k); });
+    homepageContentState.layout.section_order = clean;
+    return clean;
+  }
+
+  window.moveHpSectionOrder = function(idx, delta) {
+    const order = getHpSectionOrder();
+    const target = idx + delta;
+    if (target < 0 || target >= order.length) return;
+    const tmp = order[idx];
+    order[idx] = order[target];
+    order[target] = tmp;
+    renderHomepageBuilder();
+    markHpUnsaved();
+    window.pushHomepageLivePreview();
+    recordHpHistory(true);
+    const frame = document.getElementById('homepagePreviewFrame');
+    if (frame && frame.contentWindow) {
+      frame.contentWindow.postMessage({ type: 'luckjary_homepage_focus', section: order[target] }, window.location.origin);
+    }
+  };
+
+  window.resetHomepageLayout = function() {
+    homepageContentState.layout = {
+      section_order: [...HP_DEFAULT_SECTION_ORDER],
+      section_gap: 32,
+      sections: {
+        hero: { width_mode: 'full', max_width: 1440, min_height: 460, pad_y: 0, radius: 0 },
+        carousel: { width_mode: 'full', max_width: 1440, min_height: 340, pad_y: 0, radius: 12, columns: 3, flip_columns: false },
+        bento: { width_mode: 'full', max_width: 1440, min_height: 480, pad_y: 0, radius: 12, flip_columns: false },
+        wrapped: { width_mode: 'full', max_width: 1440, min_height: 0, pad_y: 32, radius: 12, columns: 6 },
+        price_and_personalised: { width_mode: 'full', max_width: 1440, min_height: 220, pad_y: 0, radius: 12, flip_columns: false },
+        trust_guarantees: { width_mode: 'full', max_width: 1440, min_height: 0, pad_y: 16, radius: 12 },
+        vault_atelier: { width_mode: 'full', max_width: 1440, min_height: 360, pad_y: 0, radius: 12, flip_columns: false },
+        concierge: { width_mode: 'full', max_width: 1440, min_height: 0, pad_y: 32, radius: 12, split: '5-7', flip_columns: false },
+      },
+      element_styles: {},
+      card_styles: {},
+    };
+    renderHomepageBuilder();
+    markHpUnsaved();
+    window.pushHomepageLivePreview();
+    recordHpHistory(true);
+    showToast('Layout & sizes reset! Click Save & Publish to persist.');
+  };
+
+  function renderLayoutManagerHTML() {
+    const order = getHpSectionOrder();
+    const rowsHtml = order.map((secKey, idx) => {
+      const secObj = homepageContentState[secKey] || {};
+      const enabled = secObj.enabled !== false;
+      const lbl = HP_SECTION_LABELS[secKey] || secKey;
+      return `
+        <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-[#0d0e10] border border-[#21242d]">
+          <button type="button" onclick="if(!hpOpenSections.has('${secKey}')){toggleHpSectionOpen('${secKey}');}" class="flex-1 min-w-0 text-left bg-transparent border-0 p-0 cursor-pointer flex items-center gap-2">
+            <span class="px-1.5 py-0.5 rounded bg-[#171920] border border-[#21242d] text-[10px] font-mono text-emerald-400">${idx + 1}</span>
+            <span class="text-xs text-neutral-200 font-sans truncate">${lbl}</span>
+          </button>
+          <div class="flex items-center gap-1 shrink-0">
+            <label class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#171920] border border-[#21242d] cursor-pointer">
+              <input type="checkbox" data-hp-input="${secKey}.enabled" ${enabled ? 'checked' : ''} onchange="onHpFieldChange('${secKey}.enabled', this.checked)" class="accent-emerald-500 w-3 h-3 cursor-pointer">
+              <span class="text-[9px] font-mono ${enabled ? 'text-emerald-300' : 'text-neutral-500'}">${enabled ? 'ON' : 'OFF'}</span>
+            </label>
+            <button type="button" onclick="moveHpSectionOrder(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} title="Move Up" class="btn-secondary w-6 h-6 rounded text-[11px] font-mono disabled:opacity-35 cursor-pointer inline-flex items-center justify-center">↑</button>
+            <button type="button" onclick="moveHpSectionOrder(${idx}, 1)" ${idx === order.length - 1 ? 'disabled' : ''} title="Move Down" class="btn-secondary w-6 h-6 rounded text-[11px] font-mono disabled:opacity-35 cursor-pointer inline-flex items-center justify-center">↓</button>
+          </div>
+        </div>`;
+    }).join('');
+
+    return `
+      <div class="p-3.5 rounded-xl bg-[#12141a] border border-[#21242d] space-y-2.5">
+        <div class="flex items-center justify-between gap-2 border-b border-white/[0.05] pb-2">
+          <div>
+            <div class="text-[11px] font-mono uppercase tracking-wider text-emerald-400/90 font-semibold">Section Order</div>
+            <div class="text-[11px] text-[#9ca3af] font-sans">Reorder homepage sections or drag heights directly in preview.</div>
+          </div>
+          <button type="button" onclick="resetHomepageLayout()" class="btn-secondary px-2.5 py-1 text-[10px] font-mono cursor-pointer shrink-0">Reset Layout</button>
+        </div>
+        <div class="space-y-1.5">${rowsHtml}</div>
+      </div>`;
+  }
+
+  function renderHomepageBuilder() {
+    const container = document.getElementById('homepageBuilderSections');
+    if (!container) return;
+
+    const visibleSections = HP_SECTIONS_SCHEMA.filter(sec => {
+      if (!hpSectionFilterQuery) return true;
+      const hay = `${sec.num} ${sec.title} ${sec.subtitle} ${sec.key}`.toLowerCase();
+      if (hay.includes(hpSectionFilterQuery)) return true;
+      return sec.groups.some(g =>
+        g.title.toLowerCase().includes(hpSectionFilterQuery) ||
+        g.fields.some(f => f.label.toLowerCase().includes(hpSectionFilterQuery))
+      );
+    });
+
+    container.innerHTML = visibleSections.map(sec => {
+      const isOpen = hpOpenSections.has(sec.key) || !!hpSectionFilterQuery;
+      const secData = homepageContentState[sec.key] || {};
+      const isEnabled = secData.enabled !== false;
+
+      let groupsHtml = '';
+      if (isOpen) {
+        const renderedGroups = sec.groups.map(grp => {
+          const devTag = grp.responsiveGroup
+            ? `<div class="flex items-center gap-1">${['desktop', 'tablet', 'mobile'].map(d => `<button type="button" onclick="setHpPreviewDevice('${d}')" class="px-1.5 py-0.5 rounded text-[9px] font-mono uppercase cursor-pointer border ${hpPreviewDevice === d ? 'bg-emerald-500 text-[#07080a] border-emerald-500 font-bold' : 'bg-[#0d0e10] text-neutral-400 border-[#21242d] hover:text-white'}">${d}</button>`).join('')}</div>`
+            : '';
+          return `
+          <div class="p-3.5 rounded-xl bg-[#12141a] border border-[#21242d] space-y-3">
+            <div class="flex items-center justify-between gap-2 border-b border-white/[0.05] pb-1.5">
+              <div class="text-[11px] font-mono uppercase tracking-wider text-emerald-400/90 font-semibold">${grp.title}</div>
+              ${devTag}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${grp.fields.map(renderHpFieldHTML).join('')}
+            </div>
+          </div>
+        `;
+        });
+        if (sec.hasHeroSlidesManager) {
+          renderedGroups.splice(1, 0, renderHeroSlidesManagerHTML());
+        }
+        if (sec.hasLayoutManager) {
+          renderedGroups.push(renderLayoutManagerHTML());
+        }
+        groupsHtml = renderedGroups.join('');
+      }
+
+      return `
+        <div class="rounded-xl bg-[#171920] border ${isOpen ? 'border-emerald-500/45' : 'border-[#21242d]'} overflow-hidden transition-colors">
+          <div class="px-3.5 py-2.5 flex items-center justify-between gap-2.5 bg-[#171920] hover:bg-[#1b1e27] transition-colors">
+            <button type="button" onclick="toggleHpSectionOpen('${sec.key}')" class="flex-1 min-w-0 flex items-center gap-2.5 text-left bg-transparent border-0 p-0 cursor-pointer">
+              <span class="px-2 py-0.5 rounded bg-[#0d0e10] border border-[#21242d] text-[10px] font-mono text-emerald-400 font-semibold shrink-0">${sec.num}</span>
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-semibold text-white font-sans truncate">${sec.title}</div>
+                <div class="text-[11px] text-[#9ca3af] font-sans truncate">${sec.subtitle}</div>
+              </div>
+            </button>
+            <div class="flex items-center gap-2 shrink-0">
+              ${sec.hasToggle ? `
+                <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-[#0d0e10] border border-[#21242d] cursor-pointer select-none" title="Show/Hide Section">
+                  <input type="checkbox" ${isEnabled ? 'checked' : ''} onchange="onHpFieldChange('${sec.key}.enabled', this.checked)" class="accent-emerald-500 w-3.5 h-3.5 cursor-pointer">
+                  <span class="text-[10px] font-mono ${isEnabled ? 'text-emerald-300' : 'text-neutral-500'}">${isEnabled ? 'ON' : 'OFF'}</span>
+                </label>
+              ` : ''}
+              <button type="button" onclick="toggleHpSectionOpen('${sec.key}')" class="w-7 h-7 rounded-lg bg-[#0d0e10] border border-[#21242d] text-neutral-300 hover:text-white inline-flex items-center justify-center cursor-pointer text-xs font-mono">
+                ${isOpen ? '−' : '+'}
+              </button>
+            </div>
+          </div>
+          ${isOpen ? `<div class="p-3 pt-1 space-y-3 border-t border-[#21242d]/80 bg-[#0d0e10]/40">${groupsHtml}</div>` : ''}
+        </div>`;
+    }).join('');
+  }
+
+  window.saveHomepageContent = async function() {
+    const btn = document.getElementById('saveHomepageContentBtn');
+    const badge = document.getElementById('hpSyncBadge');
+    if (btn) btn.disabled = true;
+    try {
+      const resp = await fetch('/admin/api/theme-customize/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCsrfToken()
+        },
+        body: JSON.stringify({ homepage_content: homepageContentState })
+      });
+      const data = await parseJsonSafe(resp);
+      if (resp.ok && data.status === 'ok') {
+        if (data.settings && data.settings.homepage_content) {
+          homepageContentState = JSON.parse(JSON.stringify(data.settings.homepage_content));
+        }
+        if (badge) {
+          badge.textContent = 'Synced & published to live homepage';
+          badge.className = 'text-[11px] font-mono text-emerald-400';
+        }
+        window.reloadHpPreviewFrame();
+        showToast('Homepage content published live!');
+      } else {
+        showToast(data.message || 'Failed to save homepage content');
+      }
+    } catch (err) {
+      showToast('Could not reach server to save homepage');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  };
+
+  window.resetHomepageContent = async function() {
+    try {
+      const resp = await fetch('/admin/api/theme-customize/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCsrfToken()
+        },
+        body: JSON.stringify({ action: 'reset_homepage' })
+      });
+      const data = await parseJsonSafe(resp);
+      if (resp.ok && data.status === 'ok' && data.settings && data.settings.homepage_content) {
+        homepageContentState = JSON.parse(JSON.stringify(data.settings.homepage_content));
+        hpOpenHeroSlides = new Set([0]);
+        renderHomepageBuilder();
+        window.reloadHpPreviewFrame();
+        recordHpHistory(true);
+        const badge = document.getElementById('hpSyncBadge');
+        if (badge) {
+          badge.textContent = 'Reset to defaults & published';
+          badge.className = 'text-[11px] font-mono text-emerald-400';
+        }
+        showToast('Homepage content reset to defaults');
+      }
+    } catch (err) {
+      showToast('Failed to reset homepage content');
+    }
+  };
+
+  renderHomepageBuilder();
+  updateHpUndoRedoButtons();
+
+  // Global Keyboard Shortcuts: Ctrl/Cmd+Z (Undo), Ctrl+Y / Ctrl/Cmd+Shift+Z (Redo)
+  document.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const active = document.activeElement;
+    if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA') && !active.hasAttribute('data-hp-input')) {
+      return;
+    }
+    const key = e.key.toLowerCase();
+    if (key === 'z' && !e.shiftKey) {
+      if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) return;
+      e.preventDefault();
+      window.undoHomepageChange();
+    } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
+      if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) return;
+      e.preventDefault();
+      window.redoHomepageChange();
+    }
+  });
+
+  // Two-way sync from Elementor-style Preview Canvas back to Left Inspector
+  window.addEventListener('message', async (event) => {
+    if (event.origin !== window.location.origin || !event.data) return;
+    const frame = document.getElementById('homepagePreviewFrame');
+    if (frame && frame.contentWindow && event.source !== frame.contentWindow) return;
+
+    if (event.data.type === 'luckjary_preview_undo') {
+      window.undoHomepageChange();
+      return;
+    }
+    if (event.data.type === 'luckjary_preview_redo') {
+      window.redoHomepageChange();
+      return;
+    }
+
+    if (event.data.type === 'luckjary_studio_set_device' && event.data.device) {
+      window.setHpPreviewDevice(event.data.device);
+      return;
+    }
+
+    if (event.data.type === 'luckjary_preview_field_update' && event.data.path) {
+      const { path, value } = event.data;
+      setHpVal(path, value);
+      if (path.startsWith('hero.slides.')) {
+        syncHeroSlide0ToLegacy();
+        const match = path.match(/^hero\.slides\.(\d+)\.(.+)$/);
+        if (match) {
+          const sIdx = match[1];
+          const fieldName = match[2];
+          if (fieldName === 'title') {
+            const titleEl = document.querySelector(`[data-hp-slide-title="${sIdx}"]`);
+            if (titleEl) titleEl.textContent = value || 'Untitled Slide';
+          } else if (fieldName === 'offer_highlight') {
+            const badgeEl = document.querySelector(`[data-hp-slide-highlight="${sIdx}"]`);
+            if (badgeEl) {
+              badgeEl.textContent = value;
+              badgeEl.classList.toggle('hidden', !String(value || '').trim());
+            }
+          }
+        }
+      }
+      const inputEl = document.querySelector(`[data-hp-input="${path}"]`);
+      if (inputEl) {
+        if (inputEl.type === 'checkbox') {
+          inputEl.checked = !!value;
+        } else if (inputEl.value !== String(value ?? '')) {
+          inputEl.value = String(value ?? '');
+        }
+      }
+      const rangeValEl = document.querySelector(`[data-hp-range-val="${path}"]`);
+      if (rangeValEl) {
+        rangeValEl.textContent = path.endsWith('_vh') ? `${value}vh` : `${value}px`;
+      }
+      if (path === 'layout.section_order' || /^[^.]+\.enabled$/.test(path) || path.endsWith('.height_unit')) {
+        renderHomepageBuilder();
+        window.pushHomepageLivePreview();
+      }
+      if (path.endsWith('.image_url')) {
+        const thumb = document.querySelector(`[data-hp-thumb="${path}"]`);
+        if (thumb) thumb.src = value;
+      }
+      markHpUnsaved();
+      const immediate = (
+        path === 'layout.section_order' ||
+        path === 'carousel.source_mode' ||
+        /^[^.]+\.enabled$/.test(path) ||
+        path.endsWith('.width_mode') ||
+        path.endsWith('.columns') ||
+        path.endsWith('.split') ||
+        path.endsWith('.flip_columns')
+      );
+      recordHpHistory(immediate);
+    }
+
+    if (event.data.type === 'luckjary_preview_select') {
+      const { path, sectionKey, slideRawIndex } = event.data;
+      let needsRender = false;
+      if (sectionKey && !hpOpenSections.has(sectionKey)) {
+        hpOpenSections.add(sectionKey);
+        needsRender = true;
+      }
+      if (typeof slideRawIndex === 'number' && !hpOpenHeroSlides.has(slideRawIndex)) {
+        hpOpenHeroSlides.add(slideRawIndex);
+        needsRender = true;
+      }
+      if (needsRender) {
+        renderHomepageBuilder();
+      }
+      if (path) {
+        const inputEl = document.querySelector(`[data-hp-input="${path}"]`);
+        if (inputEl) {
+          inputEl.classList.add('ring-2', 'ring-emerald-500/70');
+          setTimeout(() => inputEl.classList.remove('ring-2', 'ring-emerald-500/70'), 1400);
+          const rect = inputEl.getBoundingClientRect();
+          if (rect.top < 80 || rect.bottom > window.innerHeight - 40) {
+            inputEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }
+      }
+    }
+
+    if (event.data.type === 'luckjary_preview_upload_image' && event.data.path && event.data.file) {
+      const { path, imageKey, file } = event.data;
+      try {
+        const blob = await compressSiteImageIfNeeded(file);
+        const fd = new FormData();
+        fd.append('image_key', imageKey || 'hp-preview-upload');
+        fd.append('image', blob, file.name || `${imageKey || 'hp-image'}.webp`);
+        const resp = await fetch('/admin/api/theme-customize/upload-image/', {
+          method: 'POST',
+          headers: { 'X-CSRFToken': getCsrfToken() },
+          body: fd
+        });
+        const data = await parseJsonSafe(resp);
+        if (!resp.ok || data.status !== 'ok') {
+          showToast(data.message || 'Image upload failed');
+          if (frame && frame.contentWindow) {
+            frame.contentWindow.postMessage({ type: 'luckjary_preview_upload_done', path, imageUrl: '' }, window.location.origin);
+          }
+        } else {
+          setHpVal(path, data.image_url);
+          if (path.startsWith('hero.slides.')) syncHeroSlide0ToLegacy();
+          const inputEl = document.querySelector(`[data-hp-input="${path}"]`);
+          if (inputEl) inputEl.value = data.image_url;
+          const thumb = document.querySelector(`[data-hp-thumb="${path}"]`);
+          if (thumb) thumb.src = data.image_url;
+          markHpUnsaved();
+          recordHpHistory(true);
+          if (frame && frame.contentWindow) {
+            frame.contentWindow.postMessage({ type: 'luckjary_preview_upload_done', path, imageUrl: data.image_url }, window.location.origin);
+          }
+          showToast('Image uploaded! Click Save & Publish to persist.');
+        }
+      } catch (err) {
+        showToast('Image upload failed');
+        if (frame && frame.contentWindow) {
+          frame.contentWindow.postMessage({ type: 'luckjary_preview_upload_done', path, imageUrl: '' }, window.location.origin);
+        }
+      }
+    }
+  });

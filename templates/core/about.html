@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
+    <div class="space-y-3">
+        <span class="text-[11px] font-mono uppercase tracking-wider text-emerald-400">About Fixpare Supply</span>
+        <h1 class="font-serif text-4xl sm:text-5xl text-white">Precision Parts Engineered for Repair Shops</h1>
+        <p class="text-sm sm:text-base text-neutral-300 leading-relaxed max-w-3xl">
+            Fixpare was built for independent mobile repair technicians, micro-soldering labs, and multi-branch repair chains who cannot afford dead-on-arrival screens or unreliable battery cells.
+        </p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="card-surface rounded-2xl p-6 space-y-2">
+            <div class="font-mono text-emerald-400 text-xs uppercase">01 • Fixture Bench QC</div>
+            <h2 class="font-serif text-2xl text-white">100% Display &amp; IC Testing</h2>
+            <p class="text-xs text-neutral-400 leading-relaxed">Every Soft OLED, Service Pack, and digitizer is tested for touch linearity, brightness nits, and True Tone IC readability before sealing.</p>
+        </div>
+        <div class="card-surface rounded-2xl p-6 space-y-2">
+            <div class="font-mono text-cyan-400 text-xs uppercase">02 • ESD Anti-Static Care</div>
+            <h2 class="font-serif text-2xl text-white">Shockproof Hub Dispatch</h2>
+            <p class="text-xs text-neutral-400 leading-relaxed">Parts ship in individual anti-static sleeves cushioned in high-density foam trays to prevent flex tears or OLED pressure lines in transit.</p>
+        </div>
+        <div class="card-surface rounded-2xl p-6 space-y-2">
+            <div class="font-mono text-emerald-400 text-xs uppercase">03 • Partner Economics</div>
+            <h2 class="font-serif text-2xl text-white">Bulk Tiers &amp; GST Invoices</h2>
+            <p class="text-xs text-neutral-400 leading-relaxed">Enjoy automatic 5+, 10+, and 25+ tray discounts, same-day dispatch before 5 PM, and instant GST tax invoices for business input credit.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

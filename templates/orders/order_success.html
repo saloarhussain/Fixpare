@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 sm:px-6 py-12">
+    <div class="card-surface rounded-2xl p-6 sm:p-10 text-center space-y-5">
+        <div class="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 flex items-center justify-center mx-auto">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        </div>
+        <div>
+            <span class="text-[11px] font-mono uppercase tracking-wider text-emerald-400">Queued for Bench QC &amp; Packing</span>
+            <h1 class="font-serif text-3xl sm:text-4xl text-white mt-1">Wholesale Order Confirmed</h1>
+            <p class="text-xs sm:text-sm text-neutral-300 mt-2">
+                Reference <span class="font-mono font-bold text-cyan-300">#{{ order.order_number }}</span> has been logged into Fixpare Hub dispatch.
+            </p>
+        </div>
+
+        <div class="p-4 rounded-xl bg-[#0c0d10] border border-white/[0.06] text-left text-xs space-y-2">
+            <div class="flex justify-between"><span class="text-neutral-400">Repair Shop / Buyer</span><span class="text-white font-semibold">{{ order.shop_name|default:order.full_name }}</span></div>
+            <div class="flex justify-between"><span class="text-neutral-400">Total Settled</span><span class="font-mono text-emerald-400 font-bold" data-usd-price="{{ order.total_amount }}">${{ order.total_amount }}</span></div>
+            <div class="flex justify-between"><span class="text-neutral-400">Dispatch Address</span><span class="text-neutral-200 text-right max-w-xs">{{ order.formatted_shipping_address }}</span></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <a href="{% url 'orders:order_tracking_direct' order.order_number %}" class="px-5 py-2.5 rounded-xl bg-emerald-500 text-[#07080a] font-semibold text-xs glow-emerald" style="color:#07080a !important;">Track Shipment Live →</a>
+            <a href="{% url 'catalog:product_list' %}" class="px-5 py-2.5 rounded-xl bg-[#171920] border border-[#21242d] text-neutral-200 text-xs font-medium">Order More Parts</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

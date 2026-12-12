@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div class="flex items-center justify-between border-b border-white/[0.06] pb-4">
+        <div>
+            <span class="text-[11px] font-mono uppercase text-emerald-400">Wholesale Requisition</span>
+            <h1 class="font-serif text-3xl sm:text-4xl text-white mt-1">Parts Cart ({{ cart_count|default:0 }} units)</h1>
+        </div>
+        <a href="{% url 'catalog:product_list' %}" class="text-xs font-mono text-neutral-300 hover:text-emerald-400">← Continue Adding Parts</a>
+    </div>
+
+    {% if cart_items %}
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-8 space-y-3">
+            {% for item in cart_items %}
+            <div class="card-surface rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-4 min-w-0">
+                    <img src="{{ item.product.primary_image }}" alt="{{ item.product.title }}" class="w-16 h-16 rounded-xl object-cover bg-black shrink-0">
+                    <div class="min-w-0">
+                        <div class="text-[10px] font-mono text-cyan-400">{{ item.product.sku }}</div>
+                        <a href="{{ item.product.get_absolute_url }}" class="text-sm font-semibold text-white hover:text-emerald-400 block truncate">{{ item.product.title }}</a>
+                        <div class="text-xs text-neutral-400 mt-0.5">{{ item.material }} • {{ item.size }}</div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between sm:justify-end gap-4">
+                    <form action="{% url 'orders:update_cart' item.product_id %}" method="post" class="flex items-center gap-1.5">
+                        {% csrf_token %}
+                        <button type="submit" name="action" value="decrease" class="w-7 h-7 rounded-lg bg-[#171920] border border-[#21242d] text-neutral-200 hover:bg-[#21242d] cursor-pointer">-</button>
+                        <span class="w-8 text-center font-mono text-xs text-white">{{ item.quantity }}</span>
+                        <button type="submit" name="action" value="increase" class="w-7 h-7 rounded-lg bg-[#171920] border border-[#21242d] text-neutral-200 hover:bg-[#21242d] cursor-pointer">+</button>
+                    </form>
+                    <div class="text-right min-w-[80px]">
+                        <div class="font-mono font-bold text-white text-sm" data-usd-price="{{ item.line_total }}">${{ item.line_total }}</div>
+                        <div class="text-[10px] font-mono text-neutral-400" data-usd-price="{{ item.product.price }}">${{ item.product.price }} ea</div>
+                    </div>
+                    <a href="{% url 'orders:remove_from_cart' item.product_id %}" class="text-xs text-rose-400 hover:text-rose-300 px-2">Remove</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <aside class="lg:col-span-4 space-y-4">
+            <div class="card-surface rounded-2xl p-5 space-y-4">
+                <h2 class="font-serif text-2xl text-white">Order Summary</h2>
+
+                {% if active_coupon %}
+                <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between text-xs">
+                    <span class="font-mono text-emerald-300">Code: {{ active_coupon }}</span>
+                    <a href="{% url 'orders:remove_coupon' %}" class="text-rose-300 hover:text-white">Remove</a>
+                </div>
+                {% else %}
+                <form action="{% url 'orders:apply_coupon' %}" method="post" class="flex gap-2">
+                    {% csrf_token %}
+                    <input type="text" name="coupon_code" placeholder="Promo code (SHOP10)" class="flex-1 glass-input rounded-lg px-3 py-2 text-xs font-mono uppercase">
+                    <button type="submit" class="px-3 py-2 rounded-lg bg-[#171920] border border-[#21242d] text-xs text-neutral-200 cursor-pointer">Apply</button>
+                </form>
+                {% endif %}
+
+                <div class="space-y-2 text-xs pt-2 border-t border-white/[0.06]">
+                    <div class="flex justify-between">
+                        <span class="text-neutral-400">Subtotal</span>
+                        <span class="font-mono text-white" data-usd-price="{{ cart_subtotal }}">${{ cart_subtotal }}</span>
+                    </div>
+                    {% if cart_discount > 0 %}
+                    <div class="flex justify-between text-emerald-400">
+                        <span>Wholesale Discount</span>
+                        <span class="font-mono">-<span data-usd-price="{{ cart_discount }}">${{ cart_discount }}</span></span>
+                    </div>
+                    {% endif %}
+                    <div class="flex justify-between">
+                        <span class="text-neutral-400">ESD Express Shipping</span>
+                        <span class="font-mono text-emerald-400">Complimentary</span>
+                    </div>
+                    <div class="flex justify-between pt-3 border-t border-white/[0.06] text-sm font-bold">
+                        <span class="text-white">Total Payable</span>
+                        <span class="font-mono text-emerald-400 text-base" data-usd-price="{{ cart_total }}">${{ cart_total }}</span>
+                    </div>
+                </div>
+
+                <a href="{% url 'orders:checkout' %}" class="block w-full text-center py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#07080a] font-semibold text-sm glow-emerald transition" style="color:#07080a !important;">
+                    Proceed to B2B Checkout →
+                </a>
+            </div>
+        </aside>
+    </div>
+    {% else %}
+    <div class="card-surface rounded-2xl p-12 text-center space-y-4">
+        <p class="text-sm text-neutral-300">Your parts cart is currently empty.</p>
+        <a href="{% url 'catalog:product_list' %}" class="inline-block px-6 py-3 rounded-xl bg-emerald-500 text-[#07080a] text-xs font-semibold glow-emerald" style="color:#07080a !important;">Browse Phone Parts</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

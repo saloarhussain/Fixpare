@@ -1,0 +1,627 @@
+{% load i18n admin_urls static admin_modify tz %}<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<title>Fixpare B2B Hub — {% if add %}Add Customer{% else %}Edit Customer Profile{% endif %}</title>
+
+<!-- Google Fonts: Bodoni Moda & Plus Jakarta Sans & JetBrains Mono -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+
+<!-- Tailwind CSS v3 with Forms & Container Queries -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Custom Configuration -->
+<script data-purpose="tailwind-config">
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        colors: {
+          obsidian: {
+            DEFAULT: '#0d0e10',
+            surface: '#121315',
+            card: '#16171a',
+            border: '#26282c',
+            highlight: '#2c2e33'
+          },
+          emerald: {
+            atelier: '#10b981',
+            glow: '#059669',
+            subtle: '#064e3b'
+          },
+          platinum: '#e5e7eb',
+          gold: {
+            atelier: '#d4af37',
+            muted: '#997c27'
+          }
+        },
+        fontFamily: {
+          serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+          sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'SFMono-Regular', 'Menlo', 'monospace']
+        }
+      }
+    }
+  };
+</script>
+
+<style data-purpose="global-layout">
+  html, body {
+    background-color: #0d0e10 !important;
+    color: #e5e7eb !important;
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: 100vh !important;
+  }
+  /* Clean Dark Luxury Scrollbars */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0d0e10;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #232732;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #3c4a42;
+  }
+  html {
+    scrollbar-color: #232732 #0d0e10;
+    scrollbar-width: thin;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none !important;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none !important;
+    scrollbar-width: none !important;
+  }
+
+  /* Form controls luxury styling matching code.html */
+  input[type="text"],
+  input[type="email"],
+  input[type="tel"],
+  input[type="password"],
+  select,
+  textarea {
+    width: 100% !important;
+    padding: 0.625rem 0.875rem !important;
+    background-color: #16171a !important;
+    border: 1px solid #26282c !important;
+    border-radius: 0.5rem !important;
+    font-size: 0.875rem !important;
+    color: #ffffff !important;
+    transition: all 0.15s ease !important;
+    box-sizing: border-box !important;
+  }
+  input[type="text"]:focus,
+  input[type="email"]:focus,
+  input[type="tel"]:focus,
+  input[type="password"]:focus,
+  select:focus,
+  textarea:focus,
+  .atelier-input:focus {
+    background-color: #121315 !important;
+    border-color: #10b981 !important;
+    box-shadow: 0 0 0 1px #10b981, 0 0 12px rgba(16, 185, 129, 0.15) !important;
+    outline: none !important;
+  }
+  input[type="checkbox"] {
+    border-radius: 0.25rem !important;
+    background-color: #16171a !important;
+    border: 1px solid #26282c !important;
+    color: #10b981 !important;
+    width: 1rem !important;
+    height: 1rem !important;
+    cursor: pointer !important;
+  }
+  input[type="checkbox"]:checked {
+    background-color: #10b981 !important;
+    border-color: #10b981 !important;
+  }
+
+    /* Universal Underline Killer */
+    a, a *, a:hover, a:hover *, a:focus, a:active {
+      text-decoration: none !important;
+      text-decoration-line: none !important;
+    }
+  </style>
+</head>
+
+<body class="bg-[#0d0e10] text-[#e3e2e5] font-sans antialiased min-h-screen selection:bg-emerald-500/20 selection:text-emerald-300 flex flex-col">
+
+<!-- App Container -->
+<div class="flex flex-1 w-full min-h-screen">
+
+  <!-- Unified Left Side Panel (Mobile Drawer & Desktop Docked Sidebar) -->
+  {% include "admin/includes/atelier_sidebar.html" with active_nav="customers" %}
+
+  <!-- Main Content Area -->
+  <div class="flex-1 min-w-0 w-full flex flex-col min-h-screen pb-12">
+    <!-- Top Universal Header Bar -->
+    {% include "admin/includes/atelier_header.html" %}
+
+    <!-- BEGIN: ContentContainer -->
+    <main class="p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6 sm:space-y-8">
+      
+      <!-- Breadcrumbs Navigation -->
+      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs font-mono text-zinc-400 tracking-wide" data-purpose="breadcrumbs">
+        <a class="text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer" href="/admin/">Home</a>
+        <span class="text-zinc-600">›</span>
+        <a class="text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer" href="{% url 'admin:accounts_customuser_changelist' %}">Customers</a>
+        <span class="text-zinc-600">›</span>
+        <span class="text-zinc-200 font-medium">{% if add %}Add Customer{% else %}{{ original.email|default:"Edit Customer" }}{% endif %}</span>
+      </nav>
+
+      <!-- Patron Page Headline & Activity Quick-action -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-obsidian-border/50">
+        <div>
+          <div class="flex items-center gap-3">
+            <h2 class="font-serif text-3xl font-medium tracking-tight text-white">{% if add %}Add Customer{% else %}Change Customer{% endif %}</h2>
+            {% if not add and original %}
+              {% if original.is_superuser %}
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono tracking-wider font-semibold bg-gold-atelier/15 text-gold-atelier border border-gold-atelier/30 uppercase">
+                  👑 Atelier Admin
+                </span>
+              {% elif original.is_staff %}
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono tracking-wider font-semibold bg-blue-500/15 text-blue-400 border border-blue-500/30 uppercase">
+                  💎 Staff
+                </span>
+              {% else %}
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono tracking-wider font-semibold bg-emerald-atelier/15 text-emerald-atelier border border-emerald-atelier/30 uppercase">
+                  VIP Patron
+                </span>
+              {% endif %}
+            {% endif %}
+          </div>
+          {% if not add and original %}
+          <p class="text-sm text-zinc-400 mt-1">
+            {{ original.get_full_name|default:original.email }} <span class="font-mono text-zinc-500 text-xs font-normal">({{ original.email }})</span>
+          </p>
+          {% endif %}
+        </div>
+
+        {% if not add and original %}
+        <!-- History Button -->
+        <div class="flex items-center gap-3">
+          <span class="text-[11px] font-mono text-zinc-500">ID: #PATRON-{{ original.id|stringformat:"03d" }}</span>
+          <a href="{% url opts|admin_urlname:'history' original.pk|admin_urlquote %}" class="px-3.5 py-1.5 rounded-lg border border-obsidian-border bg-obsidian-card hover:bg-obsidian-highlight text-zinc-300 hover:text-white text-xs font-medium tracking-wide flex items-center gap-1.5 transition shadow-sm">
+            <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            <span>History</span>
+          </a>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Errors Banner if any -->
+      {% if errors %}
+      <div class="p-4 rounded-xl bg-red-950/40 border border-red-500/50 text-red-200 text-xs space-y-1">
+        <p class="font-semibold text-sm">Please correct the error{{ errors|length|pluralize }} below:</p>
+        {{ adminform.form.non_field_errors }}
+      </div>
+      {% endif %}
+
+      <form action="{{ form_url }}" class="space-y-8" id="customer-change-form" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% if is_popup %}<input type="hidden" name="{{ is_popup_var }}" value="1">{% endif %}
+        {% if to_field %}<input type="hidden" name="{{ to_field_var }}" value="{{ to_field }}">{% endif %}
+
+        <!-- BEGIN: CustomerDetailsCard -->
+        <section class="bg-obsidian-surface rounded-xl border border-obsidian-border p-6 shadow-xl relative overflow-hidden" data-purpose="customer-details-card">
+          <!-- Subtle accent border on top -->
+          <div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-emerald-atelier/60 via-gold-atelier/40 to-transparent"></div>
+          
+          <div class="mb-6">
+            <h3 class="text-lg font-serif text-white tracking-wide font-medium">Customer Details</h3>
+            <p class="text-xs text-zinc-400 mt-0.5">Primary customer identity and contact information.</p>
+          </div>
+
+          <!-- Form Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- First Name -->
+            <div>
+              <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2" for="id_first_name">
+                First name:
+              </label>
+              <input class="w-full px-3.5 py-2.5 bg-obsidian-card border border-obsidian-border rounded-lg text-sm text-white atelier-input focus:bg-obsidian-surface transition-all placeholder:text-zinc-600" id="id_first_name" name="first_name" type="text" value="{{ adminform.form.first_name.value|default:'' }}"/>
+              {% if adminform.form.first_name.errors %}
+                <p class="text-xs text-red-400 mt-1">{{ adminform.form.first_name.errors.0 }}</p>
+              {% endif %}
+            </div>
+
+            <!-- Last Name -->
+            <div>
+              <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2" for="id_last_name">
+                Last name:
+              </label>
+              <input class="w-full px-3.5 py-2.5 bg-obsidian-card border border-obsidian-border rounded-lg text-sm text-white atelier-input focus:bg-obsidian-surface transition-all placeholder:text-zinc-600" id="id_last_name" name="last_name" type="text" value="{{ adminform.form.last_name.value|default:'' }}"/>
+              {% if adminform.form.last_name.errors %}
+                <p class="text-xs text-red-400 mt-1">{{ adminform.form.last_name.errors.0 }}</p>
+              {% endif %}
+            </div>
+
+            <!-- Mobile Number -->
+            <div>
+              <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2" for="id_phone_number">
+                Mobile Number:
+              </label>
+              <div class="relative">
+                <input class="w-full px-3.5 py-2.5 bg-obsidian-card border border-obsidian-border rounded-lg text-sm font-mono text-white atelier-input focus:bg-obsidian-surface transition-all placeholder:text-zinc-600" id="id_phone_number" name="phone_number" type="tel" value="{{ adminform.form.phone_number.value|default:'' }}"/>
+              </div>
+              {% if adminform.form.phone_number.errors %}
+                <p class="text-xs text-red-400 mt-1">{{ adminform.form.phone_number.errors.0 }}</p>
+              {% endif %}
+            </div>
+
+            <!-- Email Address -->
+            <div>
+              <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2" for="id_email">
+                Email Address:
+              </label>
+              <input class="w-full px-3.5 py-2.5 bg-obsidian-card border border-obsidian-border rounded-lg text-sm text-white atelier-input focus:bg-obsidian-surface transition-all placeholder:text-zinc-600" id="id_email" name="email" required="" type="email" value="{{ adminform.form.email.value|default:'' }}"/>
+              {% if adminform.form.email.errors %}
+                <p class="text-xs text-red-400 mt-1">{{ adminform.form.email.errors.0 }}</p>
+              {% endif %}
+            </div>
+          </div>
+
+          {% if not add and original %}
+          <!-- Patron Insights Pill Bar -->
+          <div class="mt-6 pt-5 border-t border-obsidian-border/70 flex flex-wrap items-center gap-6 text-xs text-zinc-400">
+            <div class="flex items-center gap-2">
+              <span class="text-zinc-500 font-mono">Date Joined:</span>
+              <span class="text-zinc-200 font-medium">{{ original.date_joined|date:"M. d, Y" }}</span>
+            </div>
+            <div class="hidden sm:block h-3 w-[1px] bg-obsidian-border"></div>
+            <div class="flex items-center gap-2">
+              <span class="text-zinc-500 font-mono">Total Orders:</span>
+              <span class="text-emerald-atelier font-semibold font-mono">{{ orders_count|default:original.orders.count|default:0 }} Orders</span>
+            </div>
+            <div class="hidden sm:block h-3 w-[1px] bg-obsidian-border"></div>
+            <div class="flex items-center gap-2">
+              <span class="text-zinc-500 font-mono">Lifetime Patronage:</span>
+              <span class="text-gold-atelier font-serif font-medium">{{ lifetime_patronage|default:"₹ 0" }}</span>
+            </div>
+          </div>
+          {% endif %}
+        </section>
+        <!-- END: CustomerDetailsCard -->
+
+        <!-- BEGIN: CustomerSavedAddressesSection -->
+        {% for inline_admin_formset in inline_admin_formsets %}
+        <section class="space-y-6" data-purpose="saved-addresses-container">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4">
+            <div>
+              <h3 class="text-sm font-mono uppercase tracking-widest text-zinc-300 font-bold">
+                CUSTOMER SAVED ADDRESSES
+              </h3>
+              <p class="text-xs text-zinc-500 mt-0.5">Verified shipping destinations and tax billing accounts</p>
+            </div>
+            <span class="text-xs font-mono text-zinc-500" id="address-counter-text">
+              {{ inline_admin_formset.formset.forms|length }} Address{{ inline_admin_formset.formset.forms|length|pluralize:"es" }} Registered
+            </span>
+          </div>
+
+          <!-- Hidden Formset Management Form -->
+          <div id="inline-management-forms">
+            {{ inline_admin_formset.formset.management_form }}
+          </div>
+
+          <!-- Address Cards Container -->
+          <div class="space-y-6" id="address-cards-wrapper">
+            {% for inline_admin_form in inline_admin_formset %}
+            {% with form=inline_admin_form.form %}
+            <article class="bg-obsidian-surface border border-obsidian-border rounded-xl shadow-lg transition duration-200 address-item-card" data-index="{{ forloop.counter0 }}">
+              <!-- Address Card Header Banner -->
+              <div class="px-5 py-3.5 bg-obsidian-card/90 rounded-t-xl border-b border-obsidian-border/70 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                  <svg class="w-4 h-4 text-gold-atelier shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round"></path><path d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                  <span class="text-xs font-semibold text-gold-atelier/95 tracking-wide">
+                    Saved Address: <span class="text-zinc-200 font-normal">{% if form.instance.pk %}{{ form.instance.full_name }} – {{ form.instance.street_address }}{% if form.instance.city %}, {{ form.instance.city }}{% endif %}{% if form.instance.country %}, {{ form.instance.country }}{% endif %}{% else %}New Destination Address{% endif %}</span>
+                  </span>
+                </div>
+                <!-- Delete Inline Checkbox -->
+                {% if form.instance.pk %}
+                <label class="inline-flex items-center gap-2 cursor-pointer group select-none">
+                  {{ form.DELETE }}
+                  <span class="text-xs text-zinc-400 group-hover:text-red-400 transition-colors">Delete</span>
+                </label>
+                {% endif %}
+              </div>
+
+              <!-- Hidden PK and User fields -->
+              {% for hidden in form.hidden_fields %}
+                {{ hidden }}
+              {% endfor %}
+
+              <!-- Address Form Fields -->
+              <div class="p-6 space-y-5">
+                <!-- Row 1: Address Type & Default Flag -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
+                  <div>
+                    <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                      Address type:
+                    </label>
+                    {{ form.address_type }}
+                  </div>
+                  <div class="pb-2.5">
+                    <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                      {{ form.is_default }}
+                      <span class="text-xs font-medium text-emerald-400">Default Address</span>
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Row 2: Recipient Full Name & Contact Phone -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                      Recipient Full Name:
+                    </label>
+                    {{ form.full_name }}
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                      Contact Phone:
+                    </label>
+                    {{ form.phone_number }}
+                  </div>
+                </div>
+
+                <!-- Row 3: Street Address -->
+                <div>
+                  <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                    Street Address:
+                  </label>
+                  {{ form.street_address }}
+                </div>
+
+                <!-- Row 4: Apt, Suite, Unit & City -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                      Apt, Suite, Unit:
+                    </label>
+                    {{ form.apartment_suite }}
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                      City:
+                    </label>
+                    {{ form.city }}
+                  </div>
+                </div>
+
+                <!-- Row 5: State, Postal Code, Country -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+                  <div>
+                    <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                      State / Province:
+                    </label>
+                    {{ form.state_province }}
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                      Postal / ZIP Code:
+                    </label>
+                    {{ form.postal_code }}
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                      Country:
+                    </label>
+                    {{ form.country }}
+                  </div>
+                </div>
+              </div>
+            </article>
+            {% endwith %}
+            {% endfor %}
+          </div>
+
+          <!-- Add Another Address Button -->
+          <div>
+            <button id="add-address-btn" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-emerald-500/40 bg-emerald-950/30 text-emerald-400 hover:bg-emerald-900/40 hover:border-emerald-400 text-xs font-medium tracking-wide transition shadow-sm cursor-pointer" type="button">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 4.5v15m7.5-7.5h-15" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              <span>Add another Saved Address</span>
+            </button>
+          </div>
+        </section>
+        {% endfor %}
+        <!-- END: CustomerSavedAddressesSection -->
+
+        <!-- BEGIN: Bottom Action Bar (In-Flow, Not Fixed) -->
+        <div class="mt-8 pt-6 border-t border-obsidian-border flex flex-col sm:flex-row sm:items-center justify-between gap-4" data-purpose="admin-bottom-actions">
+          <!-- Left Save Action Cluster -->
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
+            <!-- Primary Save Button -->
+            <button class="px-6 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 font-semibold text-xs tracking-wide shadow-lg glow-emerald transition cursor-pointer" style="color: #07080a !important;" type="submit" name="_save">
+              Save
+            </button>
+            <!-- Save and Add Another -->
+            <button class="px-4 py-2.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 text-neutral-200 border border-obsidian-700 text-xs font-medium tracking-wide transition cursor-pointer" type="submit" name="_addanother">
+              Save and add another
+            </button>
+            <!-- Save and Continue Editing -->
+            <button class="px-4 py-2.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 text-neutral-200 border border-obsidian-700 text-xs font-medium tracking-wide transition cursor-pointer" type="submit" name="_continue">
+              Save and continue editing
+            </button>
+          </div>
+
+          <!-- Right Delete Danger Action -->
+          {% if change and has_delete_permission %}
+          <div class="w-full sm:w-auto flex justify-end">
+            <a href="{% url opts|admin_urlname:'delete' original.pk|admin_urlquote %}" class="px-4 py-2 rounded-lg text-red-400 hover:text-red-300 hover:bg-red-950/30 border border-transparent hover:border-red-900/60 text-xs font-medium transition cursor-pointer inline-flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              <span>Delete</span>
+            </a>
+          </div>
+          {% endif %}
+        </div>
+        <!-- END: Bottom Action Bar -->
+
+      </form>
+    </main>
+    <!-- END: ContentContainer -->
+
+  </div>
+  <!-- END: MainContentArea -->
+
+</div>
+<!-- END: MainContainer -->
+
+<!-- Prototype Empty Form for Dynamic Address Adding -->
+<template id="empty-address-template">
+  <article class="bg-obsidian-surface border border-obsidian-border rounded-xl shadow-lg transition duration-200 address-item-card" data-index="__prefix__">
+    <div class="px-5 py-3.5 bg-obsidian-card/90 rounded-t-xl border-b border-obsidian-border/70 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <svg class="w-4 h-4 text-emerald-atelier shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round"></path><path d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        <span class="text-xs font-semibold text-emerald-400 tracking-wide">
+          New Destination Address
+        </span>
+      </div>
+      <button type="button" class="text-xs text-red-400 hover:text-red-300 remove-dynamic-address cursor-pointer transition">
+        Remove
+      </button>
+    </div>
+
+    <input type="hidden" name="addresses-__prefix__-id" id="id_addresses-__prefix__-id">
+    <input type="hidden" name="addresses-__prefix__-user" id="id_addresses-__prefix__-user" value="{% if original %}{{ original.id }}{% endif %}">
+
+    <div class="p-6 space-y-5">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+            Address type:
+          </label>
+          <select name="addresses-__prefix__-address_type" id="id_addresses-__prefix__-address_type" class="w-full px-3.5 py-2.5 bg-obsidian-card border border-obsidian-border rounded-lg text-sm text-white atelier-input">
+            <option value="shipping" selected>Shipping Address</option>
+            <option value="billing">Billing Address</option>
+          </select>
+        </div>
+        <div class="pb-2.5">
+          <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+            <input type="checkbox" name="addresses-__prefix__-is_default" id="id_addresses-__prefix__-is_default" class="rounded bg-obsidian-card border-obsidian-border text-emerald-atelier focus:ring-0">
+            <span class="text-xs font-medium text-emerald-400">Default Address</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+            Recipient Full Name:
+          </label>
+          <input type="text" name="addresses-__prefix__-full_name" id="id_addresses-__prefix__-full_name" placeholder="Full legal name" class="w-full px-3.5 py-2.5 bg-obsidian-card border border-obsidian-border rounded-lg text-sm text-white atelier-input">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+            Contact Phone:
+          </label>
+          <input type="tel" name="addresses-__prefix__-phone_number" id="id_addresses-__prefix__-phone_number" placeholder="+1 (555) 000-0000" class="w-full px-3.5 py-2.5 bg-obsidian-card border border-obsidian-border rounded-lg text-sm font-mono text-white atelier-input">
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+          Street Address:
+        </label>
+        <input type="text" name="addresses-__prefix__-street_address" id="id_addresses-__prefix__-street_address" placeholder="Suite, Street line" class="w-full px-3.5 py-2.5 bg-obsidian-card border border-obsidian-border rounded-lg text-sm text-white atelier-input">
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+            Apt, Suite, Unit:
+          </label>
+          <input type="text" name="addresses-__prefix__-apartment_suite" id="id_addresses-__prefix__-apartment_suite" placeholder="e.g. Apt 14B" class="w-full px-3.5 py-2.5 bg-obsidian-card border border-obsidian-border rounded-lg text-sm text-white atelier-input">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+            City:
+          </label>
+          <input type="text" name="addresses-__prefix__-city" id="id_addresses-__prefix__-city" placeholder="City name" class="w-full px-3.5 py-2.5 bg-obsidian-card border border-obsidian-border rounded-lg text-sm text-white atelier-input">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+            State / Province:
+          </label>
+          <input type="text" name="addresses-__prefix__-state_province" id="id_addresses-__prefix__-state_province" placeholder="State / Region" class="w-full px-3.5 py-2.5 bg-obsidian-card border border-obsidian-border rounded-lg text-sm text-white atelier-input">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+            Postal / ZIP Code:
+          </label>
+          <input type="text" name="addresses-__prefix__-postal_code" id="id_addresses-__prefix__-postal_code" placeholder="Postal code" class="w-full px-3.5 py-2.5 bg-obsidian-card border border-obsidian-border rounded-lg text-sm font-mono text-white atelier-input">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+            Country:
+          </label>
+          <input type="text" name="addresses-__prefix__-country" id="id_addresses-__prefix__-country" value="United States" class="w-full px-3.5 py-2.5 bg-obsidian-card border border-obsidian-border rounded-lg text-sm text-white atelier-input">
+        </div>
+      </div>
+    </div>
+  </article>
+</template>
+
+{% include "admin/includes/atelier_nav_scripts.html" %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Dynamic "Add another Saved Address" Inline Handler
+  const addAddressBtn = document.getElementById('add-address-btn');
+  const cardsWrapper = document.getElementById('address-cards-wrapper');
+  const totalFormsInput = document.getElementById('id_addresses-TOTAL_FORMS');
+  const counterText = document.getElementById('address-counter-text');
+  const template = document.getElementById('empty-address-template');
+
+  if (addAddressBtn && cardsWrapper && totalFormsInput && template) {
+    addAddressBtn.addEventListener('click', function() {
+      const currentCount = parseInt(totalFormsInput.value, 10) || 0;
+      const html = template.innerHTML.replace(/__prefix__/g, currentCount);
+      
+      const tempDiv = document.createElement('div');
+      tempDiv.innerHTML = html.trim();
+      const newCard = tempDiv.firstChild;
+
+      // Attach remove event to the dynamically added card
+      const removeBtn = newCard.querySelector('.remove-dynamic-address');
+      if (removeBtn) {
+        removeBtn.addEventListener('click', function() {
+          newCard.remove();
+          updateCardCount();
+        });
+      }
+
+      cardsWrapper.appendChild(newCard);
+      totalFormsInput.value = currentCount + 1;
+      updateCardCount();
+
+      // Smooth scroll to the new card
+      newCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
+
+  function updateCardCount() {
+    if (!cardsWrapper || !counterText) return;
+    const cards = cardsWrapper.querySelectorAll('.address-item-card:not([style*="display: none"])');
+    counterText.textContent = cards.length + ' Address' + (cards.length === 1 ? '' : 'es') + ' Registered';
+  }
+});
+</script>
+
+</body>
+</html>

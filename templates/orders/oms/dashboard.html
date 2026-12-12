@@ -1,0 +1,213 @@
+{% load static %}<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Fixpare OMS | Fulfillment &amp; Dispatch Console</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        obsidian: { 950: '#07080a', 900: '#0c0d10', 850: '#111317', 800: '#171920', 700: '#21242d' },
+        champagne: { 200: '#f4ebd4', 300: '#ebd9b0', 400: '#dfc287', 500: '#cca55a' },
+        emerald: { 400: '#34d399', 500: '#10b981', 600: '#059669', 950: '#022c22' }
+      },
+      fontFamily: {
+        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace'],
+      }
+    }
+  }
+};
+</script>
+<style>
+a, a *, a:hover, a:focus, a:active { text-decoration: none !important; }
+.card-surface {
+  background: linear-gradient(145deg, rgba(23, 25, 32, 0.7) 0%, rgba(17, 19, 23, 0.95) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(12px);
+}
+.glow-emerald { box-shadow: 0 0 20px -3px rgba(16, 185, 129, 0.35); }
+.glass-input {
+  background-color: #111317 !important;
+  color: #f3f4f6 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+</style>
+</head>
+<body class="bg-obsidian-950 text-neutral-300 font-sans antialiased min-h-screen flex">
+{% include "admin/includes/atelier_sidebar.html" with active_nav="oms" %}
+
+<div class="flex-1 flex flex-col min-w-0 overflow-y-auto">
+{% include "admin/includes/atelier_header.html" %}
+
+<main class="flex-1 p-4 sm:p-6 md:p-8 space-y-6 max-w-[1720px] mx-auto w-full">
+  <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs font-mono text-zinc-400">
+    <a href="{% url 'admin:index' %}" class="hover:text-emerald-400">Home</a>
+    <span>›</span>
+    <span class="text-zinc-200 font-medium">Fixpare OMS Console</span>
+  </nav>
+
+  {% if messages %}
+  <div class="space-y-2">
+    {% for message in messages %}
+    <div class="p-3 rounded-lg text-xs font-medium bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl sm:text-3xl md:text-4xl font-serif text-white tracking-wide">Wholesale Fulfillment &amp; Dispatch OMS</h1>
+      <p class="text-xs sm:text-sm text-neutral-400 mt-1">Manage incoming repair shop orders, fixture bench QC, ESD packing, and courier AWBs.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5">
+      {% if shiprocket_configured %}
+      <span class="px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono">Shiprocket API Connected</span>
+      {% else %}
+      <span class="px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-mono">Manual / Express Courier Mode</span>
+      {% endif %}
+      <a href="{% url 'admin:orders_order_changelist' %}" class="px-3.5 py-2 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 text-neutral-200 text-xs font-medium transition">
+        Orders Changelist →
+      </a>
+      <a href="{% url 'admin:orders_order_add' %}" class="px-3.5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 font-semibold text-xs glow-emerald transition" style="color: #07080a !important;">
+        + Create Wholesale Order
+      </a>
+    </div>
+  </div>
+
+  <!-- KPI Row -->
+  <section class="grid grid-cols-2 lg:grid-cols-5 gap-3.5 sm:gap-4">
+    <div class="card-surface p-4 rounded-xl">
+      <span class="text-[11px] font-mono uppercase tracking-wider text-neutral-400">Gross Revenue</span>
+      <div class="text-xl sm:text-2xl font-mono font-semibold text-white mt-2">₹{{ total_revenue_inr|default:"0" }}</div>
+      <div class="text-[11px] font-mono text-emerald-400 mt-1">${{ total_revenue|floatformat:2 }}</div>
+    </div>
+    <div class="card-surface p-4 rounded-xl">
+      <span class="text-[11px] font-mono uppercase tracking-wider text-neutral-400">Total Orders</span>
+      <div class="text-xl sm:text-2xl font-mono font-semibold text-white mt-2">{{ total_orders }}</div>
+      <div class="text-[11px] text-neutral-400 mt-1">All-time dispatches</div>
+    </div>
+    <div class="card-surface p-4 rounded-xl border border-amber-500/30">
+      <span class="text-[11px] font-mono uppercase tracking-wider text-amber-300">Pending Intake</span>
+      <div class="text-xl sm:text-2xl font-mono font-bold text-amber-200 mt-2">{{ pending_count }}</div>
+      <div class="text-[11px] text-neutral-400 mt-1">Awaiting bench QC</div>
+    </div>
+    <div class="card-surface p-4 rounded-xl">
+      <span class="text-[11px] font-mono uppercase tracking-wider text-indigo-300">Bench QC &amp; Packing</span>
+      <div class="text-xl sm:text-2xl font-mono font-semibold text-indigo-200 mt-2">{{ processing_count }}</div>
+      <div class="text-[11px] text-neutral-400 mt-1">ESD sealing active</div>
+    </div>
+    <div class="card-surface p-4 rounded-xl col-span-2 lg:col-span-1">
+      <span class="text-[11px] font-mono uppercase tracking-wider text-emerald-300">In Transit</span>
+      <div class="text-xl sm:text-2xl font-mono font-semibold text-emerald-400 mt-2">{{ shipped_count }}</div>
+      <div class="text-[11px] text-neutral-400 mt-1">Express air/surface</div>
+    </div>
+  </section>
+
+  <!-- Filter Bar & Queue -->
+  <section class="card-surface rounded-2xl p-4 sm:p-6 space-y-5">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-white/[0.06]">
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="{% url 'orders:oms_dashboard' %}" class="px-3 py-1.5 rounded-lg text-xs font-mono {% if not selected_status %}bg-emerald-500 font-semibold{% else %}bg-obsidian-800 text-neutral-300 border border-obsidian-700{% endif %}" {% if not selected_status %}style="color:#07080a !important;"{% endif %}>
+          All ({{ total_orders }})
+        </a>
+        <a href="?status=PENDING" class="px-3 py-1.5 rounded-lg text-xs font-mono {% if selected_status == 'PENDING' %}bg-amber-500/20 text-amber-300 border border-amber-500/40{% else %}bg-obsidian-800 text-neutral-300 border border-obsidian-700{% endif %}">
+          Pending ({{ pending_count }})
+        </a>
+        <a href="?status=PROCESSING" class="px-3 py-1.5 rounded-lg text-xs font-mono {% if selected_status == 'PROCESSING' %}bg-indigo-500/20 text-indigo-300 border border-indigo-500/40{% else %}bg-obsidian-800 text-neutral-300 border border-obsidian-700{% endif %}">
+          Bench QC ({{ processing_count }})
+        </a>
+        <a href="?status=SHIPPED" class="px-3 py-1.5 rounded-lg text-xs font-mono {% if selected_status == 'SHIPPED' %}bg-blue-500/20 text-blue-300 border border-blue-500/40{% else %}bg-obsidian-800 text-neutral-300 border border-obsidian-700{% endif %}">
+          Shipped ({{ shipped_count }})
+        </a>
+        <a href="?status=DELIVERED" class="px-3 py-1.5 rounded-lg text-xs font-mono {% if selected_status == 'DELIVERED' %}bg-emerald-500/20 text-emerald-300 border border-emerald-500/40{% else %}bg-obsidian-800 text-neutral-300 border border-obsidian-700{% endif %}">
+          Delivered ({{ delivered_count }})
+        </a>
+      </div>
+      <form method="get" class="flex items-center gap-2">
+        {% if selected_status %}<input type="hidden" name="status" value="{{ selected_status }}">{% endif %}
+        <input type="text" name="q" value="{{ search_q }}" placeholder="Order #, shop, AWB..." class="glass-input rounded-lg px-3 py-1.5 text-xs w-56">
+        <button type="submit" class="px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-700 text-xs text-neutral-200 cursor-pointer">Filter</button>
+      </form>
+    </div>
+
+    <div class="overflow-x-auto rounded-xl border border-white/[0.06] bg-obsidian-950/60">
+      <table class="w-full text-left text-xs">
+        <thead>
+          <tr class="border-b border-white/[0.06] bg-obsidian-850/80 text-[11px] font-mono uppercase tracking-wider text-neutral-400">
+            <th class="py-3 px-4">Order</th>
+            <th class="py-3 px-4">Repair Shop / Contact</th>
+            <th class="py-3 px-4">Stage</th>
+            <th class="py-3 px-4">Quick Update Dispatch</th>
+            <th class="py-3 px-4 text-right">Amount</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-white/[0.04]">
+          {% for ord in orders %}
+          <tr class="hover:bg-white/[0.02]">
+            <td class="py-3.5 px-4 whitespace-nowrap font-mono">
+              <a href="/admin/orders/order/{{ ord.id }}/change/" class="text-white font-bold hover:text-emerald-400">#{{ ord.order_number }}</a>
+              <div class="text-[10px] text-neutral-500">{{ ord.created_at|date:"M d, H:i" }}</div>
+            </td>
+            <td class="py-3.5 px-4">
+              <div class="font-semibold text-white">{{ ord.shop_name|default:ord.full_name }}</div>
+              <div class="text-[11px] text-neutral-400">{{ ord.full_name }} • {{ ord.email }}</div>
+              {% if ord.tracking_number %}<div class="text-[10px] font-mono text-emerald-400 mt-0.5">AWB: {{ ord.tracking_number }}</div>{% endif %}
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-mono bg-obsidian-800 border border-obsidian-700 text-neutral-200">{{ ord.get_status_display }}</span>
+            </td>
+            <td class="py-3.5 px-4">
+              <form method="post" class="flex flex-wrap items-center gap-2">
+                {% csrf_token %}
+                <input type="hidden" name="order_number" value="{{ ord.order_number }}">
+                <input type="hidden" name="update_order_status" value="1">
+                <select name="new_status" class="glass-input rounded px-2 py-1 text-[11px]">
+                  {% for code, label in ord.STATUS_CHOICES %}
+                  <option value="{{ code }}" {% if ord.status == code %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+                <input type="text" name="tracking_number" value="{{ ord.tracking_number|default:'' }}" placeholder="Tracking / AWB" class="glass-input rounded px-2 py-1 text-[11px] w-32 font-mono">
+                <button type="submit" class="px-2.5 py-1 rounded bg-emerald-500 hover:bg-emerald-400 text-xs font-semibold cursor-pointer" style="color:#07080a !important;">Save</button>
+              </form>
+            </td>
+            <td class="py-3.5 px-4 text-right font-mono font-semibold text-white whitespace-nowrap">
+              ${{ ord.total_amount }}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="py-10 text-center text-neutral-400">No wholesale orders match the current filter.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if low_inventory_products %}
+  <section class="card-surface rounded-2xl p-4 sm:p-6 space-y-3">
+    <h2 class="text-sm font-semibold text-amber-300 font-mono uppercase tracking-wider">Low Stock Bench Alerts (≤ 10 Units)</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      {% for item in low_inventory_products %}
+      <a href="/admin/catalog/product/{{ item.id }}/change/" class="p-3 rounded-xl bg-obsidian-900/70 border border-amber-500/20 hover:border-amber-500/50 transition flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold text-white truncate">{{ item.title }}</div>
+          <div class="text-[10px] font-mono text-neutral-400">{{ item.sku }}</div>
+        </div>
+        <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 font-mono text-xs shrink-0">{{ item.inventory }} left</span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,801 @@
+{% load i18n static tz %}<!DOCTYPE html><html class="dark" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Fixpare B2B Supply | Admin Management Console</title>
+<!-- Google Fonts: Luxury Typography Palette -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Cinzel:wght@400..700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400..700;1,400..700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&family=Urbanist:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<!-- Tailwind CSS v3 with Plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Custom Configuration -->
+<script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: {
+              950: '#07080a',
+              900: '#0c0d10',
+              850: '#111317',
+              800: '#171920',
+              700: '#21242d',
+              600: '#2f3440',
+            },
+            champagne: {
+              100: '#fbf7ee',
+              200: '#f4ebd4',
+              300: '#ebd9b0',
+              400: '#dfc287',
+              500: '#cca55a',
+            },
+            emerald: {
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+              950: '#022c22',
+            }
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+<!-- BEGIN: Custom Luxury Theme Styles -->
+<style data-purpose="custom-scrollbars">
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0c0d10;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #21242d;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #2f3440;
+    }
+    /* Universal Underline Killer: Wipe out all default link underlines */
+    a, a *, a:hover, a:hover *, a:focus, a:active {
+      text-decoration: none !important;
+      text-decoration-line: none !important;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0c0d10;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #21242d;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #2f3440;
+    }
+  </style>
+<style data-purpose="glow-and-surfaces">
+    .card-surface {
+      background: linear-gradient(145deg, rgba(23, 25, 32, 0.7) 0%, rgba(17, 19, 23, 0.95) 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.06) !important;
+      backdrop-filter: blur(12px) !important;
+    }
+    .card-surface:hover {
+      border-color: rgba(255, 255, 255, 0.1) !important;
+    }
+    .glow-emerald {
+      box-shadow: 0 0 20px -3px rgba(16, 185, 129, 0.25) !important;
+    }
+    .luxury-gold-border {
+      border: 1px solid rgba(204, 165, 90, 0.28) !important;
+    }
+    /* Universal Luxury Dark Inputs Reset (Prevents white background clashing) */
+    .glass-input,
+    input.glass-input,
+    input[name="q"],
+    input[type="text"],
+    input[type="search"],
+    [type='text'],
+    [type='search'],
+    select,
+    textarea {
+      background-color: #111317 !important;
+      background: #111317 !important;
+      border: 1px solid rgba(255, 255, 255, 0.08) !important;
+      color: #f3f4f6 !important;
+      color-scheme: dark !important;
+      outline: none !important;
+    }
+    .glass-input:focus,
+    input.glass-input:focus,
+    input[name="q"]:focus,
+    input[type="text"]:focus,
+    input[type="search"]:focus,
+    [type='text']:focus,
+    [type='search']:focus,
+    select:focus,
+    textarea:focus {
+      background-color: #111317 !important;
+      background: #111317 !important;
+      border-color: rgba(16, 185, 129, 0.6) !important;
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.4) !important;
+      color: #ffffff !important;
+      outline: none !important;
+    }
+    input::placeholder,
+    textarea::placeholder {
+      color: #9ca3af !important;
+      opacity: 1 !important;
+    }
+    /* Webkit Autofill Override */
+    input:-webkit-autofill,
+    input:-webkit-autofill:hover, 
+    input:-webkit-autofill:focus, 
+    input:-webkit-autofill:active {
+      -webkit-box-shadow: 0 0 0 50px #111317 inset !important;
+      -webkit-text-fill-color: #f3f4f6 !important;
+      caret-color: #f3f4f6 !important;
+      transition: background-color 5000s ease-in-out 0s;
+    }
+  </style>
+<!-- END: Custom Luxury Theme Styles -->
+</head>
+<body class="bg-obsidian-950 text-neutral-300 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-300 min-h-screen flex">
+{% include "admin/includes/atelier_sidebar.html" with active_nav="home" %}
+<!-- BEGIN: Main Content Area -->
+<div class="flex-1 flex flex-col min-w-0 overflow-y-auto">
+{% include "admin/includes/atelier_header.html" %}
+<!-- BEGIN: Dashboard Hero Section -->
+<main class="flex-1 p-4 sm:p-6 md:p-8 space-y-5 sm:space-y-6 md:space-y-7 max-w-[1720px] mx-auto w-full">
+<!-- Breadcrumbs -->
+<nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs font-mono text-zinc-400 tracking-wide">
+  <span class="text-zinc-200 font-medium">Home</span>
+</nav>
+<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3.5 sm:gap-4 pb-1 sm:pb-2" data-purpose="hero-banner">
+<div>
+<h1 class="text-2xl sm:text-3xl md:text-4xl font-serif text-white tracking-wide">
+    Welcome back, {{ request.user.first_name|default:"Vikram" }}
+  </h1>
+<p class="text-xs md:text-sm text-neutral-400 mt-1 font-sans">
+    Here's what's happening with <span class="text-neutral-200">Fixpare B2B Phone Parts Supply</span> today.
+  </p>
+</div>
+<div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
+  <a href="{% url 'admin:catalog_product_scrape' %}" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg bg-obsidian-800 hover:bg-obsidian-750 text-neutral-200 text-xs font-medium border border-obsidian-700 transition shadow-sm whitespace-nowrap cursor-pointer" style="text-decoration: none !important;">
+    <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+    Scrape Products
+  </a>
+<button onclick="window.location.href='{% url 'orders:oms_dashboard' %}'" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 text-neutral-200 text-xs font-medium border border-obsidian-700 transition shadow-sm whitespace-nowrap cursor-pointer">
+<span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    Open OMS Console
+  </button>
+<button onclick="window.location.href='{% url 'admin:orders_order_add' %}'" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 font-semibold text-xs tracking-wide transition shadow-lg glow-emerald whitespace-nowrap cursor-pointer" style="color: #07080a !important;">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"></path></svg>
+    Create Order
+  </button>
+</div>
+</div>
+<!-- END: Dashboard Hero Section -->
+<!-- BEGIN: Key Performance Metrics Row (4 Cards) -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4" data-purpose="key-metrics-grid">
+<!-- Metric Card 1: Total Sales -->
+<div class="card-surface p-4 sm:p-5 rounded-xl flex flex-col justify-between relative overflow-hidden group">
+<div class="flex items-start justify-between">
+<span class="text-[11px] font-mono uppercase tracking-wider text-neutral-400">Total Sales</span>
+<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 whitespace-nowrap inline-flex items-center gap-1">
+  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+  LIVE
+</span>
+</div>
+<div class="mt-3 sm:mt-4 mb-3">
+<div class="text-2xl sm:text-3xl font-mono font-semibold text-white tracking-tight break-words">
+              ₹<span id="dashTotalSalesInr">{{ total_revenue_inr|default:"0" }}</span> <span class="text-xs sm:text-sm font-sans font-normal text-neutral-400">($<span id="dashTotalSalesUsd">{{ total_revenue|default:"0.00" }}</span>)</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5 text-[11px] text-emerald-400/90 font-medium pt-2 border-t border-obsidian-700/50">
+<svg class="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path clip-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" fill-rule="evenodd"></path></svg>
+<span class="truncate">Live Order Revenue</span>
+</div>
+</div>
+<!-- Metric Card 2: Total Orders -->
+<div class="card-surface p-4 sm:p-5 rounded-xl flex flex-col justify-between group">
+<div class="flex items-start justify-between">
+<span class="text-[11px] font-mono uppercase tracking-wider text-neutral-400">Total Orders</span>
+<span class="text-[10px] font-mono text-neutral-500 tracking-wider whitespace-nowrap">ALL-TIME</span>
+</div>
+<div class="mt-3 sm:mt-4 mb-3">
+<div id="dashTotalOrders" class="text-2xl sm:text-3xl font-mono font-semibold text-white tracking-tight">{{ total_orders|default_if_none:0 }}</div>
+</div>
+<div class="pt-2 border-t border-obsidian-700/50">
+<a class="text-[11px] text-neutral-400 hover:text-champagne-300 inline-flex items-center gap-1 transition whitespace-nowrap" href="{% url 'admin:orders_order_changelist' %}" style="text-decoration: none !important;">
+              View all orders <span class="text-champagne-400">→</span>
+</a>
+</div>
+</div>
+<!-- Metric Card 3: Orders To Fulfill (Needs Action) -->
+<div class="card-surface luxury-gold-border p-4 sm:p-5 rounded-xl flex flex-col justify-between relative bg-gradient-to-br from-obsidian-850 to-amber-950/20">
+<div class="flex items-start justify-between">
+<span class="text-[11px] font-mono uppercase tracking-wider text-champagne-300">Orders to Fulfill</span>
+<span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 whitespace-nowrap">
+              NEEDS ACTION
+            </span>
+</div>
+<div class="mt-3 sm:mt-4 mb-3">
+<div id="dashOrdersToFulfill" class="text-2xl sm:text-3xl font-mono font-bold text-champagne-200 tracking-tight">{{ unfulfilled_count|default_if_none:0 }}</div>
+</div>
+<div class="pt-2 border-t border-obsidian-700/50">
+<a class="text-[11px] text-amber-300/90 hover:text-amber-200 inline-flex items-center gap-1 transition whitespace-nowrap" href="{% url 'admin:orders_order_changelist' %}?status__in=PENDING,PROCESSING" style="text-decoration: none !important;">
+              Open fulfillment queue <span class="text-amber-400">&rarr;</span>
+</a>
+</div>
+</div>
+<!-- Metric Card 4: Average Order Value -->
+<div class="card-surface p-4 sm:p-5 rounded-xl flex flex-col justify-between group">
+<div class="flex items-start justify-between">
+<span class="text-[11px] font-mono uppercase tracking-wider text-neutral-400">Average Order Value</span>
+<span class="text-[10px] font-mono text-neutral-500 whitespace-nowrap">AOV</span>
+</div>
+<div class="mt-3 sm:mt-4 mb-3">
+<div class="text-2xl sm:text-3xl font-mono font-semibold text-white tracking-tight break-words">
+              ₹<span id="dashAovInr">{{ avg_aov_inr|default:"0" }}</span> <span class="text-xs font-sans text-neutral-400">($<span id="dashAovUsd">{{ avg_aov|default:"0.00" }}</span>)</span>
+</div>
+</div>
+<div class="pt-2 border-t border-obsidian-700/50 text-[11px] text-neutral-400">
+            Average cart settlement
+          </div>
+</div>
+</section>
+<!-- END: Key Performance Metrics Row -->
+<!-- BEGIN: Operational Row (Things To Do & Atelier Infrastructure) -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5" data-purpose="operational-overview">
+<!-- Left: Things To Do (7 Cols on desktop) -->
+<div class="lg:col-span-7 card-surface rounded-xl p-4 sm:p-6 flex flex-col justify-between space-y-3.5 sm:space-y-4">
+<div class="flex items-center justify-between pb-3 border-b border-obsidian-700/60">
+<div class="flex items-center gap-2">
+<svg class="w-4 h-4 text-champagne-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+<h2 class="text-sm font-semibold text-white tracking-wide">Things to do</h2>
+</div>
+<span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 whitespace-nowrap inline-flex items-center">
+              <span id="dashPendingPillCount">{{ unfulfilled_count|default_if_none:0 }}</span>&nbsp;pending
+            </span>
+</div>
+<!-- Pending Item 1: Orders awaiting Jeweler QA -->
+<div class="p-3.5 sm:p-4 rounded-lg bg-obsidian-850/80 border border-obsidian-700/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-3.5">
+<div class="flex items-start gap-3 min-w-0">
+<div class="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 mt-0.5 flex-shrink-0">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m4 10v4m8-4v4" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
+</div>
+<div class="min-w-0">
+<h3 class="text-xs font-semibold text-neutral-100"><span id="dashUnfulfilledHeadingCount">{{ unfulfilled_count|default_if_none:0 }}</span> Orders to Fulfill</h3>
+<p class="text-[11px] text-neutral-400 mt-0.5 leading-relaxed">Orders awaiting quality assurance &amp; dispatch.</p>
+</div>
+</div>
+<button onclick="window.location.href='{% url 'admin:orders_order_changelist' %}?status__in=PENDING,PROCESSING'" class="w-full sm:w-auto px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 font-semibold text-xs tracking-wide transition text-center whitespace-nowrap glow-emerald flex-shrink-0 cursor-pointer" style="color: #07080a !important;">
+              Fulfill orders
+            </button>
+</div>
+<!-- Pending Item 2: Courier Logistics Sync -->
+<div class="p-3.5 sm:p-4 rounded-lg bg-obsidian-850/80 border border-obsidian-700/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-3.5">
+<div class="flex items-start gap-3 min-w-0">
+<div class="p-2.5 rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-400 mt-0.5 flex-shrink-0">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
+</div>
+<div class="min-w-0">
+<h3 class="text-xs font-semibold text-neutral-100">Courier Logistics Sync</h3>
+<p class="text-[11px] text-neutral-400 mt-0.5 leading-relaxed">Live dispatch telemetry &amp; order fulfillment workspace.</p>
+</div>
+</div>
+<button onclick="window.location.href='{% url 'orders:oms_dashboard' %}'" class="w-full sm:w-auto px-3.5 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 text-neutral-200 border border-obsidian-700 text-xs font-medium transition text-center whitespace-nowrap flex-shrink-0 cursor-pointer">
+              Launch OMS →
+            </button>
+</div>
+</div>
+<!-- Right: Atelier Infrastructure (5 Cols on desktop) -->
+<div class="lg:col-span-5 card-surface rounded-xl p-4 sm:p-6 flex flex-col justify-between">
+<div class="flex items-center justify-between pb-3 border-b border-obsidian-700/60">
+<h2 class="text-sm font-semibold text-white tracking-wide">Hub Infrastructure</h2>
+<span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 flex items-center gap-1.5 whitespace-nowrap shrink-0">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              Optimal
+            </span>
+</div>
+<div class="space-y-3 my-3">
+<!-- Infra item 1 -->
+<div class="flex items-center justify-between text-xs gap-3">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+<span class="font-medium text-neutral-200 truncate">B2B Razorpay &amp; UPI Gateway</span>
+<span class="text-[10px] text-neutral-500 font-mono hidden sm:inline shrink-0">(Webhooks &amp; GST receipts)</span>
+</div>
+<span class="whitespace-nowrap shrink-0 px-2.5 py-1 text-xs font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded">Live</span>
+</div>
+<!-- Infra item 2 -->
+<div class="flex items-center justify-between text-xs gap-3">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+<span class="font-medium text-neutral-200 truncate">WhiteNoise Edge CDN</span>
+<span class="text-[10px] text-neutral-500 font-mono hidden sm:inline shrink-0">(Static fonts &amp; styles)</span>
+</div>
+<span class="whitespace-nowrap shrink-0 px-2.5 py-1 text-xs font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded">Active</span>
+</div>
+<!-- Infra item 3 -->
+<div class="flex items-center justify-between text-xs gap-3">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+<span class="font-medium text-neutral-200 truncate">30-Day Shop Sessions</span>
+<span class="text-[10px] text-neutral-500 font-mono hidden sm:inline shrink-0">(Cryptographically signed)</span>
+</div>
+<span class="whitespace-nowrap shrink-0 px-2.5 py-1 text-xs font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded">Enabled</span>
+</div>
+<!-- Infra item 4 -->
+<div class="flex items-center justify-between text-xs gap-3">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+<span class="font-medium text-neutral-200 truncate">ESD Express Courier Dispatch</span>
+<span class="text-[10px] text-neutral-500 font-mono hidden sm:inline shrink-0">(Bluedart &amp; Shiprocket)</span>
+</div>
+<span class="whitespace-nowrap shrink-0 px-2.5 py-1 text-xs font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded">Active</span>
+</div>
+</div>
+<div class="pt-2 border-t border-obsidian-700/40 text-[10px] font-mono text-neutral-500 flex justify-between items-center">
+<span class="whitespace-nowrap">Security Layer 1.3 TLS</span>
+<span id="dashLiveSyncStamp" class="whitespace-nowrap">Realtime Sync Active</span>
+</div>
+</div>
+</section>
+<!-- END: Operational Row -->
+<!-- BEGIN: Main Data Section (Recent Orders Table & Quicklinks / Timeline) -->
+<section class="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 pb-6" data-purpose="table-and-quicklinks-grid">
+<!-- Left: Recent Orders Table (8 Cols on xl) -->
+<div class="xl:col-span-8 card-surface rounded-2xl p-4 sm:p-6 flex flex-col justify-between overflow-hidden">
+<div>
+<!-- Table Header Bar -->
+<div class="flex items-center justify-between pb-3.5 sm:pb-4 border-b border-white/[0.06] mb-3 gap-2">
+<div class="flex items-center gap-2 sm:gap-3 min-w-0">
+<h2 class="text-sm font-semibold text-white tracking-wide whitespace-nowrap">Recent Orders</h2>
+<span class="whitespace-nowrap shrink-0 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono bg-obsidian-850 text-neutral-400 border border-obsidian-700">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse mr-1.5"></span>Live Orders
+</span>
+</div>
+<a class="text-xs text-neutral-400 hover:text-champagne-300 font-medium inline-flex items-center gap-1.5 transition whitespace-nowrap shrink-0" href="{% url 'admin:orders_order_changelist' %}" style="text-decoration: none !important;">
+                View all orders <span class="text-champagne-400">→</span>
+</a>
+</div>
+<!-- Desktop Table View (Hidden on mobile) -->
+<div class="hidden md:block overflow-x-auto rounded-xl border border-white/[0.06] bg-obsidian-950/60 overflow-hidden">
+<table class="w-full text-left border-collapse font-sans text-xs">
+<thead>
+<tr class="border-b border-white/[0.06] bg-obsidian-850/80 text-[11px] font-bold tracking-[0.08em] text-neutral-400 uppercase font-mono">
+<th class="py-3.5 px-4 font-semibold">ORDER</th>
+<th class="py-3.5 px-4 font-semibold">DATE</th>
+<th class="py-3.5 px-4 font-semibold">CUSTOMER</th>
+<th class="py-3.5 px-4 font-semibold">PAYMENT</th>
+<th class="py-3.5 px-4 font-semibold">FULFILLMENT</th>
+<th class="py-3.5 px-4 font-semibold text-right">TOTAL</th>
+</tr>
+</thead>
+<tbody id="recentOrdersTableBody" class="divide-y divide-white/[0.04] text-zinc-200">
+{% for order in recent_orders %}
+<tr class="hover:bg-white/[0.025] transition-colors group">
+<td class="py-3.5 px-4 whitespace-nowrap">
+<a href="{{ order.edit_url }}" class="inline-flex items-center gap-1.5 font-mono font-bold text-xs text-neutral-300 bg-obsidian-800 hover:bg-obsidian-750 border border-obsidian-700 px-3 py-1 rounded-lg transition-colors cursor-pointer shadow-sm" style="text-decoration: none !important;" title="View Order #{{ order.order_number }}">
+<span>#{{ order.order_number }}</span>
+</a>
+</td>
+<td class="py-3.5 px-4 text-neutral-400 font-mono text-xs whitespace-nowrap">{{ order.date_display }}</td>
+<td class="py-3.5 px-4">
+<div class="flex flex-col">
+<span class="font-bold text-white text-xs hover:text-emerald-400 transition-colors">{{ order.full_name }}</span>
+<span class="text-[11px] text-neutral-400 font-sans">{{ order.email }}</span>
+</div>
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+{% if order.payment_status == 'PAID' %}
+<span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-[#0d2822] text-[#34d399] border border-[#10b981]/35">
+<span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>{{ order.payment_label }}
+</span>
+{% elif order.payment_status == 'PENDING' %}
+<span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-[#2d1e16] text-[#fbbf24] border border-[#d97706]/35">
+<span class="w-1.5 h-1.5 rounded-full bg-[#f59e0b]"></span>{{ order.payment_label }}
+</span>
+{% else %}
+<span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/30">
+<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>{{ order.payment_label }}
+</span>
+{% endif %}
+</td>
+<td class="py-3.5 px-4 whitespace-nowrap">
+{% if order.status == 'PENDING' %}
+<span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-[#2d1e16] text-[#fbbf24] border border-[#d97706]/35">
+<span class="w-1.5 h-1.5 rounded-full bg-[#f59e0b]"></span>{{ order.status_label }}
+</span>
+{% elif order.status == 'PROCESSING' %}
+<span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-[#241a38] text-[#c084fc] border border-[#a855f7]/35">
+<span class="w-1.5 h-1.5 rounded-full bg-[#a855f7]"></span>{{ order.status_label }}
+</span>
+{% elif order.status == 'SHIPPED' %}
+<span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-[#14233c] text-[#60a5fa] border border-[#3b82f6]/35">
+<span class="w-1.5 h-1.5 rounded-full bg-[#3b82f6]"></span>{{ order.status_label }}
+</span>
+{% elif order.status == 'DELIVERED' %}
+<span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-[#0e272b] text-[#2dd4bf] border border-[#14b8a6]/35">
+<span class="w-1.5 h-1.5 rounded-full bg-[#14b8a6]"></span>{{ order.status_label }}
+</span>
+{% else %}
+<span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/30">
+<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>{{ order.status_label }}
+</span>
+{% endif %}
+</td>
+<td class="py-3.5 px-4 text-right whitespace-nowrap">
+<span class="font-bold text-white font-sans text-sm tracking-tight">₹{{ order.total_inr }}</span>
+<span class="text-[10px] text-neutral-400 block font-mono">(${{ order.total_usd }})</span>
+</td>
+</tr>
+{% empty %}
+<tr>
+<td colspan="6" class="py-10 text-center text-neutral-400 font-sans text-xs">No orders recorded yet.</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+<!-- Mobile Recent Order Cards (Visible only on mobile < md) -->
+<div class="block md:hidden space-y-3.5 pt-1">
+<div id="recentOrdersMobileList" class="space-y-3">
+{% for order in recent_orders %}
+<div class="bg-obsidian-900/80 border border-white/[0.06] rounded-xl p-3.5 space-y-3 shadow-md">
+<div class="flex items-start justify-between gap-2">
+<div class="space-y-1.5 min-w-0">
+<a href="{{ order.edit_url }}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-obsidian-800 hover:bg-obsidian-750 border border-obsidian-700 text-neutral-300 font-mono text-xs font-bold tracking-tight whitespace-nowrap shrink-0 shadow-sm" style="text-decoration: none !important;">
+<span>#{{ order.order_number }}</span>
+</a>
+<div class="text-[11px] text-[#8e92a8] flex items-center gap-1.5 font-sans whitespace-nowrap">
+<span>{{ order.date_display }}</span>
+<span>•</span>
+<span class="font-mono text-[10px]">{{ order.time_display }}</span>
+</div>
+</div>
+<div class="text-right shrink-0">
+<div class="font-mono font-semibold text-white tracking-tight whitespace-nowrap">₹{{ order.total_inr }}</div>
+<span class="text-[9px] uppercase tracking-wider text-[#8e92a8] font-medium whitespace-nowrap block truncate max-w-[120px]">{{ order.primary_item_title }}</span>
+</div>
+</div>
+<div class="h-px bg-white/[0.06]"></div>
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-full bg-obsidian-850 border border-obsidian-700 flex items-center justify-center font-mono text-xs font-semibold text-neutral-300 shrink-0">{{ order.initials }}</div>
+<div class="min-w-0 overflow-hidden">
+<p class="text-xs font-bold text-white leading-tight truncate">{{ order.full_name }}</p>
+<p class="text-[10px] text-[#8e92a8] font-sans truncate">{{ order.email }}</p>
+</div>
+</div>
+</div>
+<div class="pt-1 flex items-center justify-between flex-wrap gap-2">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-[#0d2822] text-[#34d399] border border-[#10b981]/35 whitespace-nowrap">{{ order.payment_label }}</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-obsidian-800 text-neutral-200 border border-obsidian-700 whitespace-nowrap">{{ order.status_label }}</span>
+</div>
+<a href="{{ order.edit_url }}" class="px-3 py-1 text-[11px] font-semibold text-neutral-300 hover:text-white bg-obsidian-850 hover:bg-obsidian-750 border border-obsidian-700 rounded-lg transition-all flex items-center gap-1 whitespace-nowrap shadow-sm ml-auto" style="text-decoration: none !important;">
+Edit <span>→</span>
+</a>
+</div>
+</div>
+{% empty %}
+<div class="p-6 text-center text-xs text-neutral-400 bg-obsidian-900/60 border border-white/[0.06] rounded-xl">No orders recorded yet.</div>
+{% endfor %}
+</div>
+</div>
+</div>
+<!-- Table Bottom Note -->
+<div class="pt-4 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-400 font-mono mt-2">
+<span id="recentOrdersFooterCount" class="whitespace-nowrap">Showing latest {{ recent_orders|length }} of {{ total_orders|default_if_none:0 }} orders</span>
+<a href="{% url 'admin:orders_order_changelist' %}" class="px-2.5 py-1 rounded-lg bg-obsidian-850 border border-obsidian-700 text-neutral-300 hover:text-white whitespace-nowrap" style="text-decoration: none !important;">Manage All Orders →</a>
+</div>
+</div>
+<!-- Right: Management Quicklinks & Activity Timeline (4 Cols on xl, 2-col on md) -->
+<div class="xl:col-span-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-4 sm:gap-5">
+<!-- Management Quicklinks Card -->
+<div class="card-surface rounded-xl p-4 sm:p-5">
+<h2 class="text-xs font-semibold uppercase tracking-wider text-neutral-400 font-mono pb-3 border-b border-obsidian-700/60 mb-3 whitespace-nowrap">
+              Management Quicklinks
+            </h2>
+<div class="space-y-2">
+<!-- Quicklink 1: Products Catalog -->
+<a class="flex items-center justify-between p-2.5 rounded-lg hover:bg-obsidian-800/80 transition group border border-transparent hover:border-obsidian-700" href="{% url 'admin:catalog_product_changelist' %}" style="text-decoration: none !important;">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-8 h-8 rounded-lg bg-champagne-400/10 border border-champagne-400/20 flex items-center justify-center text-champagne-300 flex-shrink-0">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+</div>
+<div class="min-w-0">
+<div class="text-xs font-medium text-neutral-200 group-hover:text-champagne-300 transition truncate">Parts Catalog</div>
+<div class="text-[10px] text-neutral-400 truncate"><span id="quicklinkProductsCount">{{ total_products|default_if_none:0 }}</span> active SKUs</div>
+</div>
+</div>
+<svg class="w-4 h-4 text-neutral-500 group-hover:text-neutral-200 group-hover:translate-x-0.5 transition flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</a>
+<!-- Quicklink 2: Repair Shops -->
+<a class="flex items-center justify-between p-2.5 rounded-lg hover:bg-obsidian-800/80 transition group border border-transparent hover:border-obsidian-700" href="{% url 'admin:accounts_customuser_changelist' %}" style="text-decoration: none !important;">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 flex-shrink-0">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</div>
+<div class="min-w-0">
+<div class="text-xs font-medium text-neutral-200 group-hover:text-emerald-400 transition truncate">Repair Shops</div>
+<div class="text-[10px] text-neutral-400 truncate"><span id="quicklinkCustomersCount">{{ total_customers|default_if_none:0 }}</span> registered shops</div>
+</div>
+</div>
+<svg class="w-4 h-4 text-neutral-500 group-hover:text-neutral-200 group-hover:translate-x-0.5 transition flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</a>
+<!-- Quicklink 3: Discounts & Codes -->
+<a class="flex items-center justify-between p-2.5 rounded-lg hover:bg-obsidian-800/80 transition group border border-transparent hover:border-obsidian-700" href="{% url 'admin:orders_coupon_changelist' %}" style="text-decoration: none !important;">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 flex-shrink-0">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</div>
+<div class="min-w-0">
+<div class="text-xs font-medium text-neutral-200 group-hover:text-amber-400 transition truncate">Discounts &amp; Codes</div>
+<div class="text-[10px] text-neutral-400 truncate"><span id="quicklinkCouponsCount">{{ active_coupons|default_if_none:0 }}</span> active campaigns</div>
+</div>
+</div>
+<svg class="w-4 h-4 text-neutral-500 group-hover:text-neutral-200 group-hover:translate-x-0.5 transition flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</a>
+<!-- Quicklink 4: Live Storefront -->
+<a class="flex items-center justify-between p-2.5 rounded-lg hover:bg-obsidian-800/80 transition group border border-transparent hover:border-obsidian-700" href="/" target="_blank" style="text-decoration: none !important;">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 flex-shrink-0">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</div>
+<div class="min-w-0">
+<div class="text-xs font-medium text-neutral-200 group-hover:text-indigo-300 transition truncate">Live Storefront</div>
+<div class="text-[10px] text-neutral-400 truncate">B2B repair shop ordering portal</div>
+</div>
+</div>
+<svg class="w-4 h-4 text-neutral-500 group-hover:text-neutral-200 group-hover:translate-x-0.5 transition flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</a>
+</div>
+</div>
+<!-- Recent Activity Card -->
+<div class="card-surface rounded-xl p-4 sm:p-5">
+<h2 class="text-xs font-semibold uppercase tracking-wider text-neutral-400 font-mono pb-3 border-b border-obsidian-700/60 mb-3 whitespace-nowrap">
+              Recent Activity
+            </h2>
+<div id="recentActivityList" class="space-y-4">
+{% for entry in recent_activity %}
+<div class="flex items-start gap-2.5 text-xs">
+<span class="w-1.5 h-1.5 rounded-full {% if entry.action_flag == 1 %}bg-emerald-400{% elif entry.action_flag == 3 %}bg-rose-400{% else %}bg-champagne-400{% endif %} mt-1.5 flex-shrink-0"></span>
+<div class="space-y-0.5 min-w-0">
+<p class="text-neutral-300 leading-snug">
+<strong class="text-white font-medium">{{ entry.actor }}</strong> {{ entry.verb }} {{ entry.model_label }} <span class="text-champagne-300 font-medium">{{ entry.object_repr }}</span>
+</p>
+<span class="text-[10px] font-mono text-neutral-400 block">{{ entry.time_ago }}</span>
+</div>
+</div>
+{% empty %}
+<div class="text-xs text-neutral-400 font-sans">No recent activity recorded yet.</div>
+{% endfor %}
+</div>
+</div>
+</div>
+</section>
+<!-- END: Main Data Section -->
+</main>
+<!-- END: Dashboard Hero Section -->
+<!-- BEGIN: Footer -->
+<footer class="border-t border-obsidian-700/60 bg-obsidian-900/40 px-4 sm:px-8 py-4 text-xs font-mono text-neutral-400 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left" data-purpose="console-footer">
+<div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+<span>Fixpare B2B Phone Parts Supply © 2026</span>
+<span class="hidden sm:inline">•</span>
+<span>Fixpare OMS Core 4.19</span>
+</div>
+<div class="flex flex-wrap items-center justify-center gap-3 text-[11px]">
+<span class="flex items-center gap-1.5 text-emerald-400 whitespace-nowrap">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          ESD Hub Logistics Encrypted
+        </span>
+<span class="text-neutral-400 whitespace-nowrap">INR Base Currency</span>
+</div>
+</footer>
+<!-- END: Footer -->
+</div>
+<!-- END: Main Content Area -->
+<!-- BEGIN: Simple Mobile Drawer Toggle Script -->
+<script>
+  const openBtn = document.getElementById('open-mobile-drawer');
+  const closeBtn = document.getElementById('close-mobile-drawer');
+  const drawer = document.getElementById('mobile-drawer');
+  const backdrop = document.getElementById('mobile-drawer-backdrop');
+
+  function openDrawer() {
+    drawer.classList.remove('hidden');
+  }
+  function closeDrawer() {
+    drawer.classList.add('hidden');
+  }
+
+  if (openBtn) openBtn.addEventListener('click', openDrawer);
+  if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+  if (backdrop) backdrop.addEventListener('click', closeDrawer);
+
+  // Universal Hotkey Ctrl+K / Cmd+K to focus search
+  document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      const searchInput = document.getElementById('universalHeaderSearch');
+      if (searchInput) {
+        e.preventDefault();
+        searchInput.focus();
+        searchInput.select();
+      }
+    }
+  });
+
+  // Realtime Dashboard Telemetry Poller (every 10s while tab is active)
+  function escapeDashboardHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
+
+  function paymentBadgeHtml(o) {
+    if (o.payment_status === 'PAID') {
+      return `<span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-[#0d2822] text-[#34d399] border border-[#10b981]/35"><span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>${escapeDashboardHtml(o.payment_label)}</span>`;
+    }
+    if (o.payment_status === 'PENDING') {
+      return `<span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-[#2d1e16] text-[#fbbf24] border border-[#d97706]/35"><span class="w-1.5 h-1.5 rounded-full bg-[#f59e0b]"></span>${escapeDashboardHtml(o.payment_label)}</span>`;
+    }
+    return `<span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/30"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>${escapeDashboardHtml(o.payment_label)}</span>`;
+  }
+
+  function statusBadgeHtml(o) {
+    const map = {
+      PENDING: 'bg-[#2d1e16] text-[#fbbf24] border-[#d97706]/35|#f59e0b',
+      PROCESSING: 'bg-[#241a38] text-[#c084fc] border-[#a855f7]/35|#a855f7',
+      SHIPPED: 'bg-[#14233c] text-[#60a5fa] border-[#3b82f6]/35|#3b82f6',
+      DELIVERED: 'bg-[#0e272b] text-[#2dd4bf] border-[#14b8a6]/35|#14b8a6',
+    };
+    const [cls, dot] = (map[o.status] || 'bg-rose-500/10 text-rose-400 border-rose-500/30|#fb7185').split('|');
+    return `<span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full ${cls} border"><span class="w-1.5 h-1.5 rounded-full" style="background-color:${dot}"></span>${escapeDashboardHtml(o.status_label)}</span>`;
+  }
+
+  async function refreshDashboardTelemetry() {
+    if (document.hidden) return;
+    try {
+      const res = await fetch('/admin/api/live-telemetry/', {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        cache: 'no-store'
+      });
+      if (!res.ok) return;
+      const d = await res.json();
+      if (d.status !== 'ok') return;
+
+      const setTxt = (id, val) => {
+        const el = document.getElementById(id);
+        if (el && val !== undefined && val !== null) el.textContent = val;
+      };
+
+      setTxt('dashTotalSalesInr', d.total_revenue_inr);
+      setTxt('dashTotalSalesUsd', d.total_revenue);
+      setTxt('dashTotalOrders', d.total_orders);
+      setTxt('dashOrdersToFulfill', d.unfulfilled_count);
+      setTxt('dashAovInr', d.avg_aov_inr);
+      setTxt('dashAovUsd', d.avg_aov);
+      setTxt('dashPendingPillCount', d.unfulfilled_count);
+      setTxt('dashUnfulfilledHeadingCount', d.unfulfilled_count);
+      setTxt('quicklinkProductsCount', d.total_products);
+      setTxt('quicklinkCustomersCount', d.total_customers);
+      setTxt('quicklinkCouponsCount', d.active_coupons);
+
+      document.querySelectorAll('.sidebar-products-count').forEach(el => { el.textContent = d.total_products; });
+      document.querySelectorAll('.sidebar-orders-count').forEach(el => { el.textContent = d.total_orders; });
+
+      const stamp = document.getElementById('dashLiveSyncStamp');
+      if (stamp) stamp.textContent = `Synced ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+
+      const tbody = document.getElementById('recentOrdersTableBody');
+      if (tbody && Array.isArray(d.recent_orders)) {
+        tbody.innerHTML = d.recent_orders.length === 0
+          ? '<tr><td colspan="6" class="py-10 text-center text-neutral-400 font-sans text-xs">No orders recorded yet.</td></tr>'
+          : d.recent_orders.map(o => `
+            <tr class="hover:bg-white/[0.025] transition-colors group">
+              <td class="py-3.5 px-4 whitespace-nowrap">
+                <a href="${escapeDashboardHtml(o.edit_url)}" class="inline-flex items-center gap-1.5 font-mono font-bold text-xs text-neutral-300 bg-obsidian-800 hover:bg-obsidian-750 border border-obsidian-700 px-3 py-1 rounded-lg transition-colors cursor-pointer shadow-sm" style="text-decoration: none !important;">
+                  <span>#${escapeDashboardHtml(o.order_number)}</span>
+                </a>
+              </td>
+              <td class="py-3.5 px-4 text-neutral-400 font-mono text-xs whitespace-nowrap">${escapeDashboardHtml(o.date_display)}</td>
+              <td class="py-3.5 px-4">
+                <div class="flex flex-col">
+                  <span class="font-bold text-white text-xs hover:text-emerald-400 transition-colors">${escapeDashboardHtml(o.full_name)}</span>
+                  <span class="text-[11px] text-neutral-400 font-sans">${escapeDashboardHtml(o.email)}</span>
+                </div>
+              </td>
+              <td class="py-3.5 px-4 whitespace-nowrap">${paymentBadgeHtml(o)}</td>
+              <td class="py-3.5 px-4 whitespace-nowrap">${statusBadgeHtml(o)}</td>
+              <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                <span class="font-bold text-white font-sans text-sm tracking-tight">₹${escapeDashboardHtml(o.total_inr)}</span>
+                <span class="text-[10px] text-neutral-400 block font-mono">($${escapeDashboardHtml(o.total_usd)})</span>
+              </td>
+            </tr>
+          `).join('');
+      }
+
+      const mobileList = document.getElementById('recentOrdersMobileList');
+      if (mobileList && Array.isArray(d.recent_orders)) {
+        mobileList.innerHTML = d.recent_orders.length === 0
+          ? '<div class="p-6 text-center text-xs text-neutral-400 bg-obsidian-900/60 border border-white/[0.06] rounded-xl">No orders recorded yet.</div>'
+          : d.recent_orders.map(o => `
+            <div class="bg-obsidian-900/80 border border-white/[0.06] rounded-xl p-3.5 space-y-3 shadow-md">
+              <div class="flex items-start justify-between gap-2">
+                <div class="space-y-1.5 min-w-0">
+                  <a href="${escapeDashboardHtml(o.edit_url)}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-obsidian-800 hover:bg-obsidian-750 border border-obsidian-700 text-neutral-300 font-mono text-xs font-bold tracking-tight whitespace-nowrap shrink-0 shadow-sm" style="text-decoration: none !important;">
+                    <span>#${escapeDashboardHtml(o.order_number)}</span>
+                  </a>
+                  <div class="text-[11px] text-[#8e92a8] flex items-center gap-1.5 font-sans whitespace-nowrap">
+                    <span>${escapeDashboardHtml(o.date_display)}</span><span>•</span><span class="font-mono text-[10px]">${escapeDashboardHtml(o.time_display)}</span>
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="font-mono font-semibold text-white tracking-tight whitespace-nowrap">₹${escapeDashboardHtml(o.total_inr)}</div>
+                  <span class="text-[9px] uppercase tracking-wider text-[#8e92a8] font-medium whitespace-nowrap block truncate max-w-[120px]">${escapeDashboardHtml(o.primary_item_title)}</span>
+                </div>
+              </div>
+              <div class="h-px bg-white/[0.06]"></div>
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-full bg-obsidian-850 border border-obsidian-700 flex items-center justify-center font-mono text-xs font-semibold text-neutral-300 shrink-0">${escapeDashboardHtml(o.initials)}</div>
+                <div class="min-w-0 overflow-hidden">
+                  <p class="text-xs font-bold text-white leading-tight truncate">${escapeDashboardHtml(o.full_name)}</p>
+                  <p class="text-[10px] text-[#8e92a8] font-sans truncate">${escapeDashboardHtml(o.email)}</p>
+                </div>
+              </div>
+              <div class="pt-1 flex items-center justify-between flex-wrap gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-[#0d2822] text-[#34d399] border border-[#10b981]/35 whitespace-nowrap">${escapeDashboardHtml(o.payment_label)}</span>
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-obsidian-800 text-neutral-200 border border-obsidian-700 whitespace-nowrap">${escapeDashboardHtml(o.status_label)}</span>
+                </div>
+                <a href="${escapeDashboardHtml(o.edit_url)}" class="px-3 py-1 text-[11px] font-semibold text-neutral-300 hover:text-white bg-obsidian-850 hover:bg-obsidian-750 border border-obsidian-700 rounded-lg transition-all flex items-center gap-1 whitespace-nowrap shadow-sm ml-auto" style="text-decoration: none !important;">Edit <span>→</span></a>
+              </div>
+            </div>
+          `).join('');
+      }
+
+      const footerCount = document.getElementById('recentOrdersFooterCount');
+      if (footerCount && Array.isArray(d.recent_orders)) {
+        footerCount.textContent = `Showing latest ${d.recent_orders.length} of ${d.total_orders} orders`;
+      }
+
+      const actList = document.getElementById('recentActivityList');
+      if (actList && Array.isArray(d.recent_activity)) {
+        actList.innerHTML = d.recent_activity.length === 0
+          ? '<div class="text-xs text-neutral-400 font-sans">No recent activity recorded yet.</div>'
+          : d.recent_activity.map(entry => {
+            const dotCls = entry.action_flag === 1 ? 'bg-emerald-400' : (entry.action_flag === 3 ? 'bg-rose-400' : 'bg-champagne-400');
+            return `
+              <div class="flex items-start gap-2.5 text-xs">
+                <span class="w-1.5 h-1.5 rounded-full ${dotCls} mt-1.5 flex-shrink-0"></span>
+                <div class="space-y-0.5 min-w-0">
+                  <p class="text-neutral-300 leading-snug">
+                    <strong class="text-white font-medium">${escapeDashboardHtml(entry.actor)}</strong> ${escapeDashboardHtml(entry.verb)} ${escapeDashboardHtml(entry.model_label)} <span class="text-champagne-300 font-medium">${escapeDashboardHtml(entry.object_repr)}</span>
+                  </p>
+                  <span class="text-[10px] font-mono text-neutral-400 block">${escapeDashboardHtml(entry.time_ago)}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+      }
+    } catch (e) {}
+  }
+
+  setInterval(refreshDashboardTelemetry, 10000);
+</script>
+<!-- END: Simple Mobile Drawer Toggle Script -->
+
+
+</body></html>

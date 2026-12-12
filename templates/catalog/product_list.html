@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-white/[0.06]">
+        <div>
+            <nav class="flex items-center gap-2 text-xs font-mono text-neutral-400 mb-2">
+                <a href="{% url 'core:home' %}" class="hover:text-emerald-400">Home</a>
+                <span>›</span>
+                <span class="text-neutral-200">{% if selected_category %}{{ selected_category.name }}{% elif selected_collection %}{{ selected_collection.name }}{% elif selected_material %}{{ selected_material.name }}{% else %}All Phone Parts{% endif %}</span>
+            </nav>
+            <h1 class="font-serif text-3xl sm:text-4xl text-white">
+                {% if selected_category %}{{ selected_category.name }}
+                {% elif selected_collection %}{{ selected_collection.name }} Parts
+                {% elif selected_material %}{{ selected_material.name }} Grade
+                {% else %}Wholesale Phone Parts Catalog{% endif %}
+            </h1>
+            <p class="text-xs sm:text-sm text-neutral-400 mt-1">
+                Showing <span class="font-mono text-emerald-400">{{ total_count }}</span> bench-tested SKUs available for immediate dispatch.
+            </p>
+        </div>
+
+        <form method="get" class="flex items-center gap-2">
+            {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category.slug }}">{% endif %}
+            {% if selected_collection %}<input type="hidden" name="collection" value="{{ selected_collection.slug }}">{% endif %}
+            {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
+            <select name="sort" onchange="this.form.submit()" class="glass-input rounded-lg px-3 py-2 text-xs font-mono">
+                <option value="featured" {% if selected_sort == 'featured' %}selected{% endif %}>Sort: Featured</option>
+                <option value="price_asc" {% if selected_sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+                <option value="price_desc" {% if selected_sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+                <option value="newest" {% if selected_sort == 'newest' %}selected{% endif %}>Newest Stock</option>
+            </select>
+        </form>
+    </div>
+
+    <!-- Layout: Sidebar Filters + Product Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Filters Sidebar -->
+        <aside class="lg:col-span-3 space-y-5">
+            <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-mono uppercase tracking-wider text-neutral-300 font-semibold">Filter Parts</h2>
+                    <a href="{% url 'catalog:product_list' %}" class="text-[11px] font-mono text-emerald-400 hover:text-emerald-300">Reset</a>
+                </div>
+
+                <div>
+                    <div class="text-[11px] font-mono uppercase text-neutral-400 mb-2">Part Category</div>
+                    <div class="space-y-1.5 text-xs">
+                        {% for cat in all_categories %}
+                        <a href="{% url 'catalog:product_list' %}?category={{ cat.slug }}"
+                           class="block px-2.5 py-1.5 rounded-lg transition {% if selected_category.id == cat.id %}bg-emerald-500/15 text-emerald-300 border border-emerald-500/30{% else %}text-neutral-300 hover:bg-[#171920]{% endif %}">
+                            {{ cat.name }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div>
+                    <div class="text-[11px] font-mono uppercase text-neutral-400 mb-2">Device Brand</div>
+                    <div class="space-y-1.5 text-xs">
+                        {% for col in all_collections %}
+                        <a href="{% url 'catalog:product_list' %}?collection={{ col.slug }}"
+                           class="block px-2.5 py-1.5 rounded-lg transition {% if selected_collection.id == col.id %}bg-emerald-500/15 text-emerald-300 border border-emerald-500/30{% else %}text-neutral-300 hover:bg-[#171920]{% endif %}">
+                            {{ col.name }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div>
+                    <div class="text-[11px] font-mono uppercase text-neutral-400 mb-2">Quality Grade</div>
+                    <div class="space-y-1.5 text-xs">
+                        {% for mat in all_materials %}
+                        <a href="{% url 'catalog:product_list' %}?material={{ mat.slug }}"
+                           class="block px-2.5 py-1.5 rounded-lg transition {% if selected_material.id == mat.id %}bg-emerald-500/15 text-emerald-300 border border-emerald-500/30{% else %}text-neutral-300 hover:bg-[#171920]{% endif %}">
+                            {{ mat.name }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Product Grid -->
+        <div class="lg:col-span-9 space-y-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                {% for prod in products %}
+                    {% include 'includes/product_card.html' with prod=prod %}
+                {% empty %}
+                    <div class="col-span-full card-surface rounded-2xl p-12 text-center space-y-3">
+                        <p class="text-sm text-neutral-300">No phone parts matched your search or filter criteria.</p>
+                        <a href="{% url 'catalog:product_list' %}" class="inline-block px-4 py-2 rounded-lg bg-emerald-500 text-[#07080a] text-xs font-semibold" style="color:#07080a !important;">Show All Parts</a>
+                    </div>
+                {% endfor %}
+            </div>
+
+            {% if page_obj.has_other_pages %}
+            <div class="flex items-center justify-center gap-2 pt-4">
+                {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}" class="px-3 py-1.5 rounded-lg bg-[#171920] border border-[#21242d] text-xs text-neutral-200">← Prev</a>
+                {% endif %}
+                <span class="px-3 py-1.5 text-xs font-mono text-neutral-400">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}" class="px-3 py-1.5 rounded-lg bg-[#171920] border border-[#21242d] text-xs text-neutral-200">Next →</a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

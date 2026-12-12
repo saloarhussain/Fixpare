@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+    <div>
+        <span class="text-[11px] font-mono uppercase tracking-wider text-emerald-400">Repair Shop Knowledge Base</span>
+        <h1 class="font-serif text-4xl text-white mt-1">Wholesale FAQ &amp; DOA Warranty</h1>
+    </div>
+
+    <div class="space-y-4">
+        <div class="card-surface rounded-2xl p-6 space-y-2" id="warranty">
+            <h2 class="font-serif text-2xl text-white">How does the 6-Month DOA Warranty work?</h2>
+            <p class="text-xs sm:text-sm text-neutral-300 leading-relaxed">All screens, batteries, and flex assemblies carry a 6-month replacement warranty against manufacturing or touch defects. Please dry-test screens on the logic board before peeling protective films or applying frame adhesive.</p>
+        </div>
+        <div class="card-surface rounded-2xl p-6 space-y-2">
+            <h2 class="font-serif text-2xl text-white">What is the difference between Service Pack, Soft OLED, and Incell LCD?</h2>
+            <p class="text-xs sm:text-sm text-neutral-300 leading-relaxed"><strong>Original Service Pack</strong> is factory OEM stock. <strong>Soft OLED</strong> uses a flexible substrate matching OEM thickness, bezels, and 120Hz contrast. <strong>Incell LCD</strong> is a budget-friendly rigid alternative for price-sensitive repairs.</p>
+        </div>
+        <div class="card-surface rounded-2xl p-6 space-y-2">
+            <h2 class="font-serif text-2xl text-white">Do you issue GST tax invoices for repair shops?</h2>
+            <p class="text-xs sm:text-sm text-neutral-300 leading-relaxed">Yes. Enter your GSTIN during shop registration or at checkout to receive a GST-compliant tax invoice on every wholesale shipment.</p>
+        </div>
+        <div class="card-surface rounded-2xl p-6 space-y-2">
+            <h2 class="font-serif text-2xl text-white">What is the cutoff for same-day dispatch?</h2>
+            <p class="text-xs sm:text-sm text-neutral-300 leading-relaxed">Orders placed before 5:00 PM IST ship the same business day from our Mumbai, Delhi, or Bengaluru distribution hubs.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

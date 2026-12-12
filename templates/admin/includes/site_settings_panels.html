@@ -1,0 +1,800 @@
+<!-- ==========================================
+     CMS & SITE CONFIGURATION SETTINGS PANELS
+     (General, Writing, Reading, Discussion, Media, Permalinks)
+     ========================================== -->
+
+<!-- Panel: 1. General Settings -->
+<div class="tab-panel hidden" data-purpose="general-settings-card" id="tab-panel-general">
+  <section class="card-surface rounded-xl p-5 sm:p-7 shadow-luxury-card space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#21242d]">
+      <div>
+        <span class="text-[10px] font-mono uppercase tracking-[0.18em] text-emerald-400 font-semibold">01 · Foundational Identity</span>
+        <h2 class="text-xl sm:text-2xl font-normal text-white mt-0.5 font-serif" style="font-family: 'Cormorant Garamond', Georgia, serif;">General Settings</h2>
+        <p class="text-xs text-[#9ca3af] font-sans mt-0.5">Controls the foundational identity, membership, language, and regional configuration of your website.</p>
+      </div>
+      <button type="button" onclick="resetSiteSettingsSection('general')" class="btn-secondary px-3 py-2 rounded-lg text-[11px] font-medium cursor-pointer self-start sm:self-auto">Reset General</button>
+    </div>
+
+    <!-- Site Identity & URLs -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+      <div class="space-y-1.5">
+        <label for="ss-general-site_title" class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Site Title</label>
+        <input id="ss-general-site_title" type="text" class="glass-input w-full rounded-lg py-2.5 px-3.5 text-xs text-white font-sans" placeholder="Fixpare">
+        <p class="text-[11px] text-[#787d87] font-sans">Your website's name used across headers, browser titles, and search engines.</p>
+      </div>
+      <div class="space-y-1.5">
+        <label for="ss-general-site_tagline" class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Tagline</label>
+        <input id="ss-general-site_tagline" type="text" class="glass-input w-full rounded-lg py-2.5 px-3.5 text-xs text-white font-sans" placeholder="Pure OEM Service Pack Jewellery">
+        <p class="text-[11px] text-[#787d87] font-sans">In a few words, explain what this site is about.</p>
+      </div>
+      <div class="space-y-1.5">
+        <label for="ss-general-wordpress_address" class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">WordPress Address (URL)</label>
+        <input id="ss-general-wordpress_address" type="url" class="glass-input w-full rounded-lg py-2.5 px-3.5 text-xs text-white font-mono" placeholder="https://www.fixpare.com">
+        <p class="text-[11px] text-[#787d87] font-sans">Where your core application files reside.</p>
+      </div>
+      <div class="space-y-1.5">
+        <label for="ss-general-site_address" class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Site Address (URL)</label>
+        <input id="ss-general-site_address" type="url" class="glass-input w-full rounded-lg py-2.5 px-3.5 text-xs text-white font-mono" placeholder="https://www.fixpare.com">
+        <p class="text-[11px] text-[#787d87] font-sans">The public URL visitors type to reach your site.</p>
+      </div>
+    </div>
+
+    <!-- Admin Email & Membership -->
+    <div class="pt-4 border-t border-[#21242d] grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+      <div class="space-y-1.5">
+        <label for="ss-general-admin_email" class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Administration Email Address</label>
+        <input id="ss-general-admin_email" type="email" class="glass-input w-full rounded-lg py-2.5 px-3.5 text-xs text-white font-mono" placeholder="concierge@fixpare.com">
+        <p class="text-[11px] text-[#787d87] font-sans">Receives critical notifications (updates, new user registrations, password resets).</p>
+      </div>
+      <div class="space-y-1.5">
+        <label for="ss-general-new_user_default_role" class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">New User Default Role</label>
+        <select id="ss-general-new_user_default_role" class="glass-input w-full rounded-lg py-2.5 px-3.5 text-xs text-white cursor-pointer">
+          <option value="subscriber">Subscriber</option>
+          <option value="contributor">Contributor</option>
+          <option value="author">Author</option>
+          <option value="editor">Editor</option>
+          <option value="administrator">Administrator</option>
+        </select>
+        <p class="text-[11px] text-[#787d87] font-sans">Assigns the default permission level to newly registered users.</p>
+      </div>
+    </div>
+
+    <div class="p-4 rounded-xl bg-[#171920] border border-[#21242d] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <label class="flex items-start sm:items-center gap-3 cursor-pointer select-none">
+        <input id="ss-general-anyone_can_register" type="checkbox" class="accent-emerald-500 w-4 h-4 mt-0.5 sm:mt-0 cursor-pointer">
+        <div>
+          <span class="block text-xs font-semibold text-white">Membership — Anyone can register</span>
+          <span class="block text-[11px] text-[#9ca3af] mt-0.5">Toggle open public user registration on <code class="font-mono text-emerald-400">/accounts/register/</code>.</span>
+        </div>
+      </label>
+      <span id="ss-register-status-pill" class="text-[10px] font-mono px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 self-start sm:self-auto">Open Registration</span>
+    </div>
+
+    <!-- Language, Timezone, Week Starts On -->
+    <div class="pt-4 border-t border-[#21242d] grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+      <div class="space-y-1.5">
+        <label for="ss-general-site_language" class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Site Language</label>
+        <select id="ss-general-site_language" class="glass-input w-full rounded-lg py-2.5 px-3.5 text-xs text-white cursor-pointer">
+          <option value="en-US">English (United States)</option>
+          <option value="en-GB">English (UK)</option>
+          <option value="en-IN">English (India)</option>
+          <option value="hi-IN">हिन्दी (Hindi)</option>
+          <option value="fr-FR">Français (French)</option>
+          <option value="de-DE">Deutsch (German)</option>
+          <option value="es-ES">Español (Spanish)</option>
+          <option value="ar">العربية (Arabic)</option>
+          <option value="ja">日本語 (Japanese)</option>
+        </select>
+      </div>
+      <div class="space-y-1.5">
+        <label for="ss-general-timezone" class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Timezone</label>
+        <select id="ss-general-timezone" class="glass-input w-full rounded-lg py-2.5 px-3.5 text-xs text-white font-mono cursor-pointer">
+          <option value="Asia/Kolkata">Asia/Kolkata (UTC+05:30)</option>
+          <option value="UTC">UTC (Coordinated Universal Time)</option>
+          <option value="America/New_York">America/New_York (EST/EDT)</option>
+          <option value="America/Chicago">America/Chicago (CST/CDT)</option>
+          <option value="America/Los_Angeles">America/Los_Angeles (PST/PDT)</option>
+          <option value="Europe/London">Europe/London (GMT/BST)</option>
+          <option value="Europe/Paris">Europe/Paris (CET/CEST)</option>
+          <option value="Asia/Dubai">Asia/Dubai (UTC+04:00)</option>
+          <option value="Asia/Singapore">Asia/Singapore (UTC+08:00)</option>
+          <option value="Asia/Tokyo">Asia/Tokyo (UTC+09:00)</option>
+        </select>
+      </div>
+      <div class="space-y-1.5">
+        <label for="ss-general-week_starts_on" class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Week Starts On</label>
+        <select id="ss-general-week_starts_on" class="glass-input w-full rounded-lg py-2.5 px-3.5 text-xs text-white cursor-pointer">
+          <option value="Sunday">Sunday</option>
+          <option value="Monday">Monday</option>
+          <option value="Tuesday">Tuesday</option>
+          <option value="Wednesday">Wednesday</option>
+          <option value="Thursday">Thursday</option>
+          <option value="Friday">Friday</option>
+          <option value="Saturday">Saturday</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Date & Time Formats -->
+    <div class="pt-4 border-t border-[#21242d] grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="p-4 rounded-xl bg-[#171920] border border-[#21242d] space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Date Format</span>
+          <span class="text-[11px] font-mono text-emerald-400">Preview: <strong id="ss-date-preview" class="text-white">December 1, 2026</strong></span>
+        </div>
+        <div class="space-y-2 text-xs">
+          <label class="flex items-center justify-between gap-2 cursor-pointer">
+            <span class="flex items-center gap-2"><input type="radio" name="ss_date_format" value="F j, Y" class="accent-emerald-500"> <span class="text-neutral-200">December 1, 2026</span></span>
+            <code class="font-mono text-[11px] text-[#9ca3af]">F j, Y</code>
+          </label>
+          <label class="flex items-center justify-between gap-2 cursor-pointer">
+            <span class="flex items-center gap-2"><input type="radio" name="ss_date_format" value="Y-m-d" class="accent-emerald-500"> <span class="text-neutral-200">2026-12-01</span></span>
+            <code class="font-mono text-[11px] text-[#9ca3af]">Y-m-d</code>
+          </label>
+          <label class="flex items-center justify-between gap-2 cursor-pointer">
+            <span class="flex items-center gap-2"><input type="radio" name="ss_date_format" value="m/d/Y" class="accent-emerald-500"> <span class="text-neutral-200">12/01/2026</span></span>
+            <code class="font-mono text-[11px] text-[#9ca3af]">m/d/Y</code>
+          </label>
+          <label class="flex items-center justify-between gap-2 cursor-pointer">
+            <span class="flex items-center gap-2"><input type="radio" name="ss_date_format" value="d/m/Y" class="accent-emerald-500"> <span class="text-neutral-200">01/12/2026</span></span>
+            <code class="font-mono text-[11px] text-[#9ca3af]">d/m/Y</code>
+          </label>
+          <div class="flex items-center justify-between gap-3 pt-1">
+            <label class="flex items-center gap-2 cursor-pointer shrink-0">
+              <input type="radio" name="ss_date_format" value="custom" class="accent-emerald-500">
+              <span class="text-neutral-200">Custom:</span>
+            </label>
+            <input id="ss-general-date_format_custom" type="text" class="glass-input w-36 rounded-lg py-1.5 px-2.5 text-xs font-mono" value="F j, Y">
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-xl bg-[#171920] border border-[#21242d] space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Time Format</span>
+          <span class="text-[11px] font-mono text-emerald-400">Preview: <strong id="ss-time-preview" class="text-white">11:27 am</strong></span>
+        </div>
+        <div class="space-y-2 text-xs">
+          <label class="flex items-center justify-between gap-2 cursor-pointer">
+            <span class="flex items-center gap-2"><input type="radio" name="ss_time_format" value="g:i a" class="accent-emerald-500"> <span class="text-neutral-200">11:27 am</span></span>
+            <code class="font-mono text-[11px] text-[#9ca3af]">g:i a</code>
+          </label>
+          <label class="flex items-center justify-between gap-2 cursor-pointer">
+            <span class="flex items-center gap-2"><input type="radio" name="ss_time_format" value="g:i A" class="accent-emerald-500"> <span class="text-neutral-200">11:27 AM</span></span>
+            <code class="font-mono text-[11px] text-[#9ca3af]">g:i A</code>
+          </label>
+          <label class="flex items-center justify-between gap-2 cursor-pointer">
+            <span class="flex items-center gap-2"><input type="radio" name="ss_time_format" value="H:i" class="accent-emerald-500"> <span class="text-neutral-200">11:27</span></span>
+            <code class="font-mono text-[11px] text-[#9ca3af]">H:i</code>
+          </label>
+          <div class="flex items-center justify-between gap-3 pt-1">
+            <label class="flex items-center gap-2 cursor-pointer shrink-0">
+              <input type="radio" name="ss_time_format" value="custom" class="accent-emerald-500">
+              <span class="text-neutral-200">Custom:</span>
+            </label>
+            <input id="ss-general-time_format_custom" type="text" class="glass-input w-36 rounded-lg py-1.5 px-2.5 text-xs font-mono" value="g:i a">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-col sm:flex-row items-center justify-between pt-4 border-t border-[#21242d] gap-3">
+      <span class="text-[11px] font-mono text-[#9ca3af]" id="ss-status-general">Changes apply across site metadata &amp; registration.</span>
+      <button type="button" onclick="saveSiteSettingsSection('general', this)" class="btn-primary glow-emerald w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-xs font-semibold cursor-pointer border border-[#10b981]/40" style="color: #07080a !important; text-decoration: none !important;">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="#07080a" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        <span style="color: #07080a !important;">Save General Settings</span>
+      </button>
+    </div>
+  </section>
+</div>
+
+<!-- Panel: 2. Writing Settings -->
+<div class="tab-panel hidden" data-purpose="writing-settings-card" id="tab-panel-writing">
+  <section class="card-surface rounded-xl p-5 sm:p-7 shadow-luxury-card space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#21242d]">
+      <div>
+        <span class="text-[10px] font-mono uppercase tracking-[0.18em] text-emerald-400 font-semibold">02 · Publishing Defaults</span>
+        <h2 class="text-xl sm:text-2xl font-normal text-white mt-0.5 font-serif" style="font-family: 'Cormorant Garamond', Georgia, serif;">Writing Settings</h2>
+        <p class="text-xs text-[#9ca3af] font-sans mt-0.5">Configures how you create, categorize, email-publish, and ping updates for content.</p>
+      </div>
+      <button type="button" onclick="resetSiteSettingsSection('writing')" class="btn-secondary px-3 py-2 rounded-lg text-[11px] font-medium cursor-pointer self-start sm:self-auto">Reset Writing</button>
+    </div>
+
+    <!-- Default Category & Format -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+      <div class="space-y-1.5">
+        <label for="ss-writing-default_post_category" class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Default Post Category</label>
+        <select id="ss-writing-default_post_category" class="glass-input w-full rounded-lg py-2.5 px-3.5 text-xs text-white cursor-pointer">
+          <option value="Uncategorized">Uncategorized</option>
+          {% for cat_name in site_categories %}
+          <option value="{{ cat_name }}">{{ cat_name }}</option>
+          {% endfor %}
+        </select>
+        <p class="text-[11px] text-[#787d87] font-sans">Automatically assigns this category if you forget to select one before publishing.</p>
+      </div>
+      <div class="space-y-1.5">
+        <label for="ss-writing-default_post_format" class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Default Post Format</label>
+        <select id="ss-writing-default_post_format" class="glass-input w-full rounded-lg py-2.5 px-3.5 text-xs text-white cursor-pointer">
+          <option value="standard">Standard</option>
+          <option value="aside">Aside</option>
+          <option value="chat">Chat</option>
+          <option value="gallery">Gallery</option>
+          <option value="link">Link</option>
+          <option value="image">Image</option>
+          <option value="quote">Quote</option>
+          <option value="status">Status</option>
+          <option value="video">Video</option>
+          <option value="audio">Audio</option>
+        </select>
+        <p class="text-[11px] text-[#787d87] font-sans">Sets the default layout style depending on theme support.</p>
+      </div>
+    </div>
+
+    <!-- Post via Email -->
+    <div class="pt-4 border-t border-[#21242d] space-y-4">
+      <div>
+        <h3 class="text-base font-normal text-white font-serif" style="font-family: 'Cormorant Garamond', Georgia, serif;">Post via Email</h3>
+        <p class="text-xs text-[#9ca3af] font-sans mt-0.5">Publish posts by sending an email to a secret address configured with POP3/IMAP credentials below.</p>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div class="md:col-span-8 space-y-1.5">
+          <label for="ss-writing-mail_server" class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Mail Server</label>
+          <input id="ss-writing-mail_server" type="text" class="glass-input w-full rounded-lg py-2.5 px-3.5 text-xs font-mono" placeholder="mail.example.com">
+        </div>
+        <div class="md:col-span-4 space-y-1.5">
+          <label for="ss-writing-mail_port" class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Port</label>
+          <input id="ss-writing-mail_port" type="number" min="1" max="65535" class="glass-input w-full rounded-lg py-2.5 px-3.5 text-xs font-mono" placeholder="110">
+        </div>
+        <div class="md:col-span-4 space-y-1.5">
+          <label for="ss-writing-mail_login_name" class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Login Name</label>
+          <input id="ss-writing-mail_login_name" type="text" class="glass-input w-full rounded-lg py-2.5 px-3.5 text-xs font-mono" placeholder="publish@fixpare.com">
+        </div>
+        <div class="md:col-span-4 space-y-1.5">
+          <label for="ss-writing-mail_password" class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Password</label>
+          <input id="ss-writing-mail_password" type="password" class="glass-input w-full rounded-lg py-2.5 px-3.5 text-xs font-mono" placeholder="••••••••">
+        </div>
+        <div class="md:col-span-4 space-y-1.5">
+          <label for="ss-writing-default_mail_category" class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Default Mail Category</label>
+          <select id="ss-writing-default_mail_category" class="glass-input w-full rounded-lg py-2.5 px-3.5 text-xs text-white cursor-pointer">
+            <option value="Uncategorized">Uncategorized</option>
+            {% for cat_name in site_categories %}
+            <option value="{{ cat_name }}">{{ cat_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Update Services -->
+    <div class="pt-4 border-t border-[#21242d] space-y-2">
+      <label for="ss-writing-update_services" class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Update Services</label>
+      <p class="text-[11px] text-[#9ca3af] font-sans">When you publish a new post, these ping services are automatically notified. Separate multiple service URLs with line breaks.</p>
+      <textarea id="ss-writing-update_services" rows="3" class="glass-input w-full rounded-lg py-2.5 px-3.5 text-xs font-mono" placeholder="http://rpc.pingomatic.com/"></textarea>
+    </div>
+
+    <div class="flex flex-col sm:flex-row items-center justify-between pt-4 border-t border-[#21242d] gap-3">
+      <span class="text-[11px] font-mono text-[#9ca3af]" id="ss-status-writing">Ready to publish writing defaults.</span>
+      <button type="button" onclick="saveSiteSettingsSection('writing', this)" class="btn-primary glow-emerald w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-xs font-semibold cursor-pointer border border-[#10b981]/40" style="color: #07080a !important; text-decoration: none !important;">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="#07080a" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        <span style="color: #07080a !important;">Save Writing Settings</span>
+      </button>
+    </div>
+  </section>
+</div>
+
+<!-- Panel: 3. Reading Settings -->
+<div class="tab-panel hidden" data-purpose="reading-settings-card" id="tab-panel-reading">
+  <section class="card-surface rounded-xl p-5 sm:p-7 shadow-luxury-card space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#21242d]">
+      <div>
+        <span class="text-[10px] font-mono uppercase tracking-[0.18em] text-emerald-400 font-semibold">03 · Display &amp; Indexing</span>
+        <h2 class="text-xl sm:text-2xl font-normal text-white mt-0.5 font-serif" style="font-family: 'Cormorant Garamond', Georgia, serif;">Reading Settings</h2>
+        <p class="text-xs text-[#9ca3af] font-sans mt-0.5">Controls how your content is displayed to visitors, RSS feeds, and search engines.</p>
+      </div>
+      <button type="button" onclick="resetSiteSettingsSection('reading')" class="btn-secondary px-3 py-2 rounded-lg text-[11px] font-medium cursor-pointer self-start sm:self-auto">Reset Reading</button>
+    </div>
+
+    <!-- Your Homepage Displays -->
+    <div class="p-4 rounded-xl bg-[#171920] border border-[#21242d] space-y-4">
+      <label class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Your Homepage Displays</label>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <label class="p-3.5 rounded-lg bg-[#111317] border border-[#21242d] flex items-start gap-3 cursor-pointer hover:border-emerald-500/40 transition">
+          <input type="radio" name="ss_homepage_displays" value="latest_posts" class="accent-emerald-500 mt-0.5" onchange="toggleReadingStaticPages()">
+          <div>
+            <span class="block text-xs font-semibold text-white">Your latest posts</span>
+            <span class="block text-[11px] text-[#9ca3af] mt-0.5">Classic editorial stream showcasing newest stories and releases.</span>
+          </div>
+        </label>
+        <label class="p-3.5 rounded-lg bg-[#111317] border border-[#21242d] flex items-start gap-3 cursor-pointer hover:border-emerald-500/40 transition">
+          <input type="radio" name="ss_homepage_displays" value="static_page" class="accent-emerald-500 mt-0.5" onchange="toggleReadingStaticPages()">
+          <div>
+            <span class="block text-xs font-semibold text-white">A static page (select below)</span>
+            <span class="block text-[11px] text-[#9ca3af] mt-0.5">Assign one curated page as Homepage and another as Posts page.</span>
+          </div>
+        </label>
+      </div>
+      <div id="ss-reading-static-selectors" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[#21242d] hidden">
+        <div class="space-y-1.5">
+          <label for="ss-reading-homepage_page" class="block text-[11px] font-mono uppercase tracking-wider text-[#9ca3af]">Homepage</label>
+          <select id="ss-reading-homepage_page" class="glass-input w-full rounded-lg py-2 px-3 text-xs text-white cursor-pointer">
+            <option value="Home">Home (Fixpare Showcase)</option>
+            <option value="About">About the Atelier</option>
+            <option value="Shop">Shop Catalog</option>
+            <option value="Contact">Concierge &amp; Contact</option>
+          </select>
+        </div>
+        <div class="space-y-1.5">
+          <label for="ss-reading-posts_page" class="block text-[11px] font-mono uppercase tracking-wider text-[#9ca3af]">Posts Page</label>
+          <select id="ss-reading-posts_page" class="glass-input w-full rounded-lg py-2 px-3 text-xs text-white cursor-pointer">
+            <option value="Journal">Atelier Journal</option>
+            <option value="Collections">Collections Editorial</option>
+            <option value="FAQ">Care Guide &amp; FAQ</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pagination & Syndication -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+      <div class="space-y-1.5">
+        <label for="ss-reading-posts_per_page" class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Blog Pages Show at Most</label>
+        <div class="flex items-center gap-2">
+          <input id="ss-reading-posts_per_page" type="number" min="1" max="100" class="glass-input w-24 rounded-lg py-2.5 px-3 text-xs font-mono">
+          <span class="text-xs text-[#9ca3af] font-sans">posts per page</span>
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        <label for="ss-reading-feeds_show_most_recent" class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Syndication Feeds Show Most Recent</label>
+        <div class="flex items-center gap-2">
+          <input id="ss-reading-feeds_show_most_recent" type="number" min="1" max="100" class="glass-input w-24 rounded-lg py-2.5 px-3 text-xs font-mono">
+          <span class="text-xs text-[#9ca3af] font-sans">items in RSS</span>
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        <span class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">For Each Post in a Feed, Include</span>
+        <div class="flex items-center gap-4 pt-2 text-xs">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="radio" name="ss_feed_include" value="full_text" class="accent-emerald-500">
+            <span class="text-neutral-200">Full text</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="radio" name="ss_feed_include" value="excerpt" class="accent-emerald-500">
+            <span class="text-neutral-200">Excerpt</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Search Engine Visibility -->
+    <div class="p-4 rounded-xl bg-[#171920] border border-[#21242d] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <label class="flex items-start gap-3 cursor-pointer select-none">
+        <input id="ss-reading-discourage_search_engines" type="checkbox" class="accent-amber-500 w-4 h-4 mt-0.5 cursor-pointer" onchange="syncSearchVisibilityBadge()">
+        <div>
+          <span class="block text-xs font-semibold text-white">Search Engine Visibility — Discourage search engines from indexing this site</span>
+          <span class="block text-[11px] text-[#9ca3af] mt-0.5">Adds a <code class="font-mono text-amber-300">noindex, nofollow</code> directive and blocks crawlers in <code class="font-mono text-emerald-400">/robots.txt</code>. Keep unchecked on live sites.</span>
+        </div>
+      </label>
+      <span id="ss-seo-visibility-pill" class="text-[10px] font-mono px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 self-start sm:self-auto shrink-0">Indexable (Live)</span>
+    </div>
+
+    <div class="flex flex-col sm:flex-row items-center justify-between pt-4 border-t border-[#21242d] gap-3">
+      <span class="text-[11px] font-mono text-[#9ca3af]" id="ss-status-reading">Search engine directives apply live to storefront &amp; robots.txt.</span>
+      <button type="button" onclick="saveSiteSettingsSection('reading', this)" class="btn-primary glow-emerald w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-xs font-semibold cursor-pointer border border-[#10b981]/40" style="color: #07080a !important; text-decoration: none !important;">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="#07080a" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        <span style="color: #07080a !important;">Save Reading Settings</span>
+      </button>
+    </div>
+  </section>
+</div>
+
+<!-- Panel: 4. Discussion Settings -->
+<div class="tab-panel hidden" data-purpose="discussion-settings-card" id="tab-panel-discussion">
+  <section class="card-surface rounded-xl p-5 sm:p-7 shadow-luxury-card space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#21242d]">
+      <div>
+        <span class="text-[10px] font-mono uppercase tracking-[0.18em] text-emerald-400 font-semibold">04 · Community &amp; Moderation</span>
+        <h2 class="text-xl sm:text-2xl font-normal text-white mt-0.5 font-serif" style="font-family: 'Cormorant Garamond', Georgia, serif;">Discussion Settings</h2>
+        <p class="text-xs text-[#9ca3af] font-sans mt-0.5">Manages comments, pingbacks, trackbacks, moderation filters, and user avatars.</p>
+      </div>
+      <button type="button" onclick="resetSiteSettingsSection('discussion')" class="btn-secondary px-3 py-2 rounded-lg text-[11px] font-medium cursor-pointer self-start sm:self-auto">Reset Discussion</button>
+    </div>
+
+    <!-- Default Post Settings -->
+    <div class="p-4 rounded-xl bg-[#171920] border border-[#21242d] space-y-2.5">
+      <label class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold mb-1">Default Post Settings</label>
+      <label class="flex items-center gap-2.5 text-xs text-neutral-200 cursor-pointer">
+        <input id="ss-discussion-attempt_notify_blogs" type="checkbox" class="accent-emerald-500 w-4 h-4">
+        <span>Attempt to notify any blogs linked to from the post</span>
+      </label>
+      <label class="flex items-center gap-2.5 text-xs text-neutral-200 cursor-pointer">
+        <input id="ss-discussion-allow_link_notifications" type="checkbox" class="accent-emerald-500 w-4 h-4">
+        <span>Allow link notifications from other blogs (pingbacks and trackbacks) on new posts</span>
+      </label>
+      <label class="flex items-center gap-2.5 text-xs text-neutral-200 cursor-pointer">
+        <input id="ss-discussion-allow_comments_on_new_posts" type="checkbox" class="accent-emerald-500 w-4 h-4">
+        <span>Allow people to submit comments on new posts</span>
+      </label>
+    </div>
+
+    <!-- Other Comment Settings -->
+    <div class="p-4 rounded-xl bg-[#171920] border border-[#21242d] space-y-3">
+      <label class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Other Comment Settings</label>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <label class="flex items-center gap-2.5 text-neutral-200 cursor-pointer">
+          <input id="ss-discussion-require_name_email" type="checkbox" class="accent-emerald-500 w-4 h-4">
+          <span>Comment author must fill out name and email</span>
+        </label>
+        <label class="flex items-center gap-2.5 text-neutral-200 cursor-pointer">
+          <input id="ss-discussion-require_login_to_comment" type="checkbox" class="accent-emerald-500 w-4 h-4">
+          <span>Users must be registered and logged in to comment</span>
+        </label>
+        <label class="flex items-center gap-2.5 text-neutral-200 cursor-pointer">
+          <input id="ss-discussion-show_comments_cookies_opt_in" type="checkbox" class="accent-emerald-500 w-4 h-4">
+          <span>Show comments cookies opt-in checkbox</span>
+        </label>
+      </div>
+      <div class="space-y-2.5 pt-2 border-t border-[#21242d] text-xs">
+        <label class="flex flex-wrap items-center gap-2 text-neutral-200 cursor-pointer">
+          <input id="ss-discussion-auto_close_comments" type="checkbox" class="accent-emerald-500 w-4 h-4">
+          <span>Automatically close comments on posts older than</span>
+          <input id="ss-discussion-auto_close_days" type="number" min="1" max="3650" class="glass-input w-20 rounded-lg py-1 px-2 text-xs font-mono">
+          <span>days</span>
+        </label>
+        <label class="flex flex-wrap items-center gap-2 text-neutral-200 cursor-pointer">
+          <input id="ss-discussion-enable_threaded_comments" type="checkbox" class="accent-emerald-500 w-4 h-4">
+          <span>Enable threaded (nested) comments</span>
+          <select id="ss-discussion-threaded_depth" class="glass-input rounded-lg py-1 px-2.5 text-xs font-mono cursor-pointer">
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="8">8</option>
+            <option value="10">10</option>
+          </select>
+          <span>levels deep</span>
+        </label>
+        <div class="flex flex-wrap items-center gap-2 text-neutral-200">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="ss-discussion-break_comments_into_pages" type="checkbox" class="accent-emerald-500 w-4 h-4">
+            <span>Break comments into pages with</span>
+          </label>
+          <input id="ss-discussion-comments_per_page" type="number" min="1" max="500" class="glass-input w-20 rounded-lg py-1 px-2 text-xs font-mono">
+          <span>top-level comments per page,</span>
+          <select id="ss-discussion-comments_page_display" class="glass-input rounded-lg py-1 px-2 text-xs cursor-pointer">
+            <option value="last">last page</option>
+            <option value="first">first page</option>
+          </select>
+          <span>displayed by default, ordered</span>
+          <select id="ss-discussion-comments_order" class="glass-input rounded-lg py-1 px-2 text-xs cursor-pointer">
+            <option value="asc">older first</option>
+            <option value="desc">newer first</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Email Alerts & Approval -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="p-4 rounded-xl bg-[#171920] border border-[#21242d] space-y-2.5">
+        <label class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Email Me Whenever</label>
+        <label class="flex items-center gap-2.5 text-xs text-neutral-200 cursor-pointer">
+          <input id="ss-discussion-email_on_comment" type="checkbox" class="accent-emerald-500 w-4 h-4">
+          <span>Anyone posts a comment</span>
+        </label>
+        <label class="flex items-center gap-2.5 text-xs text-neutral-200 cursor-pointer">
+          <input id="ss-discussion-email_on_moderation" type="checkbox" class="accent-emerald-500 w-4 h-4">
+          <span>A comment is held for moderation</span>
+        </label>
+      </div>
+      <div class="p-4 rounded-xl bg-[#171920] border border-[#21242d] space-y-2.5">
+        <label class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Before a Comment Appears</label>
+        <label class="flex items-center gap-2.5 text-xs text-neutral-200 cursor-pointer">
+          <input id="ss-discussion-manual_approval_required" type="checkbox" class="accent-emerald-500 w-4 h-4">
+          <span>Comment must be manually approved</span>
+        </label>
+        <label class="flex items-center gap-2.5 text-xs text-neutral-200 cursor-pointer">
+          <input id="ss-discussion-prior_approved_auto_approve" type="checkbox" class="accent-emerald-500 w-4 h-4">
+          <span>Comment author must have a previously approved comment</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Comment Moderation & Disallowed Keys -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="p-4 rounded-xl bg-[#171920] border border-[#21242d] space-y-2.5">
+        <div class="flex flex-wrap items-center gap-2 text-xs text-neutral-200">
+          <span class="font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold block w-full">Comment Moderation</span>
+          <span>Hold a comment in the queue if it contains</span>
+          <input id="ss-discussion-moderation_max_links" type="number" min="0" max="100" class="glass-input w-16 rounded-lg py-1 px-2 text-xs font-mono">
+          <span>or more links.</span>
+        </div>
+        <textarea id="ss-discussion-moderation_keys" rows="4" class="glass-input w-full rounded-lg py-2.5 px-3 text-xs font-mono" placeholder="One keyword, URL, email address, or IP per line..."></textarea>
+      </div>
+      <div class="p-4 rounded-xl bg-[#171920] border border-[#21242d] space-y-2.5">
+        <label for="ss-discussion-disallowed_keys" class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Disallowed Comment Keys</label>
+        <p class="text-[11px] text-[#9ca3af]">Comments matching any word, URL, email, or IP below will be sent directly to Trash.</p>
+        <textarea id="ss-discussion-disallowed_keys" rows="4" class="glass-input w-full rounded-lg py-2.5 px-3 text-xs font-mono" placeholder="Spam keywords, domains, or IPs (one per line)..."></textarea>
+      </div>
+    </div>
+
+    <!-- Avatars -->
+    <div class="p-4 rounded-xl bg-[#171920] border border-[#21242d] space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <label class="flex items-center gap-2.5 text-xs font-semibold text-white cursor-pointer">
+          <input id="ss-discussion-show_avatars" type="checkbox" class="accent-emerald-500 w-4 h-4">
+          <span>Show Avatars (Profile Pictures)</span>
+        </label>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="font-mono uppercase tracking-wider text-[11px] text-[#9ca3af]">Maximum Rating:</span>
+          <label class="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#111317] border border-[#21242d] cursor-pointer"><input type="radio" name="ss_avatar_max_rating" value="G" class="accent-emerald-500"> <span class="font-mono">G</span></label>
+          <label class="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#111317] border border-[#21242d] cursor-pointer"><input type="radio" name="ss_avatar_max_rating" value="PG" class="accent-emerald-500"> <span class="font-mono">PG</span></label>
+          <label class="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#111317] border border-[#21242d] cursor-pointer"><input type="radio" name="ss_avatar_max_rating" value="R" class="accent-emerald-500"> <span class="font-mono">R</span></label>
+          <label class="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#111317] border border-[#21242d] cursor-pointer"><input type="radio" name="ss_avatar_max_rating" value="X" class="accent-emerald-500"> <span class="font-mono">X</span></label>
+        </div>
+      </div>
+
+      <div>
+        <span class="block text-[11px] font-mono uppercase tracking-wider text-[#9ca3af] mb-2">Default Fallback Avatar Style</span>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <label class="p-2.5 rounded-lg bg-[#111317] border border-[#21242d] flex items-center gap-2.5 cursor-pointer hover:border-emerald-500/40">
+            <input type="radio" name="ss_default_avatar" value="mystery" class="accent-emerald-500">
+            <span class="w-6 h-6 rounded-full bg-neutral-700 text-neutral-300 flex items-center justify-center text-[11px] font-mono">?</span>
+            <span class="text-neutral-200">Mystery Person</span>
+          </label>
+          <label class="p-2.5 rounded-lg bg-[#111317] border border-[#21242d] flex items-center gap-2.5 cursor-pointer hover:border-emerald-500/40">
+            <input type="radio" name="ss_default_avatar" value="blank" class="accent-emerald-500">
+            <span class="w-6 h-6 rounded-full bg-[#07080a] border border-white/10 inline-block"></span>
+            <span class="text-neutral-200">Blank</span>
+          </label>
+          <label class="p-2.5 rounded-lg bg-[#111317] border border-[#21242d] flex items-center gap-2.5 cursor-pointer hover:border-emerald-500/40">
+            <input type="radio" name="ss_default_avatar" value="gravatar_default" class="accent-emerald-500">
+            <span class="w-6 h-6 rounded-full bg-sky-500/20 text-sky-300 flex items-center justify-center text-[11px] font-mono">G</span>
+            <span class="text-neutral-200">Gravatar Logo</span>
+          </label>
+          <label class="p-2.5 rounded-lg bg-[#111317] border border-[#21242d] flex items-center gap-2.5 cursor-pointer hover:border-emerald-500/40">
+            <input type="radio" name="ss_default_avatar" value="identicon" class="accent-emerald-500">
+            <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-[11px] font-mono">◈</span>
+            <span class="text-neutral-200">Identicon</span>
+          </label>
+          <label class="p-2.5 rounded-lg bg-[#111317] border border-[#21242d] flex items-center gap-2.5 cursor-pointer hover:border-emerald-500/40">
+            <input type="radio" name="ss_default_avatar" value="wavatar" class="accent-emerald-500">
+            <span class="w-6 h-6 rounded-full bg-amber-500/20 text-amber-300 flex items-center justify-center text-[11px] font-mono">☺</span>
+            <span class="text-neutral-200">Wavatar</span>
+          </label>
+          <label class="p-2.5 rounded-lg bg-[#111317] border border-[#21242d] flex items-center gap-2.5 cursor-pointer hover:border-emerald-500/40">
+            <input type="radio" name="ss_default_avatar" value="monsterid" class="accent-emerald-500">
+            <span class="w-6 h-6 rounded-full bg-purple-500/20 text-purple-300 flex items-center justify-center text-[11px] font-mono">❖</span>
+            <span class="text-neutral-200">MonsterID</span>
+          </label>
+          <label class="p-2.5 rounded-lg bg-[#111317] border border-[#21242d] flex items-center gap-2.5 cursor-pointer hover:border-emerald-500/40">
+            <input type="radio" name="ss_default_avatar" value="retro" class="accent-emerald-500">
+            <span class="w-6 h-6 rounded-full bg-rose-500/20 text-rose-300 flex items-center justify-center text-[11px] font-mono">8b</span>
+            <span class="text-neutral-200">Retro (8-bit)</span>
+          </label>
+          <label class="p-2.5 rounded-lg bg-[#111317] border border-[#21242d] flex items-center gap-2.5 cursor-pointer hover:border-emerald-500/40">
+            <input type="radio" name="ss_default_avatar" value="robohash" class="accent-emerald-500">
+            <span class="w-6 h-6 rounded-full bg-cyan-500/20 text-cyan-300 flex items-center justify-center text-[11px] font-mono">🤖</span>
+            <span class="text-neutral-200">RoboHash</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-col sm:flex-row items-center justify-between pt-4 border-t border-[#21242d] gap-3">
+      <span class="text-[11px] font-mono text-[#9ca3af]" id="ss-status-discussion">Moderation rules &amp; avatar policies ready.</span>
+      <button type="button" onclick="saveSiteSettingsSection('discussion', this)" class="btn-primary glow-emerald w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-xs font-semibold cursor-pointer border border-[#10b981]/40" style="color: #07080a !important; text-decoration: none !important;">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="#07080a" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        <span style="color: #07080a !important;">Save Discussion Settings</span>
+      </button>
+    </div>
+  </section>
+</div>
+
+<!-- Panel: 5. Media Settings -->
+<div class="tab-panel hidden" data-purpose="media-settings-card" id="tab-panel-media">
+  <section class="card-surface rounded-xl p-5 sm:p-7 shadow-luxury-card space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#21242d]">
+      <div>
+        <span class="text-[10px] font-mono uppercase tracking-[0.18em] text-emerald-400 font-semibold">05 · Asset Sizing &amp; Folders</span>
+        <h2 class="text-xl sm:text-2xl font-normal text-white mt-0.5 font-serif" style="font-family: 'Cormorant Garamond', Georgia, serif;">Media Settings</h2>
+        <p class="text-xs text-[#9ca3af] font-sans mt-0.5">Defines generated image dimensions and upload folder organization.</p>
+      </div>
+      <button type="button" onclick="resetSiteSettingsSection('media')" class="btn-secondary px-3 py-2 rounded-lg text-[11px] font-medium cursor-pointer self-start sm:self-auto">Reset Media</button>
+    </div>
+
+    <!-- Image Sizes -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <!-- Thumbnail -->
+      <div class="p-4 rounded-xl bg-[#171920] border border-[#21242d] space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-white">Thumbnail Size</span>
+          <span class="text-[10px] font-mono text-emerald-400">Default 150 × 150</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="ss-media-thumbnail_width" class="block text-[10px] font-mono uppercase text-[#9ca3af] mb-1">Width (px)</label>
+            <input id="ss-media-thumbnail_width" type="number" min="0" max="4000" class="glass-input w-full rounded-lg py-2 px-2.5 text-xs font-mono">
+          </div>
+          <div>
+            <label for="ss-media-thumbnail_height" class="block text-[10px] font-mono uppercase text-[#9ca3af] mb-1">Height (px)</label>
+            <input id="ss-media-thumbnail_height" type="number" min="0" max="4000" class="glass-input w-full rounded-lg py-2 px-2.5 text-xs font-mono">
+          </div>
+        </div>
+        <label class="flex items-start gap-2 text-[11px] text-neutral-300 cursor-pointer pt-1">
+          <input id="ss-media-thumbnail_crop" type="checkbox" class="accent-emerald-500 w-3.5 h-3.5 mt-0.5">
+          <span>Crop thumbnail to exact dimensions (normally thumbnails are proportional)</span>
+        </label>
+      </div>
+
+      <!-- Medium -->
+      <div class="p-4 rounded-xl bg-[#171920] border border-[#21242d] space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-white">Medium Size</span>
+          <span class="text-[10px] font-mono text-emerald-400">Default 300 × 300</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="ss-media-medium_max_width" class="block text-[10px] font-mono uppercase text-[#9ca3af] mb-1">Max Width (px)</label>
+            <input id="ss-media-medium_max_width" type="number" min="0" max="6000" class="glass-input w-full rounded-lg py-2 px-2.5 text-xs font-mono">
+          </div>
+          <div>
+            <label for="ss-media-medium_max_height" class="block text-[10px] font-mono uppercase text-[#9ca3af] mb-1">Max Height (px)</label>
+            <input id="ss-media-medium_max_height" type="number" min="0" max="6000" class="glass-input w-full rounded-lg py-2 px-2.5 text-xs font-mono">
+          </div>
+        </div>
+        <p class="text-[11px] text-[#787d87]">Used for catalog grid cards and editorial thumbnails.</p>
+      </div>
+
+      <!-- Large -->
+      <div class="p-4 rounded-xl bg-[#171920] border border-[#21242d] space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-white">Large Size</span>
+          <span class="text-[10px] font-mono text-emerald-400">Default 1024 × 1024</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="ss-media-large_max_width" class="block text-[10px] font-mono uppercase text-[#9ca3af] mb-1">Max Width (px)</label>
+            <input id="ss-media-large_max_width" type="number" min="0" max="8000" class="glass-input w-full rounded-lg py-2 px-2.5 text-xs font-mono">
+          </div>
+          <div>
+            <label for="ss-media-large_max_height" class="block text-[10px] font-mono uppercase text-[#9ca3af] mb-1">Max Height (px)</label>
+            <input id="ss-media-large_max_height" type="number" min="0" max="8000" class="glass-input w-full rounded-lg py-2 px-2.5 text-xs font-mono">
+          </div>
+        </div>
+        <p class="text-[11px] text-[#787d87]">Used for zoomed product lightboxes and hero renders.</p>
+      </div>
+    </div>
+
+    <!-- Uploading Files -->
+    <div class="p-4 rounded-xl bg-[#171920] border border-[#21242d] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <label class="flex items-start sm:items-center gap-3 cursor-pointer select-none">
+        <input id="ss-media-organize_uploads_by_month_year" type="checkbox" class="accent-emerald-500 w-4 h-4 mt-0.5 sm:mt-0" onchange="syncMediaPathPreview()">
+        <div>
+          <span class="block text-xs font-semibold text-white">Organize my uploads into month- and year-based folders</span>
+          <span class="block text-[11px] text-[#9ca3af] mt-0.5">Destination path: <code id="ss-media-path-preview" class="font-mono text-emerald-400">/wp-content/uploads/2026/12/</code></span>
+        </div>
+      </label>
+    </div>
+
+    <div class="flex flex-col sm:flex-row items-center justify-between pt-4 border-t border-[#21242d] gap-3">
+      <span class="text-[11px] font-mono text-[#9ca3af]" id="ss-status-media">Media image sizes &amp; storage rules ready.</span>
+      <button type="button" onclick="saveSiteSettingsSection('media', this)" class="btn-primary glow-emerald w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-xs font-semibold cursor-pointer border border-[#10b981]/40" style="color: #07080a !important; text-decoration: none !important;">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="#07080a" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        <span style="color: #07080a !important;">Save Media Settings</span>
+      </button>
+    </div>
+  </section>
+</div>
+
+<!-- Panel: 6. Permalinks Settings -->
+<div class="tab-panel hidden" data-purpose="permalinks-settings-card" id="tab-panel-permalinks">
+  <section class="card-surface rounded-xl p-5 sm:p-7 shadow-luxury-card space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#21242d]">
+      <div>
+        <span class="text-[10px] font-mono uppercase tracking-[0.18em] text-emerald-400 font-semibold">06 · SEO URL Architecture</span>
+        <h2 class="text-xl sm:text-2xl font-normal text-white mt-0.5 font-serif" style="font-family: 'Cormorant Garamond', Georgia, serif;">Permalink Settings</h2>
+        <p class="text-xs text-[#9ca3af] font-sans mt-0.5">Controls the URL structure of your posts, pages, categories, and tags.</p>
+      </div>
+      <button type="button" onclick="resetSiteSettingsSection('permalinks')" class="btn-secondary px-3 py-2 rounded-lg text-[11px] font-medium cursor-pointer self-start sm:self-auto">Reset Permalinks</button>
+    </div>
+
+    <!-- Common Settings -->
+    <div class="space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <label class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Common Settings</label>
+        <div class="px-3 py-1.5 rounded-lg bg-[#090a0d] border border-[#21242d] text-[11px] font-mono text-[#9ca3af]">
+          Live Preview: <span id="ss-permalink-preview" class="text-emerald-400">https://www.fixpare.com/sample-post/</span>
+        </div>
+      </div>
+
+      <div class="space-y-2.5 text-xs">
+        <label class="p-3.5 rounded-xl bg-[#171920] border border-[#21242d] flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer hover:border-emerald-500/40">
+          <span class="flex items-center gap-2.5">
+            <input type="radio" name="ss_permalink_structure" value="plain" class="accent-emerald-500" onchange="syncPermalinkPreview()">
+            <span class="font-semibold text-white">Plain</span>
+          </span>
+          <code class="font-mono text-[11px] text-[#9ca3af]">https://www.fixpare.com/?p=123</code>
+        </label>
+
+        <label class="p-3.5 rounded-xl bg-[#171920] border border-[#21242d] flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer hover:border-emerald-500/40">
+          <span class="flex items-center gap-2.5">
+            <input type="radio" name="ss_permalink_structure" value="day_and_name" class="accent-emerald-500" onchange="syncPermalinkPreview()">
+            <span class="font-semibold text-white">Day and name</span>
+          </span>
+          <code class="font-mono text-[11px] text-[#9ca3af]">https://www.fixpare.com/2026/12/01/sample-post/</code>
+        </label>
+
+        <label class="p-3.5 rounded-xl bg-[#171920] border border-[#21242d] flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer hover:border-emerald-500/40">
+          <span class="flex items-center gap-2.5">
+            <input type="radio" name="ss_permalink_structure" value="month_and_name" class="accent-emerald-500" onchange="syncPermalinkPreview()">
+            <span class="font-semibold text-white">Month and name</span>
+          </span>
+          <code class="font-mono text-[11px] text-[#9ca3af]">https://www.fixpare.com/2026/12/sample-post/</code>
+        </label>
+
+        <label class="p-3.5 rounded-xl bg-[#171920] border border-[#21242d] flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer hover:border-emerald-500/40">
+          <span class="flex items-center gap-2.5">
+            <input type="radio" name="ss_permalink_structure" value="numeric" class="accent-emerald-500" onchange="syncPermalinkPreview()">
+            <span class="font-semibold text-white">Numeric</span>
+          </span>
+          <code class="font-mono text-[11px] text-[#9ca3af]">https://www.fixpare.com/archives/123</code>
+        </label>
+
+        <label class="p-3.5 rounded-xl bg-[#171920] border border-[#21242d] flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer hover:border-emerald-500/40">
+          <span class="flex items-center gap-2.5">
+            <input type="radio" name="ss_permalink_structure" value="post_name" class="accent-emerald-500" onchange="syncPermalinkPreview()">
+            <span class="font-semibold text-white">Post name</span>
+            <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 uppercase">SEO Recommended</span>
+          </span>
+          <code class="font-mono text-[11px] text-[#9ca3af]">https://www.fixpare.com/sample-post/</code>
+        </label>
+
+        <div class="p-3.5 rounded-xl bg-[#171920] border border-[#21242d] space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <label class="flex items-center gap-2.5 cursor-pointer shrink-0">
+              <input type="radio" name="ss_permalink_structure" value="custom" class="accent-emerald-500" onchange="syncPermalinkPreview()">
+              <span class="font-semibold text-white">Custom Structure</span>
+            </label>
+            <input id="ss-permalinks-custom_structure" type="text" oninput="selectCustomPermalinkAndSync()" class="glass-input w-full sm:w-80 rounded-lg py-2 px-3 text-xs font-mono" placeholder="/%category%/%postname%/">
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[10px] font-mono text-[#9ca3af] mr-1">Available tags:</span>
+            <button type="button" onclick="appendPermalinkTag('%year%')" class="px-2 py-1 rounded bg-[#111317] border border-[#21242d] hover:border-emerald-500/50 text-[10px] font-mono text-emerald-300 cursor-pointer">%year%</button>
+            <button type="button" onclick="appendPermalinkTag('%monthnum%')" class="px-2 py-1 rounded bg-[#111317] border border-[#21242d] hover:border-emerald-500/50 text-[10px] font-mono text-emerald-300 cursor-pointer">%monthnum%</button>
+            <button type="button" onclick="appendPermalinkTag('%day%')" class="px-2 py-1 rounded bg-[#111317] border border-[#21242d] hover:border-emerald-500/50 text-[10px] font-mono text-emerald-300 cursor-pointer">%day%</button>
+            <button type="button" onclick="appendPermalinkTag('%hour%')" class="px-2 py-1 rounded bg-[#111317] border border-[#21242d] hover:border-emerald-500/50 text-[10px] font-mono text-emerald-300 cursor-pointer">%hour%</button>
+            <button type="button" onclick="appendPermalinkTag('%minute%')" class="px-2 py-1 rounded bg-[#111317] border border-[#21242d] hover:border-emerald-500/50 text-[10px] font-mono text-emerald-300 cursor-pointer">%minute%</button>
+            <button type="button" onclick="appendPermalinkTag('%second%')" class="px-2 py-1 rounded bg-[#111317] border border-[#21242d] hover:border-emerald-500/50 text-[10px] font-mono text-emerald-300 cursor-pointer">%second%</button>
+            <button type="button" onclick="appendPermalinkTag('%post_id%')" class="px-2 py-1 rounded bg-[#111317] border border-[#21242d] hover:border-emerald-500/50 text-[10px] font-mono text-emerald-300 cursor-pointer">%post_id%</button>
+            <button type="button" onclick="appendPermalinkTag('%postname%')" class="px-2 py-1 rounded bg-[#111317] border border-[#21242d] hover:border-emerald-500/50 text-[10px] font-mono text-emerald-300 cursor-pointer">%postname%</button>
+            <button type="button" onclick="appendPermalinkTag('%category%')" class="px-2 py-1 rounded bg-[#111317] border border-[#21242d] hover:border-emerald-500/50 text-[10px] font-mono text-emerald-300 cursor-pointer">%category%</button>
+            <button type="button" onclick="appendPermalinkTag('%author%')" class="px-2 py-1 rounded bg-[#111317] border border-[#21242d] hover:border-emerald-500/50 text-[10px] font-mono text-emerald-300 cursor-pointer">%author%</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Optional Bases -->
+    <div class="pt-4 border-t border-[#21242d] grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="space-y-1.5">
+        <label for="ss-permalinks-category_base" class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Category Base (Optional)</label>
+        <input id="ss-permalinks-category_base" type="text" class="glass-input w-full rounded-lg py-2.5 px-3.5 text-xs font-mono" placeholder="/category/">
+        <p class="text-[11px] text-[#787d87]">Customizes the URL prefix for category archives (default <code class="font-mono text-emerald-400">/category/</code>).</p>
+      </div>
+      <div class="space-y-1.5">
+        <label for="ss-permalinks-tag_base" class="block text-xs font-mono uppercase tracking-[0.14em] text-[#9ca3af] font-semibold">Tag Base (Optional)</label>
+        <input id="ss-permalinks-tag_base" type="text" class="glass-input w-full rounded-lg py-2.5 px-3.5 text-xs font-mono" placeholder="/tag/">
+        <p class="text-[11px] text-[#787d87]">Customizes the URL prefix for tag archives (default <code class="font-mono text-emerald-400">/tag/</code>).</p>
+      </div>
+    </div>
+
+    <div class="flex flex-col sm:flex-row items-center justify-between pt-4 border-t border-[#21242d] gap-3">
+      <span class="text-[11px] font-mono text-[#9ca3af]" id="ss-status-permalinks">URL rewrite structure ready.</span>
+      <button type="button" onclick="saveSiteSettingsSection('permalinks', this)" class="btn-primary glow-emerald w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-xs font-semibold cursor-pointer border border-[#10b981]/40" style="color: #07080a !important; text-decoration: none !important;">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="#07080a" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        <span style="color: #07080a !important;">Save Permalink Settings</span>
+      </button>
+    </div>
+  </section>
+</div>

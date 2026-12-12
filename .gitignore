@@ -1,0 +1,15 @@
+# Python / Django
+__pycache__/
+*.py[cod]
+*$py.class
+*.log
+.env
+.env.local
+.env.*
+.venv
+env/
+venv/
+.DS_Store
+
+# Staticfiles build cache
+*.tsbuildinfo

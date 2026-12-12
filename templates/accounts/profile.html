@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-5">
+        <div>
+            <span class="text-[11px] font-mono uppercase text-emerald-400">{{ request.user.get_account_tier_display }}</span>
+            <h1 class="font-serif text-3xl sm:text-4xl text-white mt-1">{{ request.user.shop_name|default:request.user.get_full_name|default:request.user.email }}</h1>
+            <p class="text-xs font-mono text-neutral-400 mt-1">{{ request.user.email }}{% if request.user.gst_number %} • GSTIN: {{ request.user.gst_number }}{% endif %}</p>
+        </div>
+        <div class="flex items-center gap-2.5">
+            <a href="{% url 'accounts:addresses' %}" class="px-3.5 py-2 rounded-lg bg-[#171920] border border-[#21242d] text-xs text-neutral-200">Saved Addresses</a>
+            <a href="{% url 'accounts:logout' %}" class="px-3.5 py-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">Sign Out</a>
+        </div>
+    </div>
+
+    <div class="card-surface rounded-2xl p-6 space-y-4">
+        <h2 class="font-serif text-2xl text-white">Recent Wholesale Orders</h2>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-white/[0.06] text-[11px] font-mono uppercase text-neutral-400">
+                        <th class="py-3 px-3">Order #</th>
+                        <th class="py-3 px-3">Date</th>
+                        <th class="py-3 px-3">Status</th>
+                        <th class="py-3 px-3 text-right">Total</th>
+                        <th class="py-3 px-3 text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-white/[0.04]">
+                    {% for ord in orders %}
+                    <tr>
+                        <td class="py-3 px-3 font-mono font-bold text-cyan-300">#{{ ord.order_number }}</td>
+                        <td class="py-3 px-3 font-mono text-neutral-400">{{ ord.created_at|date:"M d, Y" }}</td>
+                        <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full bg-[#171920] border border-white/[0.08] text-neutral-200">{{ ord.get_status_display }}</span></td>
+                        <td class="py-3 px-3 text-right font-mono text-white" data-usd-price="{{ ord.total_amount }}">${{ ord.total_amount }}</td>
+                        <td class="py-3 px-3 text-right"><a href="{% url 'orders:order_detail' ord.order_number %}" class="text-emerald-400 hover:underline">View →</a></td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="py-8 text-center text-neutral-400">No wholesale orders placed yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

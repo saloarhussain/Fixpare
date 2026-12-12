@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Homepage Studio | Fixpare B2B Hub</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    a, a *, a:hover, button, button *, button:hover {
+      text-decoration: none !important;
+      text-decoration-line: none !important;
+    }
+    html, body {
+      background-color: #07080a;
+      color: #f3f4f6;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+    .glow-emerald {
+      box-shadow: 0 0 20px -3px rgba(16, 185, 129, 0.35);
+    }
+    .btn-primary {
+      background-color: #10b981;
+      color: #07080a !important;
+      font-weight: 600;
+      border-radius: 0.5rem;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      transition: all 0.2s ease;
+    }
+    .btn-primary:hover {
+      background-color: #34d399;
+      color: #07080a !important;
+    }
+    .btn-secondary {
+      background-color: #171920;
+      color: #e5e5e5;
+      border: 1px solid #21242d;
+      border-radius: 0.5rem;
+      transition: all 0.15s ease;
+    }
+    .btn-secondary:hover {
+      background-color: #21242d;
+      color: #ffffff;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d0e10;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2a2b2f;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #10b981;
+    }
+  </style>
+</head>
+<body data-hp-studio-mode="dedicated" class="h-screen w-screen overflow-hidden flex flex-col bg-[#07080a] text-[#f3f4f6] antialiased selection:bg-emerald-500/20 selection:text-emerald-300">
+
+  <!-- TOP STUDIO BAR -->
+  <header class="shrink-0 bg-[#0c0d10] border-b border-white/[0.08] px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 z-30">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <a href="/admin/orders/order/" class="btn-secondary inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium cursor-pointer" title="Back to Atelier OMS">
+        <span>←</span>
+        <span class="hidden sm:inline">Back to Admin</span>
+      </a>
+
+      <div class="h-5 w-px bg-white/[0.08] hidden sm:block"></div>
+
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-mono uppercase tracking-wider font-semibold shrink-0">Elementor Studio</span>
+        <h1 class="text-base sm:text-lg font-normal text-white truncate m-0" style="font-family: 'Cormorant Garamond', Georgia, serif; color: #ffffff;">
+          Homepage Editor
+        </h1>
+        <span id="hpSyncBadge" class="hidden md:inline text-[11px] font-mono text-[#9ca3af] truncate">Synced with live storefront</span>
+      </div>
+    </div>
+
+    <!-- Center Viewport & Edit Controls -->
+    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <button type="button" onclick="toggleHpInspectorDrawer()" class="btn-secondary inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-mono cursor-pointer" title="Toggle Inspector Panel">
+        <span>◧</span>
+        <span id="hpInspectorToggleText">Hide Panel</span>
+      </button>
+
+      <div class="inline-flex items-center p-0.5 rounded-lg bg-[#07080a] border border-[#21242d]">
+        <button type="button" onclick="setHpPreviewDevice('mobile')" id="hpDevMobile" class="hp-dev-btn px-2.5 py-1 rounded text-[11px] font-mono text-[#9ca3af] hover:text-white border border-transparent cursor-pointer">Mobile</button>
+        <button type="button" onclick="setHpPreviewDevice('tablet')" id="hpDevTablet" class="hp-dev-btn px-2.5 py-1 rounded text-[11px] font-mono text-[#9ca3af] hover:text-white border border-transparent cursor-pointer">Tablet</button>
+        <button type="button" onclick="setHpPreviewDevice('desktop')" id="hpDevDesktop" class="hp-dev-btn px-2.5 py-1 rounded text-[11px] font-mono bg-[#171920] text-emerald-400 border border-emerald-500/35 cursor-pointer">Desktop</button>
+      </div>
+
+      <span id="hpPreviewWidthLabel" class="hidden xl:inline-block text-[10px] font-mono text-[#9ca3af] px-2 py-1 rounded bg-[#171920] border border-[#21242d] whitespace-nowrap">1440px Desktop</span>
+
+      <button type="button" onclick="toggleHpVisualEditMode()" id="hpVisualEditToggleBtn" title="Toggle Click-to-Edit directly on the preview" class="btn-primary glow-emerald inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold font-sans cursor-pointer" style="background-color: #10b981; color: #07080a !important;">
+        <span style="color: #07080a !important;">✦ Click-to-Edit</span>
+      </button>
+    </div>
+
+    <!-- Right Publish & Utility Actions -->
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <div class="inline-flex items-center rounded-lg bg-[#07080a] border border-[#21242d] p-0.5">
+        <button type="button" id="hpUndoBtn" onclick="undoHomepageChange()" disabled title="Undo (Ctrl+Z)" class="px-2 py-1 rounded text-[11px] font-mono text-neutral-200 hover:bg-[#171920] hover:text-white disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition">↶ Undo</button>
+        <button type="button" id="hpRedoBtn" onclick="redoHomepageChange()" disabled title="Redo (Ctrl+Y)" class="px-2 py-1 rounded text-[11px] font-mono text-neutral-200 hover:bg-[#171920] hover:text-white disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition">↷ Redo</button>
+      </div>
+      <button type="button" onclick="reloadHpPreviewFrame()" class="btn-secondary px-2.5 py-1.5 text-[11px] font-mono cursor-pointer" title="Reload Live Preview">↻</button>
+      <button type="button" onclick="resetHomepageContent()" class="btn-secondary hidden sm:inline-flex px-2.5 py-1.5 text-[11px] font-medium cursor-pointer">Reset Defaults</button>
+      <a href="/" target="_blank" class="btn-secondary inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium">
+        <span class="hidden sm:inline">Live Site</span>
+        <span>↗</span>
+      </a>
+      <button type="button" onclick="saveHomepageContent()" id="saveHomepageContentBtn" class="btn-primary glow-emerald inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-1.5 text-xs font-semibold font-sans cursor-pointer" style="background-color: #10b981; color: #07080a !important;">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="#07080a" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+        <span style="color: #07080a !important; font-weight: 600;">Save &amp; Publish</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- FULL-SCREEN ELEMENTOR WORKSPACE -->
+  <div class="flex-1 min-h-0 flex overflow-hidden">
+
+    <!-- Left Collapsible Inspector Drawer -->
+    <aside id="hpInspectorDrawer" class="w-[320px] sm:w-[350px] xl:w-[360px] shrink-0 bg-[#0c0d10] border-r border-white/[0.08] flex flex-col min-h-0 overflow-hidden">
+      <div class="p-3 border-b border-white/[0.06] space-y-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <input type="text" id="hpSectionSearch" oninput="filterHpSections(this.value)" placeholder="Filter sections or fields..." class="w-full px-3 py-1.5 rounded-lg bg-[#07080a] border border-[#21242d] text-white text-xs font-sans placeholder-[#6b7280] focus:border-emerald-500 focus:outline-none">
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <div id="hpVisualEditHint" class="text-[10px] text-[#9ca3af] font-sans leading-snug">
+            <span>Click any text, badge, button, icon, link, or image directly inside the preview to edit inline.</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="toggleAllHpSections(true)" class="btn-secondary px-2 py-1 text-[10px] font-mono cursor-pointer">Expand</button>
+            <button type="button" onclick="toggleAllHpSections(false)" class="btn-secondary px-2 py-1 text-[10px] font-mono cursor-pointer">Collapse</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="homepageBuilderSections" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
+    </aside>
+
+    <!-- Draggable Split Divider -->
+    <div id="hpDrawerResizer" title="Drag to resize inspector panel" class="hidden md:flex w-1.5 shrink-0 bg-[#111317] hover:bg-emerald-500/60 border-r border-white/[0.06] cursor-col-resize items-center justify-center transition-colors select-none z-20">
+      <div class="w-0.5 h-8 rounded-full bg-white/20 pointer-events-none"></div>
+    </div>
+
+    <!-- Right Full-Viewport Live Storefront Canvas -->
+    <main id="hpPreviewStage" class="flex-1 min-w-0 h-full flex items-center justify-center bg-[#07080a] p-0 overflow-hidden relative">
+      <div id="hpPreviewFrameWrap" class="relative w-full h-full transition-[width,height] duration-200 overflow-hidden bg-[#FCF1E3] shadow-2xl">
+        <iframe id="homepagePreviewFrame" data-src="/?builder_preview=1" title="Fixpare Live Homepage Preview" class="block w-full h-full border-0 bg-[#FCF1E3] origin-top-left"></iframe>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Toast Notification Popup -->
+  <div id="atelierToast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none bg-[#181a22] border border-[#2d3240] text-zinc-100 px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs font-medium font-sans">
+    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+    <span id="toastMessage">Action completed</span>
+  </div>
+
+  {{ storefront_theme|json_script:"storefrontThemeData" }}
+  <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const toast = document.getElementById('atelierToast');
+    const toastMsg = document.getElementById('toastMessage');
+    let toastTimer = null;
+    function showToast(text) {
+      if (!toast || !toastMsg) return;
+      toastMsg.textContent = text;
+      toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+      }, 2400);
+    }
+
+    let heroThemeState = {};
+    try {
+      const rawThemeEl = document.getElementById('storefrontThemeData');
+      if (rawThemeEl && rawThemeEl.textContent) {
+        heroThemeState = JSON.parse(rawThemeEl.textContent);
+      }
+    } catch (e) {}
+
+    function getCsrfToken() {
+      const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+      return match ? decodeURIComponent(match[1]) : '';
+    }
+
+    async function parseJsonSafe(resp) {
+      const raw = await resp.text();
+      try {
+        return JSON.parse(raw);
+      } catch (e) {
+        return { status: 'error', message: `Server returned HTTP ${resp.status}` };
+      }
+    }
+
+    async function compressSiteImageIfNeeded(file) {
+      if (file.size <= 2.5 * 1024 * 1024) return file;
+      return new Promise((resolve) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const ratio = Math.min(1600 / img.width, 1600 / img.height, 1);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * ratio);
+          canvas.height = Math.round(img.height * ratio);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob((blob) => resolve(blob || file), 'image/webp', 0.86);
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+        img.src = url;
+      });
+    }
+
+{% include "admin/includes/homepage_builder_js.html" %}
+
+    if (window.innerWidth < 768) {
+      window.toggleHpInspectorDrawer(false);
+    }
+
+    // Draggable Left Inspector Resizer
+    const drawerEl = document.getElementById('hpInspectorDrawer');
+    const resizerEl = document.getElementById('hpDrawerResizer');
+    const previewFrameEl = document.getElementById('homepagePreviewFrame');
+    if (drawerEl && resizerEl) {
+      let draggingDrawer = false;
+      resizerEl.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        draggingDrawer = true;
+        document.body.style.cursor = 'col-resize';
+        if (previewFrameEl) previewFrameEl.style.pointerEvents = 'none';
+      });
+      document.addEventListener('mousemove', (e) => {
+        if (!draggingDrawer) return;
+        const nextW = Math.max(260, Math.min(560, e.clientX));
+        drawerEl.style.width = `${nextW}px`;
+        window.applyHpPreviewScale();
+      });
+      document.addEventListener('mouseup', () => {
+        if (draggingDrawer) {
+          draggingDrawer = false;
+          document.body.style.cursor = '';
+          if (previewFrameEl) previewFrameEl.style.pointerEvents = '';
+          window.applyHpPreviewScale();
+        }
+      });
+    }
+
+    window.ensureHpPreviewLoaded();
+  });
+  </script>
+</body>
+</html>

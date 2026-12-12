@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+    <div class="text-center space-y-2">
+        <span class="text-[11px] font-mono uppercase tracking-wider text-emerald-400">Real-Time Hub Telemetry</span>
+        <h1 class="font-serif text-3xl sm:text-4xl text-white">Track Wholesale Dispatch</h1>
+        <p class="text-xs sm:text-sm text-neutral-400">Enter your Fixpare order reference (e.g., FXP-202612-XXXXXX) to inspect bench QC and courier progress.</p>
+    </div>
+
+    <form method="get" class="card-surface rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row gap-3">
+        <input type="text" name="order_number" value="{{ input_order_number }}" placeholder="Order # (e.g. FXP-202612-AB12CD)" class="flex-1 glass-input rounded-xl px-4 py-2.5 text-xs font-mono uppercase">
+        <input type="email" name="email" value="{{ input_email }}" placeholder="Shop email (optional)" class="flex-1 glass-input rounded-xl px-4 py-2.5 text-xs">
+        <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#07080a] font-semibold text-xs glow-emerald cursor-pointer" style="color:#07080a !important;">Track Order</button>
+    </form>
+
+    {% if error_msg %}
+    <div class="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">{{ error_msg }}</div>
+    {% endif %}
+
+    {% if order %}
+    <div class="card-surface rounded-2xl p-6 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-white/[0.06]">
+            <div>
+                <div class="text-xs font-mono text-cyan-400">#{{ order.order_number }}</div>
+                <h2 class="font-serif text-2xl text-white">{{ order.shop_name|default:order.full_name }}</h2>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">{{ order.get_status_display }}</span>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2 text-center text-[11px] font-mono">
+            <div class="p-2.5 rounded-xl {% if order.status_step_index >= 1 %}bg-emerald-500/15 text-emerald-300 border border-emerald-500/30{% else %}bg-[#0c0d10] text-neutral-500{% endif %}">1. Confirmed</div>
+            <div class="p-2.5 rounded-xl {% if order.status_step_index >= 2 %}bg-emerald-500/15 text-emerald-300 border border-emerald-500/30{% else %}bg-[#0c0d10] text-neutral-500{% endif %}">2. Bench QC</div>
+            <div class="p-2.5 rounded-xl {% if order.status_step_index >= 3 %}bg-emerald-500/15 text-emerald-300 border border-emerald-500/30{% else %}bg-[#0c0d10] text-neutral-500{% endif %}">3. In Transit</div>
+            <div class="p-2.5 rounded-xl {% if order.status_step_index >= 4 %}bg-emerald-500/15 text-emerald-300 border border-emerald-500/30{% else %}bg-[#0c0d10] text-neutral-500{% endif %}">4. Delivered</div>
+        </div>
+
+        <div class="space-y-3">
+            <h3 class="text-xs font-mono uppercase text-neutral-400">Dispatch Timeline</h3>
+            {% for upd in order.status_updates.all %}
+            <div class="p-3.5 rounded-xl bg-[#0c0d10] border border-white/[0.05] flex items-start justify-between gap-4 text-xs">
+                <div>
+                    <div class="font-semibold text-white">{{ upd.title }}</div>
+                    <div class="text-neutral-400 mt-0.5">{{ upd.description }}</div>
+                    <div class="text-[10px] font-mono text-emerald-400 mt-1">{{ upd.location }}</div>
+                </div>
+                <span class="text-[10px] font-mono text-neutral-500 whitespace-nowrap">{{ upd.timestamp|date:"M d, H:i" }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

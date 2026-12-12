@@ -1,0 +1,113 @@
+{% load static %}
+<article class="group card-surface-interactive rounded-2xl overflow-hidden flex flex-col justify-between relative" data-product-id="{{ prod.id }}">
+    <!-- Image & Telemetry Badges -->
+    <div class="relative aspect-[4/3] overflow-hidden bg-[#080b11] select-none border-b border-slate-400/10"
+         id="card-media-{{ prod.id }}"
+         data-card-id="{{ prod.id }}"
+         data-images='{{ prod.images_json|safe }}'
+         data-current="0">
+
+        <a href="{{ prod.get_absolute_url }}" class="block w-full h-full relative" tabindex="-1">
+            <img src="{{ prod.primary_image }}"
+                 alt="{{ prod.title }}"
+                 id="card-img-{{ prod.id }}"
+                 data-primary="{{ prod.primary_image }}"
+                 data-secondary="{{ prod.secondary_image }}"
+                 class="w-full h-full object-cover transition-all duration-500 ease-out group-hover:scale-105 opacity-95 group-hover:opacity-100"
+                 onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1597740985671-2a8a3b80502e?auto=format&fit=crop&w=800&q=80';"
+                 loading="lazy">
+        </a>
+
+        <!-- Top-Left Signal Badge -->
+        <div class="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 pointer-events-none">
+            {% if prod.is_bestseller %}
+            <span class="inline-flex items-center gap-1 bg-emerald-500 text-[#06090d] text-[10px] font-mono font-bold tracking-wider uppercase px-2 py-0.5 rounded shadow-sm">
+                FAST MOVER
+            </span>
+            {% elif prod.is_new_arrival %}
+            <span class="inline-flex items-center gap-1 bg-[#0c1018]/90 text-cyan-300 border border-cyan-400/40 text-[10px] font-mono font-bold tracking-wider uppercase px-2 py-0.5 rounded shadow-sm backdrop-blur-sm">
+                NEW STOCK
+            </span>
+            {% elif prod.discount_percent > 0 %}
+            <span class="inline-flex items-center gap-1 bg-amber-400 text-[#06090d] text-[10px] font-mono font-bold tracking-wider uppercase px-2 py-0.5 rounded shadow-sm">
+                -{{ prod.discount_percent }}%
+            </span>
+            {% endif %}
+        </div>
+
+        <!-- Top-Right Live Stock Indicator -->
+        <div class="absolute top-2.5 right-2.5 z-10 pointer-events-none">
+            {% if prod.inventory > 10 %}
+            <span class="inline-flex items-center gap-1.5 bg-[#07090d]/85 text-emerald-400 border border-emerald-500/30 text-[10px] font-mono px-2 py-0.5 rounded backdrop-blur-sm">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                {{ prod.inventory }} pcs
+            </span>
+            {% elif prod.inventory > 0 %}
+            <span class="inline-flex items-center gap-1.5 bg-[#07090d]/85 text-amber-300 border border-amber-500/30 text-[10px] font-mono px-2 py-0.5 rounded backdrop-blur-sm">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                Low: {{ prod.inventory }}
+            </span>
+            {% else %}
+            <span class="inline-flex items-center gap-1 bg-[#07090d]/85 text-rose-400 border border-rose-500/30 text-[10px] font-mono px-2 py-0.5 rounded backdrop-blur-sm">
+                Out of Stock
+            </span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Component Details -->
+    <div class="p-4 flex flex-col flex-1 justify-between space-y-3">
+        <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2 text-[10px] font-mono">
+                <span class="truncate text-cyan-400 font-semibold">{{ prod.sku }}</span>
+                <span class="px-2 py-0.5 rounded bg-[#161d2b] border border-slate-400/15 text-slate-200 truncate max-w-[135px]">{{ prod.karat_metal }}</span>
+            </div>
+
+            <h3 class="font-display text-[15px] font-semibold text-white line-clamp-2 leading-snug group-hover:text-cyan-300 transition">
+                <a href="{{ prod.get_absolute_url }}">{{ prod.title }}</a>
+            </h3>
+
+            {% if prod.chain_length_or_size %}
+            <p class="text-[11px] font-mono text-slate-400 truncate">
+                Fit: {{ prod.chain_length_or_size }}
+            </p>
+            {% endif %}
+
+            <div class="pt-1 flex items-baseline justify-between gap-2">
+                <div class="flex items-baseline gap-2">
+                    <span class="text-base sm:text-lg font-mono font-bold text-white" data-usd-price="{{ prod.price }}">${{ prod.price }}</span>
+                    {% if prod.compare_at_price %}
+                    <span class="text-xs font-mono text-slate-500 line-through" data-usd-price="{{ prod.compare_at_price }}">${{ prod.compare_at_price }}</span>
+                    {% endif %}
+                </div>
+                <span class="text-[10px] font-mono text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 px-1.5 py-0.5 rounded">
+                    {{ prod.wholesale_min_qty }}+ pcs: -{{ prod.wholesale_discount_pct }}%
+                </span>
+            </div>
+        </div>
+
+        <div class="pt-2.5 border-t border-slate-400/10 flex items-center gap-2">
+            <form action="{% url 'orders:add_to_cart' prod.id %}" method="POST" class="flex-1 min-w-0">
+                {% csrf_token %}
+                <input type="hidden" name="quantity" value="1">
+                <input type="hidden" name="material" value="{{ prod.karat_metal }}">
+                <input type="hidden" name="size" value="Single Unit (1 pc)">
+                <button type="submit"
+                        class="btn-primary w-full py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                        style="color: #06090d !important;">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="#06090d" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+                    </svg>
+                    <span>Add to Cart</span>
+                </button>
+            </form>
+            <a href="{% url 'core:toggle_wishlist' prod.id %}"
+               class="btn-secondary p-2 rounded-lg flex-shrink-0"
+               title="Save to Shop Reorder List">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
+                </svg>
+            </a>
+        </div>
+    </div>
+</article>

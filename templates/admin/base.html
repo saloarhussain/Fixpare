@@ -1,0 +1,851 @@
+{% load i18n static tz %}<!DOCTYPE html>
+{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as LANGUAGE_BIDI %}
+<html lang="{{ LANGUAGE_CODE|default:"en-us" }}" dir="{{ LANGUAGE_BIDI|yesno:'rtl,ltr,auto' }}" class="dark">
+<head>
+<title>{% block title %}{% endblock %} | Fixpare B2B Supply Administration</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+
+<!-- Tailwind CSS v3 -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          obsidian: {
+            DEFAULT: '#07080a',
+            950: '#07080a',
+            900: '#0c0d10',
+            850: '#111317',
+            800: '#171920',
+            700: '#21242d',
+            600: '#2f3440',
+            canvas: '#07080a',
+            surface: '#0c0d10',
+            card: '#111317',
+            hover: '#171920',
+            border: '#21242d',
+          },
+          champagne: {
+            DEFAULT: '#cca55a',
+            100: '#fbf7ee',
+            200: '#f4ebd4',
+            300: '#ebd9b0',
+            400: '#dfc287',
+            500: '#cca55a',
+          },
+          emerald: {
+            DEFAULT: '#10b981',
+            400: '#34d399',
+            500: '#10b981',
+            600: '#059669',
+            950: '#022c22',
+            cta: '#10b981',
+            glow: 'rgba(16, 185, 129, 0.15)',
+            muted: 'rgba(16, 185, 129, 0.12)',
+          },
+          primary: '#10b981',
+          "primary-light": '#34d399',
+          secondary: '#dfc287',
+          "gold-accent": '#cca55a',
+          amber: {
+            DEFAULT: '#fbbf24',
+            400: '#fbbf24',
+            warm: '#f2daae',
+          },
+          "text-platinum": '#f3f4f6',
+          "text-muted": '#9ca3af',
+          "text-inactive": '#6b7280',
+          neutral: {
+            100: '#f5f5f5',
+            200: '#e5e5e5',
+            300: '#d4d4d4',
+            400: '#a3a3a3',
+            500: '#737373',
+            primary: '#f3f4f6',
+            body: '#9ca3af',
+            muted: '#6b7280',
+          }
+        },
+        fontFamily: {
+          serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+          display: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+          sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'monospace'],
+          "mono-luxury": ['"JetBrains Mono"', 'monospace']
+        }
+      }
+    }
+  };
+</script>
+
+<link rel="stylesheet" href="{% static 'admin/css/base.css' %}">
+<link rel="stylesheet" href="{% static 'admin/css/dark_mode.css' %}">
+<link rel="stylesheet" href="{% static 'css/admin_shopify.css' %}">
+
+<style>
+/* ========================================================
+   ATELIER VAULT UNIFIED APP SHELL & RESET OVERRIDES
+   ======================================================== */
+/* Zero Bullet Reset: Eradicate all Django base.css bullet dots in sidebar */
+#desktop-sidebar ul,
+#desktop-sidebar ol,
+#desktop-sidebar li,
+.atelier-desktop-sidebar ul,
+.atelier-desktop-sidebar ol,
+.atelier-desktop-sidebar li,
+#mobile-drawer ul,
+#mobile-drawer li {
+  list-style: none !important;
+  list-style-type: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+#desktop-sidebar li::before,
+#desktop-sidebar li::after,
+.atelier-desktop-sidebar li::before,
+.atelier-desktop-sidebar li::after {
+  content: none !important;
+  display: none !important;
+}
+
+/* Enforce 64px height and alignment on header */
+header[data-purpose="top-header"],
+.atelier-universal-top-header {
+  height: 64px !important;
+  min-height: 64px !important;
+  max-height: 64px !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+/* Universal Underline Killer: Wipe out all default Django & browser link underlines */
+a,
+a *,
+a:link,
+a:visited,
+a:hover,
+a:hover *,
+a:focus,
+a:active,
+.atelier-app-root a,
+#content a,
+#content-start a,
+#atelier-main-shell a,
+#desktopSidebar a,
+#mobileDrawerPanel a,
+header a,
+.card-surface a,
+.dashboard a,
+.shopify-dashboard-page a,
+.titles-and-tools a {
+  text-decoration: none !important;
+  text-decoration-line: none !important;
+}
+
+/* Glassmorphism, Luxury Surfaces & Glows matching code.html */
+.card-surface {
+  background: linear-gradient(145deg, rgba(23, 25, 32, 0.7) 0%, rgba(17, 19, 23, 0.95) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  backdrop-filter: blur(12px) !important;
+}
+.card-surface:hover {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+.glow-emerald {
+  box-shadow: 0 0 20px -3px rgba(16, 185, 129, 0.25) !important;
+}
+.luxury-gold-border {
+  border: 1px solid rgba(204, 165, 90, 0.28) !important;
+}
+.glass-input,
+input.glass-input,
+input[name="q"],
+input[type="text"],
+input[type="search"],
+[type='text'],
+[type='search'] {
+  background-color: #111317 !important;
+  background: #111317 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #f3f4f6 !important;
+  color-scheme: dark !important;
+}
+.glass-input:focus,
+input.glass-input:focus,
+input[name="q"]:focus,
+input[type="text"]:focus,
+input[type="search"]:focus,
+[type='text']:focus,
+[type='search']:focus {
+  background-color: #111317 !important;
+  background: #111317 !important;
+  border-color: rgba(16, 185, 129, 0.6) !important;
+  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.4) !important;
+  color: #ffffff !important;
+  outline: none !important;
+}
+input::placeholder,
+textarea::placeholder {
+  color: #9ca3af !important;
+  opacity: 1 !important;
+}
+input:-webkit-autofill,
+input:-webkit-autofill:hover, 
+input:-webkit-autofill:focus, 
+input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 50px #111317 inset !important;
+  -webkit-text-fill-color: #f3f4f6 !important;
+  caret-color: #f3f4f6 !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+html, body {
+  background-color: #0d0e10 !important;
+  color: #f3f4f6 !important;
+  font-family: 'Plus Jakarta Sans', Arimo, Inter, -apple-system, BlinkMacSystemFont, sans-serif !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  min-height: 100vh !important;
+  width: 100% !important;
+}
+
+/* App container: Flex row on desktop, fluid column on mobile */
+#container,
+#container.shopify-app-root,
+#container.atelier-app-root,
+.shopify-app-root {
+  display: flex !important;
+  flex-direction: row !important;
+  width: 100% !important;
+  min-height: 100vh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background-color: #0d0e10 !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box !important;
+}
+
+@media (max-width: 1023px) {
+  #container,
+  #container.shopify-app-root,
+  #container.atelier-app-root,
+  .shopify-app-root {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+  }
+}
+
+/* Neutralize legacy fixed Shopify header and sidebar */
+#header.shopify-top-bar {
+  display: none !important;
+}
+.shopify-persistent-sidebar {
+  display: none !important;
+}
+.shopify-main-shell {
+  display: flex !important;
+  flex-direction: row !important;
+  width: 100% !important;
+  min-height: 100vh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* Clean shared sidebar styling - inherit directly from atelier_sidebar.html without override */
+#desktop-sidebar a,
+#desktop-sidebar a:hover,
+#desktop-sidebar a:focus,
+#desktop-sidebar a:active {
+  text-decoration: none !important;
+  text-decoration-line: none !important;
+}
+
+/* Right Main Content Flex Column */
+#atelier-main-shell {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  min-height: 100vh !important;
+  overflow-x: hidden !important;
+  background-color: #0d0e10 !important;
+}
+@media (max-width: 1023px) {
+  #atelier-main-shell {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    min-width: 0 !important;
+    flex: 1 1 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}
+
+
+
+/* Content canvas takes 100% of flex column width */
+.shopify-content-canvas,
+#content-start.shopify-content-canvas,
+#content-start {
+  margin-left: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  box-sizing: border-box !important;
+}
+
+#content,
+#content.shopify-content-box,
+.shopify-content-box {
+  padding: 1.5rem !important;
+  background: transparent !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+@media (max-width: 1023px) {
+  #content-start,
+  #content,
+  #content.shopify-content-box,
+  .shopify-content-box,
+  #content-main {
+    width: 100% !important;
+    max-width: 100vw !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+  }
+}
+
+@media (max-width: 768px) {
+  #content,
+  #content.shopify-content-box,
+  .shopify-content-box {
+    padding: 0.85rem 0.75rem !important;
+  }
+}
+
+/* Clean Dark Luxury Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0d0e10;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a2b2f;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #10b981;
+}
+html {
+  scrollbar-color: #2a2b2f #0d0e10;
+  scrollbar-width: thin;
+}
+.no-scrollbar::-webkit-scrollbar,
+#desktop-sidebar::-webkit-scrollbar,
+#desktopSidebar::-webkit-scrollbar,
+#mobileDrawerPanel::-webkit-scrollbar,
+#leftNavDrawer::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+.no-scrollbar,
+#desktop-sidebar,
+#desktopSidebar,
+#mobileDrawerPanel,
+#leftNavDrawer {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+
+/* Persistent Docked Desktop Sidebar on >= 1024px */
+@media (min-width: 1024px) {
+  #desktop-sidebar,
+  #desktopSidebar,
+  .atelier-desktop-sidebar {
+    display: flex !important;
+    position: sticky !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 16rem !important;
+    height: 100vh !important;
+    flex-shrink: 0 !important;
+    z-index: 30 !important;
+  }
+  .atelier-mobile-toggle {
+    display: none !important;
+  }
+}
+@media (max-width: 1023px) {
+  #desktop-sidebar,
+  #desktopSidebar,
+  .atelier-desktop-sidebar {
+    display: none !important;
+  }
+  .atelier-mobile-toggle {
+    display: flex !important;
+  }
+}
+
+/* ========================================================
+   UNIVERSAL LUXURY ATELIER THEME RULES FOR ALL CONTENT
+   ======================================================== */
+h1, h2, h3, .font-serif, .shopify-standard-title, .module h2, .module caption, .titles h1, .titles h2, legend {
+  font-family: "Cormorant Garamond", Georgia, serif !important;
+  color: #ffffff !important;
+  letter-spacing: 0.02em !important;
+}
+body, input, textarea, select, button, .font-sans {
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+.font-mono, kbd, code, pre, .tracking-id, .currency-symbol {
+  font-family: "JetBrains Mono", monospace !important;
+}
+
+/* Primary Action Buttons (Add, Save, Create, Fulfill) across ALL dashboard content */
+.btn-primary,
+.object-tools a.addlink,
+.object-tools a.addlink:link,
+.object-tools a.addlink:visited,
+.submit-row input[type="submit"],
+.submit-row input.default,
+.button.default,
+input[type="submit"].default,
+button.bg-emerald-500,
+a.bg-emerald-500,
+button.bg-emerald-400,
+a.bg-emerald-400,
+.btn-emerald,
+.action-btn-primary {
+  background-color: #10b981 !important;
+  background-image: none !important;
+  color: #07080a !important;
+  font-weight: 600 !important;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  font-size: 0.75rem !important;
+  letter-spacing: 0.025em !important;
+  border-radius: 0.5rem !important;
+  box-shadow: 0 0 20px -3px rgba(16, 185, 129, 0.25) !important;
+  border: 1px solid rgba(16, 185, 129, 0.3) !important;
+  text-decoration: none !important;
+  transition: all 0.2s ease !important;
+  cursor: pointer !important;
+  padding: 0.55rem 1.15rem !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.4rem !important;
+}
+.btn-primary:hover,
+.object-tools a.addlink:hover,
+.submit-row input[type="submit"]:hover,
+.submit-row input.default:hover,
+.button.default:hover,
+button.bg-emerald-500:hover,
+a.bg-emerald-500:hover,
+button.bg-emerald-400:hover,
+a.bg-emerald-400:hover {
+  background-color: #34d399 !important;
+  color: #07080a !important;
+  box-shadow: 0 0 25px -2px rgba(16, 185, 129, 0.4) !important;
+}
+
+/* Secondary Action Buttons (History, Cancel, Filters, Secondary Saves) */
+.btn-secondary,
+.object-tools a.historylink,
+.object-tools a:not(.addlink),
+.submit-row input:not([type="submit"]):not(.default),
+.submit-row a:not(.deletelink),
+.button,
+input[type="submit"]:not(.default),
+button.bg-obsidian-800,
+a.bg-obsidian-800,
+.btn-obsidian,
+.action-btn-secondary {
+  background-color: #171920 !important;
+  color: #e5e5e5 !important;
+  border: 1px solid #21242d !important;
+  border-radius: 0.5rem !important;
+  font-weight: 500 !important;
+  font-size: 0.75rem !important;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  text-decoration: none !important;
+  transition: all 0.15s ease !important;
+  cursor: pointer !important;
+  padding: 0.5rem 1rem !important;
+}
+.btn-secondary:hover,
+.object-tools a.historylink:hover,
+button.bg-obsidian-800:hover,
+a.bg-obsidian-800:hover {
+  background-color: #21242d !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+/* Delete / Destructive Buttons */
+.submit-row a.deletelink,
+.deletelink {
+  background: transparent !important;
+  color: #9ca3af !important;
+  border: none !important;
+  font-size: 0.75rem !important;
+  font-weight: 500 !important;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  text-decoration: none !important;
+  transition: color 0.15s ease !important;
+  cursor: pointer !important;
+  padding: 0.5rem 1rem !important;
+}
+.submit-row a.deletelink:hover,
+.deletelink:hover {
+  color: #f87171 !important;
+  background: rgba(239, 68, 68, 0.1) !important;
+}
+
+/* Tables across Django Admin */
+#changelist, .results, .card-table-wrapper {
+  background: linear-gradient(145deg, rgba(23, 25, 32, 0.7) 0%, rgba(17, 19, 23, 0.95) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  border-radius: 0.75rem !important;
+  overflow: hidden !important;
+}
+#result_list thead th, .results thead th {
+  font-family: "JetBrains Mono", monospace !important;
+  font-size: 10px !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase !important;
+  color: #9ca3af !important;
+  border-bottom: 1px solid rgba(33, 36, 45, 0.6) !important;
+  background: transparent !important;
+  padding: 0.75rem 0.75rem !important;
+}
+#result_list tbody tr, .results tbody tr {
+  border-bottom: 1px solid rgba(33, 36, 45, 0.4) !important;
+  transition: background-color 0.15s ease !important;
+  background: transparent !important;
+}
+#result_list tbody tr:hover, .results tbody tr:hover {
+  background-color: rgba(23, 25, 32, 0.6) !important;
+}
+#result_list tbody td,
+#result_list tbody th,
+.results tbody td,
+.results tbody th {
+  color: #e5e5e5 !important;
+  font-size: 0.75rem !important;
+  padding: 0.85rem 0.75rem !important;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  background: transparent !important;
+}
+#result_list tbody td a,
+#result_list tbody th a,
+.results tbody td a,
+.results tbody th a {
+  color: #10b981 !important;
+  font-weight: 500 !important;
+  text-decoration: none !important;
+}
+#result_list tbody td a:hover,
+#result_list tbody th a:hover,
+.results tbody td a:hover,
+.results tbody th a:hover {
+  color: #34d399 !important;
+  text-decoration: none !important;
+}
+
+/* Form Fields across Django Admin */
+.form-row input[type="text"],
+.form-row input[type="email"],
+.form-row input[type="password"],
+.form-row input[type="number"],
+.form-row input[type="url"],
+.form-row input[type="tel"],
+.form-row select,
+.form-row textarea,
+#changelist-search input[type="text"],
+.glass-input {
+  background-color: #111317 !important;
+  background: #111317 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #f3f4f6 !important;
+  border-radius: 0.5rem !important;
+  font-size: 0.75rem !important;
+  padding: 0.55rem 0.85rem !important;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  box-shadow: none !important;
+  color-scheme: dark !important;
+}
+.form-row input:focus,
+.form-row select:focus,
+.form-row textarea:focus,
+#changelist-search input[type="text"]:focus,
+.glass-input:focus {
+  background-color: #111317 !important;
+  background: #111317 !important;
+  border-color: rgba(16, 185, 129, 0.6) !important;
+  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.4) !important;
+  color: #ffffff !important;
+  outline: none !important;
+}
+.form-row label,
+.form-row label.required {
+  color: #9ca3af !important;
+  font-size: 0.75rem !important;
+  font-weight: 500 !important;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+}
+fieldset.module {
+  background: linear-gradient(145deg, rgba(23, 25, 32, 0.7) 0%, rgba(17, 19, 23, 0.95) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  border-radius: 0.75rem !important;
+  padding: 1.25rem !important;
+  margin-bottom: 1.5rem !important;
+}
+fieldset.module h2 {
+  font-family: "Cormorant Garamond", Georgia, serif !important;
+  font-size: 1.25rem !important;
+  color: #ffffff !important;
+  letter-spacing: 0.02em !important;
+  border-bottom: 1px solid rgba(33, 36, 45, 0.6) !important;
+  padding-bottom: 0.75rem !important;
+  margin-bottom: 1rem !important;
+}
+
+</style>
+
+{% block extrastyle %}{% endblock %}
+{% block extrahead %}{% endblock %}
+{% block blockbots %}<meta name="robots" content="NONE,NOARCHIVE">{% endblock %}
+</head>
+
+<body class="bg-[#0d0e10] text-[#f3f4f6] font-sans antialiased min-h-screen selection:bg-emerald-500/20 selection:text-emerald-300 {% if is_popup %}popup{% endif %} {% block bodyclass %}{% endblock %}"
+  data-admin-utc-offset="{% now "Z" %}"
+  data-admin-server-timezone="{% get_current_timezone as time_zone %}{{ time_zone }}">
+<a href="#content-start" class="skip-to-content-link">{% translate 'Skip to main content' %}</a>
+
+<div id="container" class="atelier-app-root flex flex-row flex-1 w-full relative min-h-screen bg-[#0d0e10]">
+
+    <!-- Responsive Filter Overlay -->
+    <div id="shopify-filter-backdrop" class="shopify-filter-backdrop" onclick="toggleChangelistFilter()" aria-hidden="true"></div>
+
+    {% if not is_popup %}
+    {% include "admin/includes/atelier_sidebar.html" %}
+    {% endif %}
+
+    <!-- ==========================================
+         RIGHT MAIN CONTENT AREA
+         ========================================== -->
+    <div id="atelier-main-shell" class="flex-1 min-w-0 flex flex-col min-h-screen overflow-x-hidden">
+      {% if not is_popup %}
+      {% include "admin/includes/atelier_header.html" %}
+      {% endif %}
+
+      <!-- Content Canvas Area -->
+      <main id="content-start" class="flex-1 w-full min-w-0" tabindex="-1">
+          {% if not is_popup %}
+          <!-- Breadcrumbs -->
+          {% block nav-breadcrumbs %}
+          <nav aria-label="Breadcrumb" class="shopify-breadcrumbs-nav px-4 sm:px-6 lg:px-8 pt-4 pb-2">
+              <ol class="shopify-breadcrumbs-list flex items-center gap-2 text-xs font-mono text-zinc-400 tracking-wide">
+                  <li><a href="{% url 'admin:index' %}" class="text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer">Home</a></li>
+                  {% if title %}
+                  <li class="text-zinc-600">›</li>
+                  <li aria-current="page" class="text-zinc-200 font-medium">{{ title }}</li>
+                  {% endif %}
+              </ol>
+          </nav>
+          {% endblock %}
+          {% endif %}
+
+          <!-- Django Alert Messages -->
+          {% block messages %}
+          {% if messages %}
+          <ul class="shopify-messages-list px-4 sm:px-6 lg:px-8 py-2 space-y-2">
+              {% for message in messages %}
+              <li class="shopify-message-item {{ message.tags }} px-4 py-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-xs">
+                  <div class="message-content">{{ message|capfirst }}</div>
+              </li>
+              {% endfor %}
+          </ul>
+          {% endif %}
+          {% endblock messages %}
+
+          <!-- Django Admin Main Content Block -->
+          <div id="content" class="{% block coltype %}colM{% endblock %}">
+              <div class="titles-and-tools">
+                  <div class="titles">
+                      {% block pretitle %}{% endblock %}
+                      {% block content_title %}{% if title and not is_dashboard %}<h1 class="shopify-standard-title text-xl font-bold text-[#f3f4f6] font-serif mb-4">{{ title }}</h1>{% endif %}{% endblock %}
+                      {% block content_subtitle %}{% if subtitle %}<h2 class="text-sm text-zinc-400 mb-4">{{ subtitle }}</h2>{% endif %}{% endblock %}
+                  </div>
+                  {% block object-tools %}{% endblock %}
+              </div>
+
+              {% block content %}
+                  {{ content }}
+              {% endblock %}
+
+              {% block sidebar %}{% endblock %}
+          </div>
+      </main>
+    </div>
+</div>
+
+<footer id="footer">{% block footer %}{% endblock %}</footer>
+
+{% include "admin/includes/atelier_nav_scripts.html" %}
+
+<script>
+// Changelist Filter Drawer Support
+function toggleChangelistFilter() {
+    var filter = document.getElementById('changelist-filter');
+    var backdrop = document.getElementById('shopify-filter-backdrop');
+    var toggleBtn = document.getElementById('filter-toggle-btn');
+    if (!filter) return;
+    
+    if (window.innerWidth >= 1366) {
+        var isHidden = filter.classList.toggle('filter-desktop-hidden');
+        if (toggleBtn) toggleBtn.classList.toggle('is-active', !isHidden);
+    } else {
+        var isOpen = filter.classList.toggle('drawer-open');
+        if (backdrop) backdrop.classList.toggle('active', isOpen);
+        if (toggleBtn) toggleBtn.classList.toggle('is-active', isOpen);
+        document.body.classList.toggle('filter-drawer-open', isOpen);
+    }
+}
+
+// CHANGELIST RESPONSIVE FILTER ENGINE & AUTO-ENHANCEMENT
+document.addEventListener('DOMContentLoaded', function() {
+    var filterEl = document.getElementById('changelist-filter');
+    if (!filterEl) return;
+
+    var filterHeader = filterEl.querySelector('h2');
+    var closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'shopify-filter-close-btn';
+    closeBtn.innerHTML = '✕';
+    closeBtn.title = 'Close filter drawer';
+    closeBtn.onclick = toggleChangelistFilter;
+    if (filterHeader) {
+        filterHeader.appendChild(closeBtn);
+    } else {
+        filterEl.insertBefore(closeBtn, filterEl.firstChild);
+    }
+
+    var activeCount = 0;
+    var activePills = [];
+    filterEl.querySelectorAll('details').forEach(function(details) {
+        var summaryText = details.querySelector('summary') ? details.querySelector('summary').textContent.trim() : '';
+        var title = (details.getAttribute('data-filter-title') || summaryText).replace(/^By\s+/i, '').trim();
+        
+        var selectedLi = details.querySelector('li.selected');
+        var firstLi = details.querySelector('li:first-child');
+        
+        if (selectedLi && selectedLi !== firstLi) {
+            var selectedLink = selectedLi.querySelector('a');
+            var selectedText = selectedLink ? selectedLink.textContent.trim() : '';
+            var lower = selectedText.toLowerCase();
+            if (lower && lower !== 'all' && lower !== 'any date' && lower !== 'any' && !lower.startsWith('any ')) {
+                activeCount++;
+                var resetLink = firstLi ? firstLi.querySelector('a') : null;
+                activePills.push({
+                    title: title,
+                    value: selectedText,
+                    href: resetLink ? resetLink.getAttribute('href') : '?'
+                });
+            }
+        }
+    });
+
+    var searchDiv = document.querySelector('#changelist-search > div');
+    var toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.className = 'shopify-filter-toggle-btn' + (activeCount > 0 ? ' has-active-filters' : '');
+    toggleBtn.id = 'filter-toggle-btn';
+    toggleBtn.onclick = toggleChangelistFilter;
+    
+    var btnHtml = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>';
+    btnHtml += '<span>Filters</span>';
+    if (activeCount > 0) {
+        btnHtml += '<span class="filter-count-badge">' + activeCount + '</span>';
+    }
+    toggleBtn.innerHTML = btnHtml;
+
+    if (searchDiv) {
+        searchDiv.appendChild(toggleBtn);
+    } else {
+        var changelistForm = document.getElementById('changelist-form');
+        if (changelistForm) {
+            var topBar = document.createElement('div');
+            topBar.className = 'shopify-filter-top-bar';
+            topBar.style.marginBottom = '12px';
+            topBar.appendChild(toggleBtn);
+            changelistForm.insertBefore(topBar, changelistForm.firstChild);
+        }
+    }
+
+    if (activePills.length > 0) {
+        var pillsBar = document.createElement('div');
+        pillsBar.className = 'shopify-active-filters-bar';
+        var pillsHtml = '<span class="active-filters-label">Active Filters:</span>';
+        activePills.forEach(function(pill) {
+            pillsHtml += '<a href="' + pill.href + '" class="active-filter-pill" title="Remove ' + pill.title + ' filter">';
+            pillsHtml += '  <span class="pill-category">' + pill.title + ':</span>';
+            pillsHtml += '  <span class="pill-value">' + pill.value + '</span>';
+            pillsHtml += '  <span class="pill-remove">✕</span>';
+            pillsHtml += '</a>';
+        });
+        pillsHtml += '<a href="?" class="clear-all-filters-btn">Clear all filters</a>';
+        pillsBar.innerHTML = pillsHtml;
+
+        var resultsEl = document.querySelector('#changelist .results');
+        if (resultsEl && resultsEl.parentNode) {
+            resultsEl.parentNode.insertBefore(pillsBar, resultsEl);
+        }
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            var filter = document.getElementById('changelist-filter');
+            if (filter && filter.classList.contains('drawer-open')) {
+                toggleChangelistFilter();
+            }
+            if (leftNavDrawer && !leftNavDrawer.classList.contains('-translate-x-full')) {
+                closeNavDrawerMobile();
+            }
+        }
+    });
+});
+
+function switchAdminCurrency(curr) {
+    if (!curr) return;
+    document.cookie = "admin_currency=" + curr + "; path=/; max-age=31536000; SameSite=Lax";
+    fetch('/set-currency/?currency=' + encodeURIComponent(curr), {
+        method: 'GET',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    }).finally(function() {
+        window.location.reload();
+    });
+}
+</script>
+</body>
+</html>

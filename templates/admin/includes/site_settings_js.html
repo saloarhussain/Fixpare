@@ -1,0 +1,431 @@
+  // ==========================================
+  // DASHBOARD SITE SETTINGS ENGINE
+  // (General, Writing, Reading, Discussion, Media, Permalinks)
+  // ==========================================
+  let siteSettingsState = (() => {
+    try {
+      const raw = document.getElementById('storefrontThemeData');
+      if (raw) {
+        const parsed = JSON.parse(raw.textContent);
+        if (parsed && parsed.site_settings) return parsed.site_settings;
+      }
+    } catch (e) {}
+    return {};
+  })();
+
+  function ssEl(id) {
+    return document.getElementById(id);
+  }
+
+  function ssSetVal(id, val) {
+    const el = ssEl(id);
+    if (!el) return;
+    if (el.type === 'checkbox') {
+      el.checked = Boolean(val);
+    } else {
+      el.value = val ?? '';
+    }
+  }
+
+  function ssGetVal(id) {
+    const el = ssEl(id);
+    if (!el) return undefined;
+    if (el.type === 'checkbox') return Boolean(el.checked);
+    if (el.type === 'number') return el.value === '' ? 0 : Number(el.value);
+    return el.value;
+  }
+
+  function ssSetRadio(name, val) {
+    document.querySelectorAll(`input[name="${name}"]`).forEach(r => {
+      r.checked = (r.value === String(val));
+    });
+  }
+
+  function ssGetRadio(name, fallback) {
+    const checked = document.querySelector(`input[name="${name}"]:checked`);
+    return checked ? checked.value : fallback;
+  }
+
+  window.syncDateTimePreviews = function() {
+    const now = new Date();
+    const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const pad = (n) => String(n).padStart(2, '0');
+    const fmtDate = (fmt) => {
+      if (fmt === 'Y-m-d') return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      if (fmt === 'm/d/Y') return `${pad(now.getMonth() + 1)}/${pad(now.getDate())}/${now.getFullYear()}`;
+      if (fmt === 'd/m/Y') return `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
+      if (fmt === 'F j, Y') return `${months[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`;
+      return `${months[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()} (${fmt})`;
+    };
+    const fmtTime = (fmt) => {
+      const h24 = now.getHours();
+      const h12 = h24 % 12 || 12;
+      const m = pad(now.getMinutes());
+      const ampm = h24 >= 12 ? 'pm' : 'am';
+      if (fmt === 'g:i a') return `${h12}:${m} ${ampm}`;
+      if (fmt === 'g:i A') return `${h12}:${m} ${ampm.toUpperCase()}`;
+      if (fmt === 'H:i') return `${pad(h24)}:${m}`;
+      return `${pad(h24)}:${m} (${fmt})`;
+    };
+    const dfRadio = ssGetRadio('ss_date_format', 'F j, Y');
+    const tfRadio = ssGetRadio('ss_time_format', 'g:i a');
+    const df = dfRadio === 'custom' ? (ssGetVal('ss-general-date_format_custom') || 'F j, Y') : dfRadio;
+    const tf = tfRadio === 'custom' ? (ssGetVal('ss-general-time_format_custom') || 'g:i a') : tfRadio;
+    const dp = ssEl('ss-date-preview');
+    const tp = ssEl('ss-time-preview');
+    if (dp) dp.textContent = fmtDate(df);
+    if (tp) tp.textContent = fmtTime(tf);
+  };
+
+  window.syncRegisterBadge = function() {
+    const open = Boolean(ssGetVal('ss-general-anyone_can_register'));
+    const pill = ssEl('ss-register-status-pill');
+    if (!pill) return;
+    if (open) {
+      pill.textContent = 'Open Registration';
+      pill.className = 'text-[10px] font-mono px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 self-start sm:self-auto';
+    } else {
+      pill.textContent = 'Closed (Invite Only)';
+      pill.className = 'text-[10px] font-mono px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 self-start sm:self-auto';
+    }
+  };
+
+  window.toggleReadingStaticPages = function() {
+    const mode = ssGetRadio('ss_homepage_displays', 'latest_posts');
+    const wrap = ssEl('ss-reading-static-selectors');
+    if (wrap) {
+      wrap.classList.toggle('hidden', mode !== 'static_page');
+    }
+  };
+
+  window.syncSearchVisibilityBadge = function() {
+    const discouraged = Boolean(ssGetVal('ss-reading-discourage_search_engines'));
+    const pill = ssEl('ss-seo-visibility-pill');
+    if (!pill) return;
+    if (discouraged) {
+      pill.textContent = 'noindex Active (Staging)';
+      pill.className = 'text-[10px] font-mono px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 self-start sm:self-auto shrink-0';
+    } else {
+      pill.textContent = 'Indexable (Live)';
+      pill.className = 'text-[10px] font-mono px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 self-start sm:self-auto shrink-0';
+    }
+  };
+
+  window.syncMediaPathPreview = function() {
+    const byMonth = Boolean(ssGetVal('ss-media-organize_uploads_by_month_year'));
+    const preview = ssEl('ss-media-path-preview');
+    if (!preview) return;
+    const now = new Date();
+    const ym = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/`;
+    preview.textContent = byMonth ? `/wp-content/uploads/${ym}` : '/wp-content/uploads/';
+  };
+
+  window.syncPermalinkPreview = function() {
+    const base = (ssGetVal('ss-general-site_address') || 'https://www.fixpare.com').replace(/\/+$/, '');
+    const mode = ssGetRadio('ss_permalink_structure', 'post_name');
+    const custom = (ssGetVal('ss-permalinks-custom_structure') || '/%postname%/').trim();
+    const now = new Date();
+    const yyyy = String(now.getFullYear());
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+
+    let suffix = '/sample-post/';
+    if (mode === 'plain') suffix = '/?p=123';
+    else if (mode === 'day_and_name') suffix = `/${yyyy}/${mm}/${dd}/sample-post/`;
+    else if (mode === 'month_and_name') suffix = `/${yyyy}/${mm}/sample-post/`;
+    else if (mode === 'numeric') suffix = '/archives/123';
+    else if (mode === 'post_name') suffix = '/sample-post/';
+    else if (mode === 'custom') {
+      suffix = (custom.startsWith('/') ? custom : '/' + custom)
+        .replace(/%year%/g, yyyy)
+        .replace(/%monthnum%/g, mm)
+        .replace(/%day%/g, dd)
+        .replace(/%hour%/g, '11')
+        .replace(/%minute%/g, '27')
+        .replace(/%second%/g, '00')
+        .replace(/%post_id%/g, '123')
+        .replace(/%postname%/g, 'sample-post')
+        .replace(/%category%/g, 'rings')
+        .replace(/%author%/g, 'eleanor');
+    }
+    const el = ssEl('ss-permalink-preview');
+    if (el) el.textContent = `${base}${suffix}`;
+  };
+
+  window.selectCustomPermalinkAndSync = function() {
+    ssSetRadio('ss_permalink_structure', 'custom');
+    window.syncPermalinkPreview();
+  };
+
+  window.appendPermalinkTag = function(tag) {
+    const input = ssEl('ss-permalinks-custom_structure');
+    if (!input) return;
+    let cur = input.value.trim();
+    if (!cur.endsWith('/')) cur = cur ? `${cur}/` : '/';
+    if (!cur.includes(tag)) {
+      input.value = `${cur}${tag}/`.replace(/\/{2,}/g, '/');
+    }
+    ssSetRadio('ss_permalink_structure', 'custom');
+    window.syncPermalinkPreview();
+  };
+
+  function populateSiteSettingsUI(data) {
+    const s = data || {};
+    const g = s.general || {};
+    ssSetVal('ss-general-site_title', g.site_title);
+    ssSetVal('ss-general-site_tagline', g.site_tagline);
+    ssSetVal('ss-general-wordpress_address', g.wordpress_address);
+    ssSetVal('ss-general-site_address', g.site_address);
+    ssSetVal('ss-general-admin_email', g.admin_email);
+    ssSetVal('ss-general-anyone_can_register', g.anyone_can_register !== false);
+    ssSetVal('ss-general-new_user_default_role', g.new_user_default_role || 'subscriber');
+    ssSetVal('ss-general-site_language', g.site_language || 'en-US');
+    ssSetVal('ss-general-timezone', g.timezone || 'Asia/Kolkata');
+    ssSetVal('ss-general-week_starts_on', g.week_starts_on || 'Monday');
+    const knownDates = ['F j, Y', 'Y-m-d', 'm/d/Y', 'd/m/Y'];
+    const dfVal = g.date_format || 'F j, Y';
+    ssSetVal('ss-general-date_format_custom', g.date_format_custom || dfVal);
+    ssSetRadio('ss_date_format', knownDates.includes(dfVal) ? dfVal : 'custom');
+    const knownTimes = ['g:i a', 'g:i A', 'H:i'];
+    const tfVal = g.time_format || 'g:i a';
+    ssSetVal('ss-general-time_format_custom', g.time_format_custom || tfVal);
+    ssSetRadio('ss_time_format', knownTimes.includes(tfVal) ? tfVal : 'custom');
+
+    const w = s.writing || {};
+    ssSetVal('ss-writing-default_post_category', w.default_post_category || 'Uncategorized');
+    ssSetVal('ss-writing-default_post_format', w.default_post_format || 'standard');
+    ssSetVal('ss-writing-mail_server', w.mail_server);
+    ssSetVal('ss-writing-mail_port', w.mail_port ?? 110);
+    ssSetVal('ss-writing-mail_login_name', w.mail_login_name);
+    ssSetVal('ss-writing-mail_password', w.mail_password);
+    ssSetVal('ss-writing-default_mail_category', w.default_mail_category || 'Uncategorized');
+    ssSetVal('ss-writing-update_services', w.update_services);
+
+    const r = s.reading || {};
+    ssSetRadio('ss_homepage_displays', r.homepage_displays || 'latest_posts');
+    ssSetVal('ss-reading-homepage_page', r.homepage_page || 'Home');
+    ssSetVal('ss-reading-posts_page', r.posts_page || 'Journal');
+    ssSetVal('ss-reading-posts_per_page', r.posts_per_page ?? 10);
+    ssSetVal('ss-reading-feeds_show_most_recent', r.feeds_show_most_recent ?? 10);
+    ssSetRadio('ss_feed_include', r.feed_include || 'full_text');
+    ssSetVal('ss-reading-discourage_search_engines', Boolean(r.discourage_search_engines));
+
+    const d = s.discussion || {};
+    ssSetVal('ss-discussion-attempt_notify_blogs', d.attempt_notify_blogs !== false);
+    ssSetVal('ss-discussion-allow_link_notifications', d.allow_link_notifications !== false);
+    ssSetVal('ss-discussion-allow_comments_on_new_posts', d.allow_comments_on_new_posts !== false);
+    ssSetVal('ss-discussion-require_name_email', d.require_name_email !== false);
+    ssSetVal('ss-discussion-require_login_to_comment', Boolean(d.require_login_to_comment));
+    ssSetVal('ss-discussion-auto_close_comments', Boolean(d.auto_close_comments));
+    ssSetVal('ss-discussion-auto_close_days', d.auto_close_days ?? 14);
+    ssSetVal('ss-discussion-show_comments_cookies_opt_in', d.show_comments_cookies_opt_in !== false);
+    ssSetVal('ss-discussion-enable_threaded_comments', d.enable_threaded_comments !== false);
+    ssSetVal('ss-discussion-threaded_depth', String(d.threaded_depth ?? 5));
+    ssSetVal('ss-discussion-break_comments_into_pages', Boolean(d.break_comments_into_pages));
+    ssSetVal('ss-discussion-comments_per_page', d.comments_per_page ?? 50);
+    ssSetVal('ss-discussion-comments_page_display', d.comments_page_display || 'last');
+    ssSetVal('ss-discussion-comments_order', d.comments_order || 'asc');
+    ssSetVal('ss-discussion-email_on_comment', d.email_on_comment !== false);
+    ssSetVal('ss-discussion-email_on_moderation', d.email_on_moderation !== false);
+    ssSetVal('ss-discussion-manual_approval_required', Boolean(d.manual_approval_required));
+    ssSetVal('ss-discussion-prior_approved_auto_approve', d.prior_approved_auto_approve !== false);
+    ssSetVal('ss-discussion-moderation_max_links', d.moderation_max_links ?? 2);
+    ssSetVal('ss-discussion-moderation_keys', d.moderation_keys || '');
+    ssSetVal('ss-discussion-disallowed_keys', d.disallowed_keys || '');
+    ssSetVal('ss-discussion-show_avatars', d.show_avatars !== false);
+    ssSetRadio('ss_avatar_max_rating', d.avatar_max_rating || 'G');
+    ssSetRadio('ss_default_avatar', d.default_avatar || 'mystery');
+
+    const m = s.media || {};
+    ssSetVal('ss-media-thumbnail_width', m.thumbnail_width ?? 150);
+    ssSetVal('ss-media-thumbnail_height', m.thumbnail_height ?? 150);
+    ssSetVal('ss-media-thumbnail_crop', m.thumbnail_crop !== false);
+    ssSetVal('ss-media-medium_max_width', m.medium_max_width ?? 300);
+    ssSetVal('ss-media-medium_max_height', m.medium_max_height ?? 300);
+    ssSetVal('ss-media-large_max_width', m.large_max_width ?? 1024);
+    ssSetVal('ss-media-large_max_height', m.large_max_height ?? 1024);
+    ssSetVal('ss-media-organize_uploads_by_month_year', m.organize_uploads_by_month_year !== false);
+
+    const p = s.permalinks || {};
+    ssSetRadio('ss_permalink_structure', p.permalink_structure || 'post_name');
+    ssSetVal('ss-permalinks-custom_structure', p.custom_structure || '/%postname%/');
+    ssSetVal('ss-permalinks-category_base', p.category_base || '/category/');
+    ssSetVal('ss-permalinks-tag_base', p.tag_base || '/tag/');
+
+    window.syncDateTimePreviews();
+    window.syncRegisterBadge();
+    window.toggleReadingStaticPages();
+    window.syncSearchVisibilityBadge();
+    window.syncMediaPathPreview();
+    window.syncPermalinkPreview();
+  }
+
+  function readSiteSettingsSection(section) {
+    if (section === 'general') {
+      const dfChoice = ssGetRadio('ss_date_format', 'F j, Y');
+      const tfChoice = ssGetRadio('ss_time_format', 'g:i a');
+      return {
+        site_title: ssGetVal('ss-general-site_title'),
+        site_tagline: ssGetVal('ss-general-site_tagline'),
+        wordpress_address: ssGetVal('ss-general-wordpress_address'),
+        site_address: ssGetVal('ss-general-site_address'),
+        admin_email: ssGetVal('ss-general-admin_email'),
+        anyone_can_register: ssGetVal('ss-general-anyone_can_register'),
+        new_user_default_role: ssGetVal('ss-general-new_user_default_role'),
+        site_language: ssGetVal('ss-general-site_language'),
+        timezone: ssGetVal('ss-general-timezone'),
+        date_format: dfChoice === 'custom' ? (ssGetVal('ss-general-date_format_custom') || 'F j, Y') : dfChoice,
+        date_format_custom: ssGetVal('ss-general-date_format_custom'),
+        time_format: tfChoice === 'custom' ? (ssGetVal('ss-general-time_format_custom') || 'g:i a') : tfChoice,
+        time_format_custom: ssGetVal('ss-general-time_format_custom'),
+        week_starts_on: ssGetVal('ss-general-week_starts_on'),
+      };
+    }
+    if (section === 'writing') {
+      return {
+        default_post_category: ssGetVal('ss-writing-default_post_category'),
+        default_post_format: ssGetVal('ss-writing-default_post_format'),
+        mail_server: ssGetVal('ss-writing-mail_server'),
+        mail_port: ssGetVal('ss-writing-mail_port'),
+        mail_login_name: ssGetVal('ss-writing-mail_login_name'),
+        mail_password: ssGetVal('ss-writing-mail_password'),
+        default_mail_category: ssGetVal('ss-writing-default_mail_category'),
+        update_services: ssGetVal('ss-writing-update_services'),
+      };
+    }
+    if (section === 'reading') {
+      return {
+        homepage_displays: ssGetRadio('ss_homepage_displays', 'latest_posts'),
+        homepage_page: ssGetVal('ss-reading-homepage_page'),
+        posts_page: ssGetVal('ss-reading-posts_page'),
+        posts_per_page: ssGetVal('ss-reading-posts_per_page'),
+        feeds_show_most_recent: ssGetVal('ss-reading-feeds_show_most_recent'),
+        feed_include: ssGetRadio('ss_feed_include', 'full_text'),
+        discourage_search_engines: ssGetVal('ss-reading-discourage_search_engines'),
+      };
+    }
+    if (section === 'discussion') {
+      return {
+        attempt_notify_blogs: ssGetVal('ss-discussion-attempt_notify_blogs'),
+        allow_link_notifications: ssGetVal('ss-discussion-allow_link_notifications'),
+        allow_comments_on_new_posts: ssGetVal('ss-discussion-allow_comments_on_new_posts'),
+        require_name_email: ssGetVal('ss-discussion-require_name_email'),
+        require_login_to_comment: ssGetVal('ss-discussion-require_login_to_comment'),
+        auto_close_comments: ssGetVal('ss-discussion-auto_close_comments'),
+        auto_close_days: ssGetVal('ss-discussion-auto_close_days'),
+        show_comments_cookies_opt_in: ssGetVal('ss-discussion-show_comments_cookies_opt_in'),
+        enable_threaded_comments: ssGetVal('ss-discussion-enable_threaded_comments'),
+        threaded_depth: Number(ssGetVal('ss-discussion-threaded_depth') || 5),
+        break_comments_into_pages: ssGetVal('ss-discussion-break_comments_into_pages'),
+        comments_per_page: ssGetVal('ss-discussion-comments_per_page'),
+        comments_page_display: ssGetVal('ss-discussion-comments_page_display'),
+        comments_order: ssGetVal('ss-discussion-comments_order'),
+        email_on_comment: ssGetVal('ss-discussion-email_on_comment'),
+        email_on_moderation: ssGetVal('ss-discussion-email_on_moderation'),
+        manual_approval_required: ssGetVal('ss-discussion-manual_approval_required'),
+        prior_approved_auto_approve: ssGetVal('ss-discussion-prior_approved_auto_approve'),
+        moderation_max_links: ssGetVal('ss-discussion-moderation_max_links'),
+        moderation_keys: ssGetVal('ss-discussion-moderation_keys'),
+        disallowed_keys: ssGetVal('ss-discussion-disallowed_keys'),
+        show_avatars: ssGetVal('ss-discussion-show_avatars'),
+        avatar_max_rating: ssGetRadio('ss_avatar_max_rating', 'G'),
+        default_avatar: ssGetRadio('ss_default_avatar', 'mystery'),
+      };
+    }
+    if (section === 'media') {
+      return {
+        thumbnail_width: ssGetVal('ss-media-thumbnail_width'),
+        thumbnail_height: ssGetVal('ss-media-thumbnail_height'),
+        thumbnail_crop: ssGetVal('ss-media-thumbnail_crop'),
+        medium_max_width: ssGetVal('ss-media-medium_max_width'),
+        medium_max_height: ssGetVal('ss-media-medium_max_height'),
+        large_max_width: ssGetVal('ss-media-large_max_width'),
+        large_max_height: ssGetVal('ss-media-large_max_height'),
+        organize_uploads_by_month_year: ssGetVal('ss-media-organize_uploads_by_month_year'),
+      };
+    }
+    if (section === 'permalinks') {
+      return {
+        permalink_structure: ssGetRadio('ss_permalink_structure', 'post_name'),
+        custom_structure: ssGetVal('ss-permalinks-custom_structure'),
+        category_base: ssGetVal('ss-permalinks-category_base'),
+        tag_base: ssGetVal('ss-permalinks-tag_base'),
+      };
+    }
+    return {};
+  }
+
+  window.saveSiteSettingsSection = async function(section, btnEl) {
+    if (btnEl) btnEl.disabled = true;
+    const statusEl = ssEl(`ss-status-${section}`);
+    try {
+      const payload = { section, data: readSiteSettingsSection(section) };
+      const resp = await fetch('/admin/api/site-settings/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCsrfToken(),
+        },
+        body: JSON.stringify(payload),
+      });
+      const resData = await resp.json();
+      if (resp.ok && resData.status === 'ok') {
+        siteSettingsState = resData.site_settings || siteSettingsState;
+        populateSiteSettingsUI(siteSettingsState);
+        if (statusEl) {
+          statusEl.textContent = `Saved ${section} settings at ${new Date().toLocaleTimeString()}`;
+          statusEl.className = 'text-[11px] font-mono text-emerald-400';
+        }
+        showToast(`${section.charAt(0).toUpperCase() + section.slice(1)} settings saved!`);
+      } else {
+        showToast(resData.message || `Failed to save ${section} settings`);
+      }
+    } catch (err) {
+      showToast('Network error while saving settings');
+    } finally {
+      if (btnEl) btnEl.disabled = false;
+    }
+  };
+
+  window.resetSiteSettingsSection = async function(section) {
+    try {
+      const resp = await fetch('/admin/api/site-settings/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCsrfToken(),
+        },
+        body: JSON.stringify({ action: 'reset', section }),
+      });
+      const resData = await resp.json();
+      if (resp.ok && resData.status === 'ok') {
+        siteSettingsState = resData.site_settings || siteSettingsState;
+        populateSiteSettingsUI(siteSettingsState);
+        const statusEl = ssEl(`ss-status-${section}`);
+        if (statusEl) {
+          statusEl.textContent = `Reset ${section} settings to defaults.`;
+          statusEl.className = 'text-[11px] font-mono text-emerald-400';
+        }
+        showToast(`${section.charAt(0).toUpperCase() + section.slice(1)} settings reset to defaults`);
+      } else {
+        showToast(resData.message || 'Reset failed');
+      }
+    } catch (err) {
+      showToast('Network error while resetting settings');
+    }
+  };
+
+  // Wire live reactive listeners
+  document.querySelectorAll('input[name="ss_date_format"], input[name="ss_time_format"]').forEach(el => {
+    el.addEventListener('change', window.syncDateTimePreviews);
+  });
+  ['ss-general-date_format_custom', 'ss-general-time_format_custom'].forEach(id => {
+    const el = ssEl(id);
+    if (el) el.addEventListener('input', window.syncDateTimePreviews);
+  });
+  const regCb = ssEl('ss-general-anyone_can_register');
+  if (regCb) regCb.addEventListener('change', window.syncRegisterBadge);
+  const siteAddrInput = ssEl('ss-general-site_address');
+  if (siteAddrInput) siteAddrInput.addEventListener('input', window.syncPermalinkPreview);
+
+  populateSiteSettingsUI(siteSettingsState);

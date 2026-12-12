@@ -1,0 +1,123 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block bodyclass %}{{ block.super }} app-{{ app_label }}{% endblock %}
+
+{% block nav-breadcrumbs %}
+<nav aria-label="{% translate 'Breadcrumbs' %}" class="shopify-breadcrumbs-nav px-4 sm:px-6 lg:px-8 pt-4 pb-2">
+    <ol class="shopify-breadcrumbs-list flex items-center gap-2 text-xs font-mono text-zinc-400 tracking-wide">
+        <li><a href="{% url 'admin:index' %}" class="text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer">Home</a></li>
+        <li class="text-zinc-600">›</li>
+        <li aria-current="page" class="text-zinc-200 font-medium">{% for app in app_list %}{{ app.name }}{% endfor %}</li>
+    </ol>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="shopify-app-index-container">
+    {% for app in app_list %}
+    <div class="shopify-page-header">
+        <div>
+            <h1 class="shopify-page-title">{{ app.name }} Administration</h1>
+            <p class="shopify-page-subtitle">Manage records, relationships, and permissions for the {{ app.name }} module.</p>
+        </div>
+        <div class="shopify-header-cta-group">
+            <a href="{% url 'admin:index' %}" class="shopify-btn-secondary">
+                &larr; Back to Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Models Grid -->
+    <div class="shopify-models-grid">
+        {% for model in app.models %}
+        <div class="shopify-model-card">
+            <div class="model-card-top">
+                <div class="model-card-icon">
+                    {% if model.object_name == 'CustomUser' %}
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                    </svg>
+                    {% elif model.object_name == 'Address' %}
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2">
+                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                        <circle cx="12" cy="10" r="3"></circle>
+                    </svg>
+                    {% elif model.object_name == 'Product' %}
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C5A059" stroke-width="2">
+                        <polygon points="6 3 18 3 22 9 12 22 2 9 6 3"></polygon>
+                    </svg>
+                    {% elif model.object_name == 'Order' %}
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2">
+                        <line x1="16.5" y1="9.4" x2="7.5" y2="4.21"></line>
+                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                    </svg>
+                    {% elif model.object_name == 'Coupon' %}
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#EC4899" stroke-width="2">
+                        <line x1="19" y1="5" x2="5" y2="19"></line>
+                        <circle cx="6.5" cy="6.5" r="2.5"></circle>
+                        <circle cx="17.5" cy="17.5" r="2.5"></circle>
+                    </svg>
+                    {% else %}
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A78BFA" stroke-width="2">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="3" y1="9" x2="21" y2="9"></line>
+                        <line x1="9" y1="21" x2="9" y2="9"></line>
+                    </svg>
+                    {% endif %}
+                </div>
+                <div class="model-card-heading">
+                    <h3 class="model-name-title">{{ model.name }}</h3>
+                    <span class="model-code-tag">{{ model.object_name }}</span>
+                </div>
+            </div>
+
+            <p class="model-card-description">
+                {% if model.object_name == 'CustomUser' %}
+                Repair shop accounts, GSTIN partner tiers, staff permissions, and buyer communications.
+                {% elif model.object_name == 'Address' %}
+                Verified repair shop delivery addresses, billing suites, and express courier routing.
+                {% elif model.object_name == 'Product' %}
+                Phone replacement parts, OLED displays, batteries, SKUs, stock levels, and wholesale pricing.
+                {% elif model.object_name == 'Order' %}
+                Repair shop wholesale orders, payment receipts, QC bench stages, courier telemetry, and invoices.
+                {% elif model.object_name == 'Coupon' %}
+                Wholesale promotional discount vouchers, bulk tray promo codes, and partner rebates.
+                {% elif model.object_name == 'Collection' %}
+                Device brands &amp; series (Apple iPhone, Samsung Galaxy, Google Pixel, OnePlus, Xiaomi).
+                {% elif model.object_name == 'Category' %}
+                Component taxonomy groupings (Screens, Batteries, Charging Flex, Cameras, Tools).
+                {% elif model.object_name == 'Material' %}
+                Part quality grades (Original Service Pack, OEM Pulled, Soft OLED, Incell LCD).
+                {% elif model.object_name == 'ContactInquiry' %}
+                Bulk quote requests, sourcing inquiries, and RMA tickets from repair shops.
+                {% elif model.object_name == 'NewsletterSubscriber' %}
+                Repair shops subscribed to Fixpare restock alerts and weekly price drops.
+                {% else %}
+                View, filter, update, and manage {{ model.name|lower }} database entries.
+                {% endif %}
+            </p>
+
+            <div class="model-card-actions">
+                {% if model.admin_url %}
+                <a href="{{ model.admin_url }}" class="shopify-btn-sm secondary">
+                    <span>Manage Records</span> &rarr;
+                </a>
+                {% endif %}
+                {% if model.add_url %}
+                <a href="{{ model.add_url }}" class="shopify-btn-sm primary">
+                    + Add New
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="shopify-card" style="padding: 2rem; text-align: center;">
+            <p class="text-muted">No models available in this application module.</p>
+        </div>
+        {% endfor %}
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
