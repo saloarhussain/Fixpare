@@ -4,57 +4,57 @@
 <div class="max-w-lg mx-auto px-4 py-12">
     <div class="card-surface rounded-2xl p-6 sm:p-8 space-y-6">
         <div class="text-center space-y-1">
-            <span class="text-[11px] font-mono uppercase text-emerald-400">B2B Repair Shop Onboarding</span>
-            <h1 class="font-serif text-3xl text-white">Create Fixpare Shop Account</h1>
-            <p class="text-xs text-neutral-400">Unlock wholesale tier discounts, quick reorders, and GST invoicing.</p>
+            <span class="text-[11px] font-mono uppercase text-light-primary">B2B Repair Shop Onboarding</span>
+            <h1 class="font-serif text-3xl text-light-on-surface">Create Fixpare Shop Account</h1>
+            <p class="text-xs text-light-on-surface-variant">Unlock wholesale tier discounts, quick reorders, and GST invoicing.</p>
         </div>
 
         <form method="post" class="space-y-4">
             {% csrf_token %}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                    <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">First Name</label>
+                    <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">First Name</label>
                     <input type="text" name="first_name" value="{{ form_data.first_name|default:'' }}" class="w-full glass-input rounded-xl px-3 py-2 text-xs">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">Last Name</label>
+                    <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">Last Name</label>
                     <input type="text" name="last_name" value="{{ form_data.last_name|default:'' }}" class="w-full glass-input rounded-xl px-3 py-2 text-xs">
                 </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                    <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">Repair Shop Name</label>
+                    <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">Repair Shop Name</label>
                     <input type="text" name="shop_name" value="{{ form_data.shop_name|default:'' }}" placeholder="e.g. Apex Mobile Care" class="w-full glass-input rounded-xl px-3 py-2 text-xs">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">GSTIN (Optional)</label>
+                    <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">GSTIN (Optional)</label>
                     <input type="text" name="gst_number" value="{{ form_data.gst_number|default:'' }}" placeholder="27AABCU9603R1ZM" class="w-full glass-input rounded-xl px-3 py-2 text-xs font-mono uppercase">
                 </div>
             </div>
             <div>
-                <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">Business Email *</label>
+                <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">Business Email *</label>
                 <input type="email" name="email" required value="{{ form_data.email|default:'' }}" placeholder="orders@yourshop.com" class="w-full glass-input rounded-xl px-3 py-2 text-xs">
             </div>
             <div>
-                <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">Mobile / WhatsApp Number</label>
+                <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">Mobile / WhatsApp Number</label>
                 <input type="text" name="phone_number" value="{{ form_data.phone_number|default:'' }}" placeholder="+91 98200 12345" class="w-full glass-input rounded-xl px-3 py-2 text-xs">
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                    <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">Password (8+ chars) *</label>
+                    <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">Password (8+ chars) *</label>
                     <input type="password" name="password" required class="w-full glass-input rounded-xl px-3 py-2 text-xs">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">Confirm Password *</label>
+                    <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">Confirm Password *</label>
                     <input type="password" name="password_confirm" required class="w-full glass-input rounded-xl px-3 py-2 text-xs">
                 </div>
             </div>
-            <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#07080a] font-semibold text-xs glow-emerald cursor-pointer" style="color:#07080a !important;">
+            <button type="submit" class="w-full py-3 rounded-xl bg-light-primary hover:bg-light-primary-container text-light-on-primary font-semibold text-xs  cursor-pointer" >
                 Register Repair Shop →
             </button>
         </form>
-        <div class="text-center text-xs text-neutral-400">
-            Already registered? <a href="{% url 'accounts:login' %}" class="text-emerald-400 font-semibold">Sign In</a>
+        <div class="text-center text-xs text-light-on-surface-variant">
+            Already registered? <a href="{% url 'accounts:login' %}" class="text-light-primary font-semibold">Sign In</a>
         </div>
     </div>
 </div>

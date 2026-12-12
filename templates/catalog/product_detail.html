@@ -7,27 +7,27 @@
 
 {% block content %}
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-12">
-    <nav class="flex items-center gap-2 text-xs font-mono text-neutral-400">
-        <a href="{% url 'core:home' %}" class="hover:text-emerald-400">Home</a>
+    <nav class="flex items-center gap-2 text-xs font-mono text-light-on-surface-variant">
+        <a href="{% url 'core:home' %}" class="hover:text-light-primary">Home</a>
         <span>›</span>
-        <a href="{{ product.category.get_absolute_url }}" class="hover:text-emerald-400">{{ product.category.name }}</a>
+        <a href="{{ product.category.get_absolute_url }}" class="hover:text-light-primary">{{ product.category.name }}</a>
         <span>›</span>
-        <span class="text-neutral-200 truncate">{{ product.title }}</span>
+        <span class="text-light-on-surface truncate">{{ product.title }}</span>
     </nav>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
         <!-- Left: Gallery -->
         <div class="lg:col-span-6 space-y-4">
-            <div class="interactive-zoom relative aspect-square rounded-2xl overflow-hidden bg-[#111317] border border-white/[0.07]">
+            <div class="interactive-zoom relative aspect-square rounded-2xl overflow-hidden bg-light-surface-container-low border border-light-outline-variant">
                 <img id="mainProductImage" src="{{ product.primary_image }}" alt="{{ product.title }}" class="w-full h-full object-cover transition-transform duration-200">
-                <div class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#07080a]/85 border border-emerald-500/30 text-emerald-400 font-mono text-[11px]">
+                <div class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-light-surface-container-lowest/90 border border-light-primary/30 text-light-primary font-mono text-[11px]">
                     SKU: {{ product.sku }}
                 </div>
             </div>
             {% if product.image_list|length > 1 %}
             <div class="grid grid-cols-4 gap-3">
                 {% for img_url in product.image_list %}
-                <img src="{{ img_url }}" data-full-src="{{ img_url }}" alt="{{ product.title }}" class="gallery-thumb aspect-square rounded-xl object-cover bg-[#111317] border border-white/[0.08] cursor-pointer hover:border-emerald-400">
+                <img src="{{ img_url }}" data-full-src="{{ img_url }}" alt="{{ product.title }}" class="gallery-thumb aspect-square rounded-xl object-cover bg-light-surface-container-low border border-light-outline-variant cursor-pointer hover:border-emerald-400">
                 {% endfor %}
             </div>
             {% endif %}
@@ -38,31 +38,31 @@
             <div class="space-y-2">
                 <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono">
                     {% if product.collection %}
-                    <span class="px-2.5 py-0.5 rounded bg-[#161d2b] border border-slate-400/15 text-cyan-300">{{ product.collection.name }}</span>
+                    <span class="px-2.5 py-0.5 rounded bg-[#161d2b] border border-slate-400/15 text-light-primary">{{ product.collection.name }}</span>
                     {% endif %}
-                    <span class="px-2.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">{{ product.karat_metal }}</span>
-                    <span class="px-2.5 py-0.5 rounded bg-[#171920] border border-white/[0.08] text-neutral-300">{{ product.inventory }} units in hub</span>
+                    <span class="px-2.5 py-0.5 rounded bg-success-container border border-light-primary/30 text-light-primary">{{ product.karat_metal }}</span>
+                    <span class="px-2.5 py-0.5 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant">{{ product.inventory }} units in hub</span>
                 </div>
-                <h1 class="font-serif text-3xl sm:text-4xl text-white leading-tight">{{ product.title }}</h1>
+                <h1 class="font-serif text-3xl sm:text-4xl text-light-on-surface leading-tight">{{ product.title }}</h1>
                 {% if product.subtitle %}
-                <p class="text-sm text-neutral-300">{{ product.subtitle }}</p>
+                <p class="text-sm text-light-on-surface-variant">{{ product.subtitle }}</p>
                 {% endif %}
             </div>
 
             <!-- Pricing Box -->
             <div class="card-surface rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <div class="text-[11px] font-mono uppercase text-neutral-400">Unit Wholesale Price</div>
+                    <div class="text-[11px] font-mono uppercase text-light-on-surface-variant">Unit Wholesale Price</div>
                     <div class="flex items-baseline gap-2.5 mt-1">
-                        <span class="text-2xl sm:text-3xl font-mono font-bold text-white" data-usd-price="{{ product.price }}">${{ product.price }}</span>
+                        <span class="text-2xl sm:text-3xl font-mono font-bold text-light-on-surface" data-usd-price="{{ product.price }}">${{ product.price }}</span>
                         {% if product.compare_at_price %}
-                        <span class="text-sm font-mono text-neutral-500 line-through" data-usd-price="{{ product.compare_at_price }}">${{ product.compare_at_price }}</span>
+                        <span class="text-sm font-mono text-light-on-surface-variant line-through" data-usd-price="{{ product.compare_at_price }}">${{ product.compare_at_price }}</span>
                         {% endif %}
                     </div>
                 </div>
                 <div class="text-right">
-                    <div class="text-[11px] font-mono text-emerald-400">Bulk Tier ({{ product.wholesale_min_qty }}+ pcs)</div>
-                    <div class="text-lg font-mono font-bold text-emerald-300" data-usd-price="{{ product.wholesale_unit_price }}">${{ product.wholesale_unit_price }} / pc</div>
+                    <div class="text-[11px] font-mono text-light-primary">Bulk Tier ({{ product.wholesale_min_qty }}+ pcs)</div>
+                    <div class="text-lg font-mono font-bold text-light-primary" data-usd-price="{{ product.wholesale_unit_price }}">${{ product.wholesale_unit_price }} / pc</div>
                 </div>
             </div>
 
@@ -71,7 +71,7 @@
                 {% csrf_token %}
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1.5">Quality Grade</label>
+                        <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1.5">Quality Grade</label>
                         <select name="material" class="w-full glass-input rounded-xl px-3 py-2.5 text-xs">
                             {% for grade in product.metal_options %}
                             <option value="{{ grade }}">{{ grade }}</option>
@@ -79,7 +79,7 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1.5">Pack / Variant</label>
+                        <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1.5">Pack / Variant</label>
                         <select name="size" class="w-full glass-input rounded-xl px-3 py-2.5 text-xs">
                             {% for opt in product.size_options %}
                             <option value="{{ opt }}">{{ opt }}</option>
@@ -90,16 +90,16 @@
 
                 <div class="flex items-center gap-3">
                     <div class="w-28">
-                        <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">Quantity</label>
+                        <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">Quantity</label>
                         <input type="number" name="quantity" value="1" min="1" max="{{ product.inventory|default:100 }}" class="w-full glass-input rounded-xl px-3 py-2.5 text-sm font-mono">
                     </div>
                     <div class="flex-1 pt-5">
-                        <button type="submit" class="w-full py-3 px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#07080a] font-semibold text-sm glow-emerald transition cursor-pointer" style="color:#07080a !important;">
+                        <button type="submit" class="w-full py-3 px-5 rounded-xl bg-light-primary hover:bg-light-primary-container text-light-on-primary font-semibold text-sm  transition cursor-pointer" >
                             Add to Parts Cart →
                         </button>
                     </div>
                     <div class="pt-5">
-                        <a href="{% url 'core:toggle_wishlist' product.id %}" class="inline-flex items-center justify-center p-3 rounded-xl bg-[#171920] hover:bg-[#21242d] border border-[#21242d] text-neutral-200" title="Save to Reorder List">
+                        <a href="{% url 'core:toggle_wishlist' product.id %}" class="inline-flex items-center justify-center p-3 rounded-xl bg-light-surface-container-lowest hover:bg-light-surface-container border border-light-outline-variant text-light-on-surface" title="Save to Reorder List">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
                         </a>
                     </div>
@@ -108,18 +108,18 @@
 
             <!-- Technical Spec Grid -->
             <div class="card-surface rounded-2xl p-5 space-y-3 text-xs">
-                <h2 class="font-mono uppercase tracking-wider text-neutral-400 text-[11px]">Technical &amp; QC Specifications</h2>
+                <h2 class="font-mono uppercase tracking-wider text-light-on-surface-variant text-[11px]">Technical &amp; QC Specifications</h2>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                    <div><span class="text-neutral-400">Model Compatibility:</span> <span class="text-white font-mono">{{ product.chain_length_or_size|default:"Universal / Multi-Model" }}</span></div>
-                    <div><span class="text-neutral-400">IC / Chipset Spec:</span> <span class="text-white">{{ product.gemstone|default:"ESD Bench Tested" }}</span></div>
-                    <div><span class="text-neutral-400">Warranty:</span> <span class="text-emerald-400 font-mono">{{ product.carat_weight|default:"6 Months DOA Warranty" }}</span></div>
-                    <div><span class="text-neutral-400">Packaging:</span> <span class="text-white">{{ product.dimensions|default:"ESD Anti-Static Foam Box" }}</span></div>
+                    <div><span class="text-light-on-surface-variant">Model Compatibility:</span> <span class="text-light-on-surface font-mono">{{ product.chain_length_or_size|default:"Universal / Multi-Model" }}</span></div>
+                    <div><span class="text-light-on-surface-variant">IC / Chipset Spec:</span> <span class="text-light-on-surface">{{ product.gemstone|default:"ESD Bench Tested" }}</span></div>
+                    <div><span class="text-light-on-surface-variant">Warranty:</span> <span class="text-light-primary font-mono">{{ product.carat_weight|default:"6 Months DOA Warranty" }}</span></div>
+                    <div><span class="text-light-on-surface-variant">Packaging:</span> <span class="text-light-on-surface">{{ product.dimensions|default:"ESD Anti-Static Foam Box" }}</span></div>
                 </div>
-                <div class="pt-3 border-t border-white/[0.06] text-neutral-300 leading-relaxed">
+                <div class="pt-3 border-t border-light-outline-variant text-light-on-surface-variant leading-relaxed">
                     {{ product.description }}
                 </div>
-                <div class="pt-2 text-[11px] text-neutral-400">
-                    <strong class="text-neutral-200">Bench QC Note:</strong> {{ product.craftsmanship_details }}
+                <div class="pt-2 text-[11px] text-light-on-surface-variant">
+                    <strong class="text-light-on-surface">Bench QC Note:</strong> {{ product.craftsmanship_details }}
                 </div>
                 <div class="text-[11px] text-amber-300/90">
                     <strong>Installation Precaution:</strong> {{ product.care_instructions }}
@@ -130,8 +130,8 @@
 
     <!-- Related Parts -->
     {% if related_products %}
-    <section class="space-y-5 pt-6 border-t border-white/[0.06]">
-        <h2 class="font-serif text-2xl sm:text-3xl text-white">Related Replacement Parts</h2>
+    <section class="space-y-5 pt-6 border-t border-light-outline-variant">
+        <h2 class="font-serif text-2xl sm:text-3xl text-light-on-surface">Related Replacement Parts</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {% for rp in related_products %}
                 {% include 'includes/product_card.html' with prod=rp %}

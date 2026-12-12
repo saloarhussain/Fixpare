@@ -2,12 +2,12 @@
 
 {% block content %}
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
-    <div class="flex items-center justify-between border-b border-white/[0.06] pb-4">
+    <div class="flex items-center justify-between border-b border-light-outline-variant pb-4">
         <div>
-            <span class="text-[11px] font-mono uppercase text-emerald-400">Quick Reorder Bench List</span>
-            <h1 class="font-serif text-3xl text-white mt-1">Saved Replacement Parts</h1>
+            <span class="text-[11px] font-mono uppercase text-light-primary">Quick Reorder Bench List</span>
+            <h1 class="font-serif text-3xl text-light-on-surface mt-1">Saved Replacement Parts</h1>
         </div>
-        <a href="{% url 'catalog:product_list' %}" class="px-4 py-2 rounded-lg bg-[#171920] border border-[#21242d] text-xs text-neutral-200">Browse More Parts →</a>
+        <a href="{% url 'catalog:product_list' %}" class="px-4 py-2 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant text-xs text-light-on-surface">Browse More Parts →</a>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -15,8 +15,8 @@
             {% include 'includes/product_card.html' with prod=prod %}
         {% empty %}
         <div class="col-span-full card-surface rounded-2xl p-12 text-center space-y-3">
-            <p class="text-sm text-neutral-300">No parts saved in your quick-reorder list yet.</p>
-            <a href="{% url 'catalog:product_list' %}" class="inline-block px-5 py-2.5 rounded-lg bg-emerald-500 text-[#07080a] text-xs font-semibold" style="color:#07080a !important;">Explore Parts Catalog</a>
+            <p class="text-sm text-light-on-surface-variant">No parts saved in your quick-reorder list yet.</p>
+            <a href="{% url 'catalog:product_list' %}" class="inline-block px-5 py-2.5 rounded-lg bg-light-primary text-light-on-primary text-xs font-semibold" >Explore Parts Catalog</a>
         </div>
         {% endfor %}
     </div>

@@ -5,9 +5,9 @@
 <section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
     <div class="flex items-center justify-between">
         <div>
-            <a href="{% url 'accounts:profile' %}" class="text-xs text-neutral-500 hover:text-gold-700" style="text-decoration: none;">&larr; Back to Client Vault</a>
+            <a href="{% url 'accounts:profile' %}" class="text-xs text-light-on-surface-variant hover:text-gold-700" style="text-decoration: none;">&larr; Back to Client Vault</a>
             <h1 class="font-serif text-3xl text-neutral-900 mt-2">Saved Addresses &amp; Destinations</h1>
-            <p class="text-xs text-neutral-500 font-light">Manage your insured courier shipping and billing destinations.</p>
+            <p class="text-xs text-light-on-surface-variant font-light">Manage your insured courier shipping and billing destinations.</p>
         </div>
     </div>
 
@@ -28,7 +28,7 @@
                             {% if addr.is_default %}
                             <span class="text-[10px] uppercase font-bold text-gold-700 bg-gold-100 px-2 py-0.5 rounded">Default</span>
                             {% endif %}
-                            <span class="text-[10px] text-neutral-400 uppercase tracking-wider">({{ addr.get_address_type_display }})</span>
+                            <span class="text-[10px] text-light-on-surface-variant uppercase tracking-wider">({{ addr.get_address_type_display }})</span>
                         </div>
 
                         <div class="flex items-center space-x-3 text-xs">
@@ -54,7 +54,7 @@
                         <p>{{ addr.street_address }}{% if addr.apartment_suite %}, {{ addr.apartment_suite }}{% endif %}</p>
                         <p>{{ addr.city }}, {{ addr.state_province }} {{ addr.postal_code }}</p>
                         <p>{{ addr.country }}</p>
-                        <p class="text-neutral-500 font-mono mt-1">{{ addr.phone_number }}</p>
+                        <p class="text-light-on-surface-variant font-mono mt-1">{{ addr.phone_number }}</p>
                     </div>
 
                     <!-- Inline Edit Form -->
@@ -118,7 +118,7 @@
                     </form>
                 </div>
                 {% empty %}
-                <div class="bg-white border border-[#E8DFD0] rounded-sm p-10 text-center text-neutral-400 text-xs italic">
+                <div class="bg-white border border-[#E8DFD0] rounded-sm p-10 text-center text-light-on-surface-variant text-xs italic">
                     You have no saved addresses yet. Add your first address using the form.
                 </div>
                 {% endfor %}

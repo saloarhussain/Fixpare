@@ -1,344 +1,405 @@
 {% load static %}<!DOCTYPE html>
-<html lang="en" class="dark scroll-smooth">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}{{ meta_title|default:"Fixpare | Wholesale Phone Parts & Components" }}{% endblock %}</title>
+    <title>{% block title %}{{ meta_title|default:"Fixpare — B2B Wholesale Phone Spare Parts Supply" }}{% endblock %}</title>
     <meta name="description" content="{% block meta_description %}{{ meta_description|default:'B2B supplier of bench-tested OLED screens, zero-cycle batteries, charging flex assemblies, and micro-soldering tools for mobile repair shops.' }}{% endblock %}">
     <meta name="keywords" content="{% block meta_keywords %}phone parts wholesale, mobile screens, iphone oled replacement, samsung service pack, phone battery supplier, fixpare{% endblock %}">
 
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">
+      globalThis.tailwind = globalThis.tailwind || {};
+      globalThis.tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              'accent': '#D97707',
+              'on-accent': '#2A2A2A',
+              'success': '#047857',
+              'on-success': '#FFFFFF',
+              'success-container': '#D1FAE5',
+              'on-success-container': '#065F46',
+              'warning': '#B45309',
+              'on-warning': '#FFFFFF',
+              'warning-container': '#FEF3C7',
+              'on-warning-container': '#78350F',
+              'light-primary': '#0037B0',
+              'light-on-primary': '#FFFFFF',
+              'light-primary-container': '#1D4ED8',
+              'light-on-primary-container': '#FFFFFF',
+              'light-secondary': '#4D5B94',
+              'light-on-secondary': '#FFFFFF',
+              'light-secondary-container': '#DCE1FF',
+              'light-on-secondary-container': '#1D2C63',
+              'light-tertiary': '#6B3700',
+              'light-on-tertiary': '#FFFFFF',
+              'light-tertiary-container': '#FFEDE3',
+              'light-on-tertiary-container': '#4D2600',
+              'light-error': '#BA1A1A',
+              'light-on-error': '#FFFFFF',
+              'light-error-container': '#FFDAD6',
+              'light-on-error-container': '#93000A',
+              'light-background': '#F7F9FB',
+              'light-on-background': '#191C1E',
+              'light-surface': '#F7F9FB',
+              'light-surface-dim': '#D8DADC',
+              'light-surface-bright': '#FFFFFF',
+              'light-surface-container-lowest': '#FFFFFF',
+              'light-surface-container-low': '#F2F4F6',
+              'light-surface-container': '#ECEEF0',
+              'light-surface-container-high': '#E6E8EA',
+              'light-surface-container-highest': '#E0E3E5',
+              'light-on-surface': '#191C1E',
+              'light-surface-variant': '#E0E1F4',
+              'light-on-surface-variant': '#434655',
+              'light-outline': '#747686',
+              'light-outline-variant': '#C4C5D7',
+              'light-inverse-surface': '#2D3133',
+              'light-inverse-on-surface': '#EFF1F3',
+              'light-inverse-primary': '#B7C4FF',
+            },
+            borderRadius: {
+              'sm': '4px',
+              'DEFAULT': '8px',
+              'md': '12px',
+              'lg': '16px',
+              'xl': '24px',
+              'full': '9999px',
+            },
+            spacing: {
+              'gutter-xs': '4px',
+              'gutter-sm': '8px',
+              'gutter-md': '16px',
+              'gutter-lg': '24px',
+              'gutter-xl': '32px',
+              'section': '56px',
+              'page-margin': '24px',
+            },
+            fontFamily: {
+              'display': ['"Syne"', 'sans-serif'],
+              'headline': ['"Syne"', 'sans-serif'],
+              'serif': ['"Syne"', 'sans-serif'],
+              'title': ['"Commissioner"', 'sans-serif'],
+              'body': ['"Commissioner"', 'sans-serif'],
+              'sans': ['"Commissioner"', 'sans-serif'],
+              'label': ['"Commissioner"', 'sans-serif'],
+              'mono': ['"Source Code Pro"', 'monospace'],
+            },
+            fontSize: {
+              'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-1px', fontWeight: '700' }],
+              'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+              'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+              'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+              'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+              'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+              'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+              'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+              'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+              'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+              'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+              'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+              'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+              'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+              'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+            },
+            transitionDuration: {
+              'state-change': '120ms',
+              'surface-enter': '220ms',
+              'surface-exit': '150ms',
+            },
+            transitionTimingFunction: {
+              'state-change': 'ease-out',
+              'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+              'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+            },
+          },
+        },
+      };
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-
-    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        carbon: { 950: '#07090d', 900: '#0c1018', 850: '#111622', 800: '#161d2b', 700: '#1d2638' },
-                        signal: { 300: '#67e8f9', 400: '#22d3ee', 500: '#06b6d4', 600: '#0891b2' },
-                        emerald: { 300: '#6ee7b7', 400: '#34d399', 500: '#10b981', 600: '#059669', 950: '#022c22' }
-                    },
-                    fontFamily: {
-                        display: ['"Space Grotesk"', '"Plus Jakarta Sans"', 'sans-serif'],
-                        serif: ['"Space Grotesk"', '"Plus Jakarta Sans"', 'sans-serif'],
-                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-                        mono: ['"JetBrains Mono"', 'monospace'],
-                    }
-                }
-            }
-        };
-    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&family=Source+Code+Pro:wght@500;600&family=Syne:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'css/custom.css' %}">
     {% block extra_head %}{% endblock %}
 </head>
-<body class="bg-[#07090d] text-slate-200 font-sans min-h-screen flex flex-col antialiased selection:bg-cyan-500/25 selection:text-cyan-200 overflow-x-clip">
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-secondary-container selection:text-light-on-secondary-container overflow-x-clip">
+  <div class="min-h-screen flex flex-col">
 
-    <!-- Top B2B Dispatch Status Bar -->
-    <aside class="bg-[#0c1018] border-b border-slate-400/10 py-2 px-4 text-xs">
-        <div class="max-w-7xl mx-auto flex items-center justify-center sm:justify-between gap-3 flex-wrap text-slate-300">
-            <div class="flex items-center gap-2.5 flex-wrap justify-center">
-                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 font-mono text-[10px] font-semibold uppercase tracking-wider">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    Hubs Online
-                </span>
-                <span class="font-medium text-slate-200">
-                    Same-Day Air Dispatch before <span class="font-mono text-cyan-300">5:00 PM IST</span>
-                </span>
-                <span class="hidden md:inline text-slate-600">•</span>
-                <span class="hidden md:inline text-slate-300">
-                    Code <span class="font-mono text-emerald-400 font-semibold">SHOP10</span> for 10% Off First Wholesale Order
-                </span>
-            </div>
-            <div class="hidden sm:flex items-center gap-4 text-[11px] font-mono">
-                <span class="text-slate-400">6-Mo DOA Warranty • GST Input Credit</span>
-                <a href="{% url 'orders:order_tracking' %}" class="text-cyan-400 hover:text-cyan-300 font-semibold transition">Track Shipment →</a>
-            </div>
+    <!-- Top Utility Announcement Bar -->
+    <div class="bg-light-inverse-surface text-light-inverse-on-surface border-b border-light-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin py-2 flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div class="flex flex-wrap items-center gap-gutter-sm sm:gap-gutter-md">
+          <span class="inline-flex items-center gap-1.5 font-label text-label-sm">
+            <span class="w-2 h-2 rounded-full bg-accent inline-block shrink-0" aria-hidden="true"></span>
+            <span>Same-Day Express B2B Dispatch before 5 PM IST</span>
+          </span>
+          <span class="hidden md:inline text-light-outline-variant" aria-hidden="true">|</span>
+          <span class="hidden md:inline font-body text-body-sm">
+            Use <span class="font-mono text-mono-sm px-1.5 py-0.5 rounded-sm bg-accent text-on-accent font-semibold">SHOP10</span> for 10% Off First Wholesale Order
+          </span>
         </div>
-    </aside>
-
-    <!-- Main Sticky Header -->
-    <header class="sticky top-0 z-40 bg-[#0c1018]/95 backdrop-blur-md border-b border-slate-400/15">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-16 sm:h-[72px] gap-3 sm:gap-5">
-                <!-- Left: Mobile Menu + Brand + Pincode -->
-                <div class="flex items-center gap-3 sm:gap-5">
-                    <button id="mobileMenuBtn" type="button" class="lg:hidden p-2 -ml-2 rounded-lg text-slate-300 hover:text-white hover:bg-[#161d2b] transition" aria-label="Open menu">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
-                    </button>
-
-                    <a href="{% url 'core:home' %}" class="flex items-center gap-2.5 group">
-                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/20 to-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-300 group-hover:border-emerald-400/50 transition">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
-                                <rect x="6" y="6" width="12" height="12" rx="2"/>
-                                <path stroke-linecap="round" d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/>
-                                <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>
-                            </svg>
-                        </div>
-                        <div class="leading-none">
-                            <div class="font-display tracking-[0.16em] text-sm sm:text-base font-bold text-white uppercase">FIXPARE</div>
-                            <div class="tracking-[0.22em] text-[9px] text-cyan-400 font-mono uppercase mt-1">PRECISION PARTS LAB</div>
-                        </div>
-                    </a>
-
-                    <button type="button" onclick="openPincodeModal()" class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#111622] border border-slate-400/15 hover:border-cyan-400/40 transition text-left cursor-pointer">
-                        <svg class="w-4 h-4 text-cyan-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                        <div class="leading-tight">
-                            <div id="deliveryTitleText" class="text-[11px] font-semibold text-slate-200">Shop Delivery?</div>
-                            <div id="deliverySubtitleText" class="text-[10px] font-mono text-slate-400">Check Pincode ETA</div>
-                        </div>
-                    </button>
-                </div>
-
-                <!-- Center: Parts & SKU Search -->
-                <div class="hidden md:flex flex-1 max-w-xl">
-                    <form action="{% url 'catalog:product_list' %}" method="get" class="relative w-full flex items-center">
-                        <span class="absolute left-3.5 text-slate-400 pointer-events-none">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                        </span>
-                        <input id="mainSearchInput" type="text" name="q" value="{{ search_query|default:'' }}"
-                               placeholder='Search "iPhone 15 Pro Max OLED", SKU, or model...'
-                               class="w-full glass-input rounded-xl pl-10 pr-24 py-2.5 text-xs placeholder-slate-500">
-                        <button type="submit" class="btn-primary absolute right-1.5 px-3.5 py-1.5 rounded-lg text-xs cursor-pointer" style="color:#06090d !important;">
-                            Find Part
-                        </button>
-                    </form>
-                </div>
-
-                <!-- Right: Currency, Admin Portal, Saved, Account, Cart -->
-                <div class="flex items-center gap-2 sm:gap-2.5">
-                    <!-- Currency Toggle -->
-                    <form action="{% url 'core:set_currency' %}" method="post" class="hidden sm:block">
-                        {% csrf_token %}
-                        <select name="currency" onchange="this.form.submit()" class="glass-input rounded-lg px-2.5 py-1.5 text-[11px] font-mono cursor-pointer">
-                            <option value="INR" {% if currency_code == 'INR' %}selected{% endif %}>₹ INR</option>
-                            <option value="USD" {% if currency_code == 'USD' %}selected{% endif %}>$ USD</option>
-                        </select>
-                    </form>
-
-                    <!-- Dashboard Panel Link -->
-                    <a href="{% url 'admin:index' %}" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg btn-secondary text-xs" title="Open Fixpare Operations Dashboard">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                        <span>Console</span>
-                    </a>
-
-                    <!-- Saved Parts -->
-                    <a href="{% url 'core:wishlist' %}" class="relative p-2 rounded-lg bg-[#111622] border border-slate-400/15 text-slate-300 hover:text-cyan-300 hover:border-cyan-400/35 transition" title="Saved Reorder List">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
-                        {% if wishlist_count %}
-                        <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-cyan-400 text-[#06090d] text-[10px] font-mono font-bold flex items-center justify-center">{{ wishlist_count }}</span>
-                        {% endif %}
-                    </a>
-
-                    <!-- Account -->
-                    {% if request.user.is_authenticated %}
-                    <a href="{% url 'accounts:profile' %}" class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#111622] border border-slate-400/15 hover:border-cyan-400/35 text-xs text-slate-200 transition">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                        <span class="max-w-[110px] truncate">{{ request.user.shop_name|default:request.user.first_name|default:"Shop" }}</span>
-                    </a>
-                    {% else %}
-                    <a href="{% url 'accounts:login' %}" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#111622] border border-slate-400/15 hover:border-cyan-400/35 text-xs text-slate-200 transition">
-                        <span>Shop Sign In</span>
-                    </a>
-                    {% endif %}
-
-                    <!-- Cart Button -->
-                    <a href="{% url 'orders:cart' %}" class="open-cart-drawer btn-primary glow-emerald inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs" style="color:#06090d !important;">
-                        <svg class="w-4 h-4" fill="none" stroke="#06090d" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-                        <span>Cart</span>
-                        <span class="px-1.5 py-0.5 rounded bg-[#06090d]/15 font-mono text-[11px] font-bold">{{ cart_count|default:0 }}</span>
-                    </a>
-                </div>
-            </div>
-
-            <!-- Secondary Navigation Bar -->
-            <nav class="hidden lg:flex items-center justify-between py-2.5 border-t border-slate-400/10 text-xs">
-                <div class="flex items-center gap-6">
-                    <a href="{% url 'catalog:product_list' %}" class="font-semibold text-cyan-400 hover:text-cyan-300 transition flex items-center gap-1.5">
-                        <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
-                        <span>All Phone Parts</span>
-                    </a>
-                    {% for cat in nav_categories|slice:":6" %}
-                    <a href="{{ cat.get_absolute_url }}" class="text-slate-300 hover:text-white transition">{{ cat.name }}</a>
-                    {% endfor %}
-                </div>
-                <div class="flex items-center gap-5 text-[11px] font-mono text-slate-400">
-                    <a href="{% url 'orders:order_tracking' %}" class="hover:text-cyan-400 transition">Track Dispatch</a>
-                    <a href="{% url 'core:faq' %}" class="hover:text-cyan-400 transition">DOA Warranty</a>
-                    <a href="{% url 'core:contact' %}" class="hover:text-emerald-400 transition">Bulk Quote</a>
-                </div>
-            </nav>
-        </div>
-    </header>
-
-    <!-- Mobile Search Bar -->
-    <div class="md:hidden bg-[#0c1018] border-b border-slate-400/10 px-4 py-2.5">
-        <form action="{% url 'catalog:product_list' %}" method="get" class="relative flex items-center">
-            <input id="mobileSearchInput" type="text" name="q" value="{{ search_query|default:'' }}" placeholder='Search iPhone OLED, battery, SKU...' class="w-full glass-input rounded-lg pl-3 pr-16 py-2 text-xs">
-            <button type="submit" class="btn-primary absolute right-1.5 px-3 py-1 rounded text-[11px]" style="color:#06090d !important;">Go</button>
-        </form>
+        <a href="{% url 'orders:order_tracking' %}" class="inline-flex items-center gap-1 font-label text-label-sm text-light-inverse-on-surface hover:underline shrink-0">
+          <span>Track Shipment</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+        </a>
+      </div>
     </div>
+
+    <!-- Unified Sticky Header -->
+    <header class="sticky top-0 z-40 bg-light-surface-container-lowest border-b border-light-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin py-3 flex flex-wrap items-center justify-between gap-gutter-sm sm:gap-gutter-md">
+        <!-- Brand Logo & Mobile Menu Button -->
+        <div class="order-1 flex items-center gap-2 sm:gap-3 shrink-0">
+          <button id="mobileMenuBtn" type="button" aria-label="Open menu" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface hover:border-light-primary transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+
+          <a href="{% url 'core:home' %}" class="flex items-center gap-2.5 sm:gap-3 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary rounded">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px] sm:text-[22px]" aria-hidden="true">smartphone</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-headline text-title-lg text-light-on-surface tracking-tight leading-none">FIXPARE</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant tracking-wider leading-tight">B2B PARTS SUPPLY</span>
+            </div>
+          </a>
+        </div>
+
+        <!-- Shop Delivery Pincode ETA -->
+        <button id="pincode-btn" type="button" onclick="openPincodeModal()" class="order-2 hidden xl:inline-flex items-center gap-2 px-3 py-2 rounded bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary transition-colors duration-state-change ease-state-change text-left cursor-pointer">
+          <span class="material-symbols-outlined text-light-primary text-[18px]" aria-hidden="true">location_on</span>
+          <span class="flex flex-col">
+            <span id="deliveryTitleText" class="font-label text-label-sm text-light-on-surface leading-tight">Shop Delivery?</span>
+            <span id="deliverySubtitleText" class="font-body text-body-sm text-light-on-surface-variant leading-tight">Check Pincode ETA</span>
+          </span>
+        </button>
+
+        <!-- Inline Searchbar -->
+        <div class="order-3 md:order-2 w-full md:w-auto md:flex-1 md:min-w-[240px] md:max-w-xl">
+          <form id="header-search-form" action="{% url 'catalog:product_list' %}" method="get" role="search" class="flex items-center bg-light-surface-container-low border border-light-outline-variant rounded p-1 focus-within:bg-light-surface-container-lowest focus-within:border-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-light-on-surface-variant pl-2.5 sm:pl-3 pr-1.5 sm:pr-2 text-[20px]" aria-hidden="true">search</span>
+            <input id="mainSearchInput" type="search" name="q" value="{{ search_query|default:'' }}" aria-label="Search phone spare parts or SKUs" placeholder="Search model, part, or SKU..." class="w-full bg-transparent border-none focus:ring-0 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant py-1.5">
+            <button type="submit" aria-label="Find Part" class="px-3 sm:px-4 py-2 rounded-sm bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change ease-state-change shrink-0 cursor-pointer">
+              <span>Find Part</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Utility Actions -->
+        <div class="order-2 md:order-3 flex items-center gap-gutter-sm shrink-0">
+          <form action="{% url 'core:set_currency' %}" method="post" class="hidden sm:block">
+            {% csrf_token %}
+            <select name="currency" onchange="this.form.submit()" aria-label="Currency" class="rounded bg-light-surface-container-low border border-light-outline-variant px-2.5 py-2 font-mono text-mono-sm text-light-on-surface focus:border-light-primary focus:ring-0 cursor-pointer">
+              <option value="INR" {% if currency_code == 'INR' %}selected{% endif %}>₹ INR</option>
+              <option value="USD" {% if currency_code == 'USD' %}selected{% endif %}>$ USD</option>
+            </select>
+          </form>
+
+          <a href="{% url 'core:wishlist' %}" aria-label="Saved shop parts" class="relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:text-light-primary hover:border-light-primary transition-colors duration-state-change ease-state-change" title="Saved Parts">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bookmark</span>
+            {% if wishlist_count %}
+            <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-light-primary text-light-on-primary font-mono text-[10px] font-semibold flex items-center justify-center">{{ wishlist_count }}</span>
+            {% endif %}
+          </a>
+
+          {% if request.user.is_authenticated %}
+          <a href="{% url 'accounts:profile' %}" class="hidden sm:inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-md hover:border-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="w-2 h-2 rounded-full bg-success inline-block"></span>
+            <span class="max-w-[110px] truncate">{{ request.user.shop_name|default:request.user.first_name|default:"Shop" }}</span>
+          </a>
+          {% else %}
+          <a href="{% url 'accounts:login' %}" class="hidden sm:inline-flex items-center justify-center px-3.5 py-2 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-md hover:border-light-primary transition-colors duration-state-change ease-state-change">
+            <span>Shop Sign In</span>
+          </a>
+          {% endif %}
+
+          <a href="{% url 'orders:cart' %}" id="cart-button" class="open-cart-drawer inline-flex items-center justify-center gap-gutter-xs sm:gap-gutter-sm px-3 sm:px-gutter-md py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">shopping_cart</span>
+            <span>Cart</span>
+            <span id="cart-count" class="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-light-surface-container-lowest text-light-primary font-mono text-mono-sm tabular-nums">{{ cart_count|default:0 }}</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Category Navigation Strip -->
+      <nav aria-label="Parts Categories" class="border-t border-light-surface-container bg-light-surface">
+        <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin py-2 flex items-center justify-between gap-gutter-md overflow-x-auto no-scrollbar">
+          <div class="flex items-center gap-gutter-md shrink-0">
+            <a href="{% url 'catalog:product_list' %}" class="font-label text-label-md text-light-primary border-b-2 border-light-primary py-1">All Phone Parts</a>
+            {% for cat in nav_categories|slice:":6" %}
+            <a href="{{ cat.get_absolute_url }}" class="font-body text-body-md text-light-on-surface-variant hover:text-light-primary py-1 transition-colors duration-state-change ease-state-change">{{ cat.name }}</a>
+            {% endfor %}
+          </div>
+          <div class="hidden lg:flex items-center gap-gutter-md shrink-0">
+            <a href="{% url 'orders:order_tracking' %}" class="font-mono text-mono-sm text-light-on-surface-variant hover:text-light-primary">Track Dispatch</a>
+            <a href="{% url 'core:faq' %}" class="font-mono text-mono-sm text-light-on-surface-variant hover:text-light-primary">DOA Warranty</a>
+            <a href="{% url 'core:contact' %}?subject=bulk-quote" class="font-mono text-mono-sm text-light-tertiary hover:underline">Bulk Quote</a>
+            <a href="{% url 'admin:index' %}" class="font-mono text-mono-sm text-light-primary font-semibold hover:underline">Admin Console</a>
+          </div>
+        </div>
+      </nav>
+    </header>
 
     <!-- Flash Messages -->
     {% if messages %}
-    <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4 space-y-2">
+    <div class="max-w-7xl mx-auto w-full px-gutter-md sm:px-page-margin pt-4 space-y-2">
         {% for message in messages %}
-        <div class="p-3.5 rounded-xl text-xs font-medium flex items-center justify-between {% if message.tags == 'error' %}bg-rose-500/10 border border-rose-500/30 text-rose-300{% elif message.tags == 'warning' %}bg-amber-500/10 border border-amber-500/30 text-amber-300{% else %}bg-emerald-500/10 border border-emerald-500/30 text-emerald-300{% endif %}">
+        <div class="p-3.5 rounded text-body-sm font-medium flex items-center justify-between {% if message.tags == 'error' %}bg-light-error-container text-light-on-error-container border border-light-error/30{% elif message.tags == 'warning' %}bg-warning-container text-on-warning-container border border-warning/30{% else %}bg-success-container text-on-success-container border border-success/30{% endif %}">
             <span>{{ message }}</span>
         </div>
         {% endfor %}
     </div>
     {% endif %}
 
-    <!-- Page Main Content -->
+    <!-- Main Content -->
     <main class="flex-1">
         {% block content %}{% endblock %}
     </main>
 
     <!-- Footer -->
-    <footer class="bg-[#0c1018] border-t border-slate-400/15 mt-16">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            <div class="space-y-3">
-                <div class="flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                    <div class="font-display tracking-[0.18em] text-base font-bold text-white uppercase">FIXPARE</div>
-                </div>
-                <p class="text-xs text-slate-400 leading-relaxed">
-                    Precision OEM &amp; aftermarket phone replacement parts, zero-cycle batteries, and micro-soldering gear supplied to repair shops nationwide.
-                </p>
-                <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#111622] border border-slate-400/15 text-[11px] font-mono text-cyan-300">
-                    6-Month DOA Warranty • GST Invoicing
-                </div>
-            </div>
-
-            <div>
-                <h4 class="text-xs font-mono uppercase tracking-wider text-slate-400 mb-3">Part Categories</h4>
-                <ul class="space-y-2 text-xs text-slate-300">
-                    {% for cat in nav_categories|slice:":5" %}
-                    <li><a href="{{ cat.get_absolute_url }}" class="hover:text-cyan-400 transition">{{ cat.name }}</a></li>
-                    {% endfor %}
-                </ul>
-            </div>
-
-            <div>
-                <h4 class="text-xs font-mono uppercase tracking-wider text-slate-400 mb-3">Repair Shop Desk</h4>
-                <ul class="space-y-2 text-xs text-slate-300">
-                    <li><a href="{% url 'orders:order_tracking' %}" class="hover:text-cyan-400 transition">Track Dispatch Order</a></li>
-                    <li><a href="{% url 'core:faq' %}" class="hover:text-cyan-400 transition">Warranty &amp; RMA Guide</a></li>
-                    <li><a href="{% url 'core:about' %}" class="hover:text-cyan-400 transition">QC Bench Standards</a></li>
-                    <li><a href="{% url 'core:contact' %}" class="hover:text-cyan-400 transition">Request Bulk Quote</a></li>
-                    <li><a href="{% url 'admin:index' %}" class="text-cyan-400 hover:text-white font-mono transition">Partner Operations Console →</a></li>
-                </ul>
-            </div>
-
-            <div>
-                <h4 class="text-xs font-mono uppercase tracking-wider text-slate-400 mb-3">Restock &amp; Price Alerts</h4>
-                <form action="{% url 'core:subscribe_newsletter' %}" method="post" class="space-y-2.5">
-                    {% csrf_token %}
-                    <input type="email" name="email" required placeholder="tech@yourrepairshop.com" class="w-full glass-input rounded-lg px-3 py-2 text-xs">
-                    <button type="submit" class="btn-primary w-full py-2 rounded-lg text-xs cursor-pointer" style="color:#06090d !important;">
-                        Subscribe for Wholesale Drops
-                    </button>
-                </form>
-            </div>
+    <footer class="bg-light-surface-container-lowest border-t border-light-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin py-8 sm:py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-gutter-lg sm:gap-gutter-xl">
+        <div class="lg:col-span-4 flex flex-col gap-gutter-sm">
+          <span class="font-headline text-title-lg text-light-on-surface">FIXPARE</span>
+          <p class="font-body text-body-md text-light-on-surface-variant max-w-sm">
+            Precision OEM &amp; aftermarket phone replacement parts, zero-cycle batteries, and micro-soldering gear supplied to repair shops nationwide.
+          </p>
+          <span class="font-mono text-mono-sm text-success">6-Month DOA Warranty • GST Invoicing</span>
         </div>
-        <div class="border-t border-slate-400/10 py-4 px-4 sm:px-6 lg:px-8 text-[11px] font-mono text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2 max-w-7xl mx-auto">
-            <span>Fixpare B2B Precision Parts Supply © 2026</span>
-            <span>ESD Anti-Static Packaging • Same-Day Dispatch</span>
+
+        <div class="lg:col-span-2 flex flex-col gap-gutter-sm">
+          <span class="font-mono text-mono-sm text-light-on-surface-variant uppercase tracking-wider">Part Categories</span>
+          <ul class="flex flex-col gap-2">
+            {% for cat in nav_categories|slice:":5" %}
+            <li><a href="{{ cat.get_absolute_url }}" class="font-body text-body-md text-light-on-surface hover:text-light-primary">{{ cat.name }}</a></li>
+            {% endfor %}
+          </ul>
         </div>
+
+        <div class="lg:col-span-3 flex flex-col gap-gutter-sm">
+          <span class="font-mono text-mono-sm text-light-on-surface-variant uppercase tracking-wider">Repair Shop Desk</span>
+          <ul class="flex flex-col gap-2">
+            <li><a href="{% url 'orders:order_tracking' %}" class="font-body text-body-md text-light-on-surface hover:text-light-primary">Track Dispatch Order</a></li>
+            <li><a href="{% url 'core:faq' %}" class="font-body text-body-md text-light-on-surface hover:text-light-primary">Warranty &amp; RMA Guide</a></li>
+            <li><a href="{% url 'core:about' %}" class="font-body text-body-md text-light-on-surface hover:text-light-primary">QC Bench Standards</a></li>
+            <li><a href="{% url 'core:contact' %}" class="font-body text-body-md text-light-on-surface hover:text-light-primary">Request Bulk Quote</a></li>
+            <li><a href="{% url 'admin:index' %}" class="font-body text-body-md text-light-primary font-semibold hover:underline">Partner Admin Dashboard →</a></li>
+          </ul>
+        </div>
+
+        <div class="lg:col-span-3 flex flex-col gap-gutter-sm">
+          <span class="font-mono text-mono-sm text-light-on-surface-variant uppercase tracking-wider">Restock &amp; Price Alerts</span>
+          <form action="{% url 'core:subscribe_newsletter' %}" method="post" class="flex flex-col gap-gutter-sm">
+            {% csrf_token %}
+            <input type="email" name="email" required aria-label="Repair shop email for restock alerts" placeholder="tech@yourrepairshop.com" class="w-full px-3.5 py-2.5 rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-0">
+            <button type="submit" class="w-full px-4 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change ease-state-change cursor-pointer">
+              <span>Subscribe for Wholesale Drops</span>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div class="border-t border-light-surface-container bg-light-surface">
+        <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin py-4 flex flex-wrap items-center justify-between gap-gutter-sm">
+          <span class="font-mono text-mono-sm text-light-on-surface-variant">Fixpare B2B Phone Parts Supply © 2026</span>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant">ESD Anti-Static Packaging • Same-Day Dispatch</span>
+        </div>
+      </div>
     </footer>
 
-    <!-- Mobile Navigation Drawer -->
-    <div id="mobileDrawerOverlay" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden"></div>
-    <aside id="mobileNavDrawer" class="fixed top-0 left-0 h-full w-72 bg-[#0c1018] border-r border-slate-400/15 z-50 -translate-x-full transition-transform duration-300 flex flex-col justify-between p-5">
-        <div class="space-y-6">
-            <div class="flex items-center justify-between">
-                <span class="font-display tracking-[0.18em] text-sm font-bold text-white uppercase">FIXPARE</span>
-                <button id="closeMobileDrawerBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white">✕</button>
-            </div>
-            <div class="space-y-1.5 text-sm">
-                <a href="{% url 'catalog:product_list' %}" class="block py-2 text-cyan-400 font-semibold">All Phone Parts</a>
-                {% for cat in nav_categories %}
-                <a href="{{ cat.get_absolute_url }}" class="block py-2 text-slate-300 hover:text-white">{{ cat.name }}</a>
-                {% endfor %}
-                <hr class="border-slate-400/10 my-2">
-                <a href="{% url 'orders:order_tracking' %}" class="block py-2 text-slate-300">Track Shipment</a>
-                <a href="{% url 'accounts:login' %}" class="block py-2 text-slate-300">Shop Account</a>
-                <a href="{% url 'admin:index' %}" class="block py-2 text-emerald-400 font-mono text-xs">Operations Console →</a>
-            </div>
-        </div>
-    </aside>
+  </div>
 
-    <!-- Slide-out Cart Drawer -->
-    <div id="cartOverlay" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden"></div>
-    <aside id="cartDrawer" class="fixed top-0 right-0 h-full w-80 sm:w-96 bg-[#0c1018] border-l border-slate-400/15 z-50 translate-x-full transition-transform duration-300 flex flex-col justify-between p-5">
-        <div class="flex items-center justify-between pb-4 border-b border-slate-400/15">
-            <h3 class="font-display text-xl font-semibold text-white">Parts Requisition ({{ cart_count|default:0 }})</h3>
-            <button id="closeCartDrawer" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white">✕</button>
-        </div>
-        <div class="flex-1 overflow-y-auto py-4 space-y-3">
-            {% for item in cart_items %}
-            <div class="p-3 rounded-xl bg-[#111622] border border-slate-400/15 flex items-center gap-3">
-                <img src="{{ item.product.primary_image }}" alt="{{ item.product.title }}" class="w-14 h-14 rounded-lg object-cover bg-black">
-                <div class="min-w-0 flex-1">
-                    <div class="text-xs font-semibold text-white truncate">{{ item.product.title }}</div>
-                    <div class="text-[10px] font-mono text-slate-400">{{ item.material }} • Qty {{ item.quantity }}</div>
-                    <div class="text-xs font-mono text-emerald-400 mt-1" data-usd-price="{{ item.line_total }}">${{ item.line_total }}</div>
-                </div>
-            </div>
-            {% empty %}
-            <p class="text-xs text-slate-400 text-center py-10">Your wholesale parts cart is empty.</p>
-            {% endfor %}
-        </div>
-        <div class="pt-4 border-t border-slate-400/15 space-y-3">
-            <div class="flex justify-between text-xs font-mono">
-                <span class="text-slate-400">Subtotal</span>
-                <span class="text-white font-bold" data-usd-price="{{ cart_subtotal|default:0 }}">${{ cart_subtotal|default:"0.00" }}</span>
-            </div>
-            <a href="{% url 'orders:cart' %}" class="btn-secondary block w-full text-center py-2.5 rounded-lg text-xs">View Full Cart</a>
-            <a href="{% url 'orders:checkout' %}" class="btn-primary glow-emerald block w-full text-center py-2.5 rounded-lg text-xs" style="color:#06090d !important;">Proceed to Checkout →</a>
-        </div>
-    </aside>
-
-    <!-- Pincode Delivery Modal -->
-    <div id="pincodeModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="card-surface rounded-2xl max-w-md w-full p-6 space-y-4">
-            <div class="flex items-center justify-between">
-                <h3 class="font-display text-xl font-semibold text-white">Check Shop Delivery ETA</h3>
-                <button type="button" onclick="closePincodeModal()" class="text-slate-400 hover:text-white">✕</button>
-            </div>
-            <form onsubmit="applyPincode(event)" class="flex gap-2">
-                <input id="modalPincodeInput" type="text" placeholder="Enter PIN code (e.g. 400001)" class="flex-1 glass-input rounded-lg px-3 py-2 text-xs font-mono">
-                <button type="submit" class="btn-primary px-4 py-2 rounded-lg text-xs cursor-pointer" style="color:#06090d !important;">Check</button>
-            </form>
-            <div class="flex flex-wrap gap-2 text-[11px] font-mono">
-                <button type="button" onclick="setQuickPincode('400001', 'Mumbai')" class="btn-secondary px-2.5 py-1 rounded text-[11px] cursor-pointer">Mumbai (400001)</button>
-                <button type="button" onclick="setQuickPincode('110005', 'Delhi Karol Bagh')" class="btn-secondary px-2.5 py-1 rounded text-[11px] cursor-pointer">Delhi (110005)</button>
-                <button type="button" onclick="setQuickPincode('560002', 'Bengaluru SP Rd')" class="btn-secondary px-2.5 py-1 rounded text-[11px] cursor-pointer">Bengaluru (560002)</button>
-            </div>
-            <div id="pincodeFeedback" class="hidden"></div>
-        </div>
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobileDrawerOverlay" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 hidden"></div>
+  <aside id="mobileNavDrawer" class="fixed top-0 left-0 h-full w-72 bg-light-surface-container-lowest border-r border-light-outline-variant z-50 -translate-x-full transition-transform duration-300 flex flex-col justify-between p-5">
+    <div class="space-y-6">
+      <div class="flex items-center justify-between">
+        <span class="font-headline text-title-lg text-light-on-surface">FIXPARE</span>
+        <button id="closeMobileDrawerBtn" type="button" class="p-1.5 rounded text-light-on-surface-variant hover:text-light-on-surface">✕</button>
+      </div>
+      <div class="space-y-2 text-body-md">
+        <a href="{% url 'catalog:product_list' %}" class="block py-2 text-light-primary font-semibold">All Phone Parts</a>
+        {% for cat in nav_categories %}
+        <a href="{{ cat.get_absolute_url }}" class="block py-2 text-light-on-surface hover:text-light-primary">{{ cat.name }}</a>
+        {% endfor %}
+        <hr class="border-light-surface-container my-2">
+        <a href="{% url 'orders:order_tracking' %}" class="block py-2 text-light-on-surface-variant">Track Shipment</a>
+        <a href="{% url 'accounts:login' %}" class="block py-2 text-light-on-surface-variant">Shop Account</a>
+        <a href="{% url 'admin:index' %}" class="block py-2 text-light-primary font-semibold">Admin Dashboard →</a>
+      </div>
     </div>
+  </aside>
 
-    <script src="{% static 'js/main.js' %}"></script>
-    <script>
-      (function() {
-        const activeCurr = "{{ currency_code|default:'INR' }}";
-        const RATE = 83.1527;
-        if (activeCurr === 'INR') {
-          document.querySelectorAll('[data-usd-price]').forEach(el => {
-            const raw = parseFloat(el.getAttribute('data-usd-price'));
-            if (!isNaN(raw)) {
-              const inr = Math.round(raw * RATE);
-              el.textContent = '₹' + inr.toLocaleString('en-IN');
-            }
-          });
-        }
-      })();
-    </script>
-    {% block extra_scripts %}{% endblock %}
+  <!-- Slide-out Cart Drawer -->
+  <div id="cartOverlay" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 hidden"></div>
+  <aside id="cartDrawer" class="fixed top-0 right-0 h-full w-80 sm:w-96 bg-light-surface-container-lowest border-l border-light-outline-variant z-50 translate-x-full transition-transform duration-300 flex flex-col justify-between p-5">
+    <div class="flex items-center justify-between pb-4 border-b border-light-surface-container">
+      <h3 class="font-headline text-title-lg text-light-on-surface">Parts Cart ({{ cart_count|default:0 }})</h3>
+      <button id="closeCartDrawer" type="button" class="p-1.5 rounded text-light-on-surface-variant hover:text-light-on-surface">✕</button>
+    </div>
+    <div class="flex-1 overflow-y-auto py-4 space-y-3">
+      {% for item in cart_items %}
+      <div class="p-3 rounded bg-light-surface-container-low border border-light-outline-variant flex items-center gap-3">
+        <img src="{{ item.product.primary_image }}" alt="{{ item.product.title }}" class="w-14 h-14 rounded-sm object-cover bg-white">
+        <div class="min-w-0 flex-1">
+          <div class="font-title text-body-md font-semibold text-light-on-surface truncate">{{ item.product.title }}</div>
+          <div class="font-mono text-mono-sm text-light-on-surface-variant">{{ item.material }} • Qty {{ item.quantity }}</div>
+          <div class="font-mono text-body-sm font-semibold text-light-primary mt-1" data-usd-price="{{ item.line_total }}">${{ item.line_total }}</div>
+        </div>
+      </div>
+      {% empty %}
+      <p class="font-body text-body-md text-light-on-surface-variant text-center py-10">Your wholesale parts cart is empty.</p>
+      {% endfor %}
+    </div>
+    <div class="pt-4 border-t border-light-surface-container space-y-3">
+      <div class="flex justify-between font-mono text-mono-md">
+        <span class="text-light-on-surface-variant">Subtotal</span>
+        <span class="text-light-on-surface font-semibold tabular-nums" data-usd-price="{{ cart_subtotal|default:0 }}">${{ cart_subtotal|default:"0.00" }}</span>
+      </div>
+      <a href="{% url 'orders:cart' %}" class="block w-full text-center py-2.5 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-md hover:border-light-primary">View Full Cart</a>
+      <a href="{% url 'orders:checkout' %}" class="block w-full text-center py-2.5 rounded bg-light-primary hover:bg-light-primary-container text-light-on-primary font-label text-label-md">Proceed to Checkout →</a>
+    </div>
+  </aside>
+
+  <!-- Pincode Delivery Modal -->
+  <div id="pincodeModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md max-w-md w-full p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-headline text-title-lg text-light-on-surface">Check Shop Delivery ETA</h3>
+        <button type="button" onclick="closePincodeModal()" class="text-light-on-surface-variant hover:text-light-on-surface">✕</button>
+      </div>
+      <form onsubmit="applyPincode(event)" class="flex gap-2">
+        <input id="modalPincodeInput" type="text" placeholder="Enter PIN code (e.g. 560001)" class="flex-1 rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2 font-mono text-mono-sm text-light-on-surface focus:border-light-primary focus:ring-0">
+        <button type="submit" class="px-4 py-2 rounded bg-light-primary hover:bg-light-primary-container text-light-on-primary font-label text-label-md cursor-pointer">Check</button>
+      </form>
+      <div class="flex flex-wrap gap-2 font-mono text-mono-sm">
+        <button type="button" onclick="setQuickPincode('400001', 'Mumbai')" class="px-2.5 py-1 rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface hover:border-light-primary cursor-pointer">Mumbai (400001)</button>
+        <button type="button" onclick="setQuickPincode('110005', 'Delhi Karol Bagh')" class="px-2.5 py-1 rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface hover:border-light-primary cursor-pointer">Delhi (110005)</button>
+        <button type="button" onclick="setQuickPincode('560002', 'Bengaluru SP Rd')" class="px-2.5 py-1 rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface hover:border-light-primary cursor-pointer">Bengaluru (560002)</button>
+      </div>
+      <div id="pincodeFeedback" class="hidden"></div>
+    </div>
+  </div>
+
+  <script src="{% static 'js/main.js' %}"></script>
+  <script>
+    (function() {
+      const activeCurr = "{{ currency_code|default:'INR' }}";
+      const RATE = 83.1527;
+      if (activeCurr === 'INR') {
+        document.querySelectorAll('[data-usd-price]').forEach(el => {
+          const raw = parseFloat(el.getAttribute('data-usd-price'));
+          if (!isNaN(raw)) {
+            const inr = Math.round(raw * RATE);
+            el.textContent = '₹' + inr.toLocaleString('en-IN');
+          }
+        });
+      }
+    })();
+  </script>
+  {% block extra_scripts %}{% endblock %}
 </body>
 </html>

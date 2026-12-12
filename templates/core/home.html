@@ -2,549 +2,267 @@
 {% load static %}
 
 {% block content %}
-<!-- 1. HERO: ESD Cleanroom Precision + Quick Part Finder -->
-<section class="relative overflow-hidden border-b border-slate-400/10 bg-[#07090d] pcb-grid-bg">
-    <div class="absolute inset-0 bg-[radial-gradient(circle_at_80%_15%,rgba(34,211,238,0.12),transparent_45%),radial-gradient(circle_at_15%_85%,rgba(16,185,129,0.10),transparent_48%)] pointer-events-none"></div>
+<!-- Hero Section -->
+<section class="bg-light-surface-container-lowest border-b border-light-outline-variant">
+  <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin py-8 lg:py-14 grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg lg:gap-gutter-xl items-center">
+    <!-- Hero Copy & Primary Actions -->
+    <div class="lg:col-span-7 flex flex-col gap-gutter-md sm:gap-gutter-lg">
+      <div class="inline-flex items-center gap-2 self-start px-3 py-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container">
+        <span class="w-2 h-2 rounded-full bg-light-primary inline-block shrink-0" aria-hidden="true"></span>
+        <span class="font-mono text-mono-sm uppercase tracking-wider">{{ theme_settings.hero_badge_text|default:"B2B Wholesale Phone Parts & Components" }}</span>
+      </div>
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-18 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center relative">
-        <!-- Left Column: Copy, Quick Part Finder, CTAs & Live Telemetry -->
-        <div class="lg:col-span-7 space-y-6">
-            <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-full bg-[#0c1018]/90 border border-cyan-400/25 text-[11px] font-mono uppercase tracking-wider">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span class="text-cyan-300 font-semibold">{{ theme_settings.hero_badge_text|default:"B2B Wholesale Phone Parts & Components" }}</span>
-                <span class="text-slate-600 hidden sm:inline">•</span>
-                <span class="text-slate-400 hidden sm:inline">Mumbai · Delhi · Bengaluru Hubs</span>
-            </div>
+      <h1 class="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface text-balance">
+        {{ theme_settings.hero_title_line1|default:"OEM Precision." }}<br>
+        <span class="text-light-primary">{{ theme_settings.hero_title_line2|default:"Zero-Downtime Supply." }}</span>
+      </h1>
 
-            <h1 class="font-display text-4xl sm:text-5xl lg:text-[56px] font-bold text-white leading-[1.05] tracking-tight">
-                {{ theme_settings.hero_title_line1|default:"OEM Precision." }}<br>
-                <span class="bg-gradient-to-r from-emerald-400 via-cyan-300 to-cyan-400 bg-clip-text text-transparent">
-                    {{ theme_settings.hero_title_line2|default:"Zero-Downtime Supply." }}
-                </span>
-            </h1>
+      <p class="font-body text-body-md sm:text-body-lg text-light-on-surface-variant max-w-prose text-pretty">
+        {{ theme_settings.hero_subtitle|default:"Factory-tested OLED displays, zero-cycle Li-Ion batteries, charging flex assemblies, and micro-soldering tools shipped same-day to repair shops nationwide." }}
+      </p>
 
-            <p class="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
-                {{ theme_settings.hero_subtitle|default:"Factory-tested OLED displays, zero-cycle Li-Ion batteries, charging flex assemblies, and micro-soldering tools shipped same-day to repair shops nationwide." }}
-            </p>
-
-            <!-- Hero Interactive Part & SKU Finder -->
-            <div class="card-surface rounded-2xl p-3 sm:p-4 space-y-3 max-w-2xl">
-                <form action="{% url 'catalog:product_list' %}" method="get" class="flex flex-col sm:flex-row gap-2.5">
-                    <div class="relative flex-1">
-                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-cyan-400 pointer-events-none">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                        </span>
-                        <input type="text" name="q"
-                               placeholder="Enter device model, part name, or SKU (e.g. FXP-DSP-15PM)..."
-                               class="w-full glass-input rounded-xl pl-10 pr-3 py-2.5 text-xs sm:text-sm font-mono">
-                    </div>
-                    <button type="submit" class="btn-primary glow-emerald px-5 py-2.5 rounded-xl text-xs sm:text-sm whitespace-nowrap cursor-pointer" style="color:#06090d !important;">
-                        Search Bench Stock →
-                    </button>
-                </form>
-
-                <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
-                    <span class="text-slate-500 mr-1">Quick jump:</span>
-                    <a href="{% url 'catalog:product_list' %}?q=iPhone+15" class="px-2.5 py-1 rounded-md bg-[#161d2b] hover:bg-[#1d2638] border border-slate-400/15 text-slate-300 hover:text-cyan-300 transition">iPhone 15 Pro Max</a>
-                    <a href="{% url 'catalog:product_list' %}?q=S24+Ultra" class="px-2.5 py-1 rounded-md bg-[#161d2b] hover:bg-[#1d2638] border border-slate-400/15 text-slate-300 hover:text-cyan-300 transition">S24 Ultra Pack</a>
-                    <a href="{% url 'catalog:product_list' %}?category=batteries-power" class="px-2.5 py-1 rounded-md bg-[#161d2b] hover:bg-[#1d2638] border border-slate-400/15 text-slate-300 hover:text-emerald-300 transition">0-Cycle Batteries</a>
-                    <a href="{% url 'catalog:product_list' %}?category=charging-ports-flex" class="px-2.5 py-1 rounded-md bg-[#161d2b] hover:bg-[#1d2638] border border-slate-400/15 text-slate-300 hover:text-cyan-300 transition">USB-C Flex</a>
-                </div>
-            </div>
-
-            <!-- Action CTAs -->
-            <div class="flex flex-wrap items-center gap-3 pt-1">
-                <a href="{% url 'catalog:product_list' %}" class="btn-primary glow-emerald inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm" style="color:#06090d !important;">
-                    <span>{{ theme_settings.hero_primary_cta_text|default:"Browse Parts Catalog" }}</span>
-                    <span>→</span>
-                </a>
-                <a href="{% url 'accounts:register' %}" class="btn-secondary inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm">
-                    {{ theme_settings.hero_secondary_cta_text|default:"Open Repair Shop Account" }}
-                </a>
-                <a href="#bulk-quote-desk" class="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-[#0c1018] hover:bg-[#161d2b] border border-cyan-400/30 text-cyan-300 text-xs font-mono transition">
-                    Bulk Tray Quote ↓
-                </a>
-            </div>
-
-            <!-- Live Supply Telemetry Strip -->
-            <div class="pt-5 grid grid-cols-2 sm:grid-cols-4 gap-3 border-t border-slate-400/10 max-w-2xl">
-                <div class="p-3 rounded-xl bg-[#0c1018]/80 border border-slate-400/10">
-                    <div class="font-mono text-lg font-bold text-white">100%</div>
-                    <div class="text-[11px] text-slate-400">Fixture Bench QC</div>
-                </div>
-                <div class="p-3 rounded-xl bg-[#0c1018]/80 border border-slate-400/10">
-                    <div class="font-mono text-lg font-bold text-emerald-400">0.4%</div>
-                    <div class="text-[11px] text-slate-400">Industry-Low RMA</div>
-                </div>
-                <div class="p-3 rounded-xl bg-[#0c1018]/80 border border-slate-400/10">
-                    <div class="font-mono text-lg font-bold text-cyan-300">6 Mo</div>
-                    <div class="text-[11px] text-slate-400">DOA Warranty</div>
-                </div>
-                <div class="p-3 rounded-xl bg-[#0c1018]/80 border border-slate-400/10">
-                    <div id="dispatchCutoffTimer" class="font-mono text-lg font-bold text-amber-300">5:00 PM</div>
-                    <div class="text-[11px] text-slate-400">Same-Day Air Cutoff</div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Right Column: Hardware Lab Showcase Card -->
-        <div class="lg:col-span-5">
-            <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-4">
-                <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 px-1">
-                    <span class="inline-flex items-center gap-1.5 text-cyan-300">
-                        <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
-                        QC BENCH // LIVE CATALOG
-                    </span>
-                    <span>{{ total_sku_count|default:12 }} ACTIVE SKUs</span>
-                </div>
-
-                <div class="relative aspect-[16/11] rounded-xl overflow-hidden bg-[#07090d] border border-slate-400/15">
-                    <img src="{{ theme_settings.hero_poster_url|default:'https://images.unsplash.com/photo-1597740985671-2a8a3b80502e?auto=format&fit=crop&w=1200&q=85' }}"
-                         alt="Fixpare Smartphone Display and Repair Bench"
-                         class="w-full h-full object-cover opacity-90">
-                    <div class="absolute inset-0 bg-gradient-to-t from-[#07090d] via-[#07090d]/35 to-transparent"></div>
-
-                    <!-- Diagnostic HUD Badges -->
-                    <div class="absolute top-3 left-3 flex flex-wrap gap-1.5 pointer-events-none">
-                        <span class="px-2 py-0.5 rounded bg-[#07090d]/85 border border-emerald-400/30 text-emerald-300 text-[10px] font-mono backdrop-blur-sm">ESD SAFE</span>
-                        <span class="px-2 py-0.5 rounded bg-[#07090d]/85 border border-cyan-400/30 text-cyan-300 text-[10px] font-mono backdrop-blur-sm">120Hz COF</span>
-                    </div>
-
-                    <div class="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-3">
-                        <div>
-                            <div class="text-[10px] font-mono uppercase tracking-wider text-cyan-300">Displays &amp; Digitizers</div>
-                            <div class="font-display text-base sm:text-lg font-semibold text-white">ProMotion OLED &amp; Service Packs</div>
-                        </div>
-                        <a href="{% url 'catalog:product_list' %}?category=screens-displays" class="btn-primary px-3.5 py-2 rounded-lg text-xs shrink-0" style="color:#06090d !important;">
-                            Shop Screens
-                        </a>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3 text-xs">
-                    <div class="p-3.5 rounded-xl bg-[#0c1018] border border-slate-400/10 space-y-1">
-                        <div class="font-mono text-[10px] text-cyan-400 uppercase">Bulk Tray Pricing</div>
-                        <div class="text-white font-semibold">Save 12%–22% on 5+</div>
-                        <div class="text-[11px] text-slate-400">Auto-applied at checkout</div>
-                    </div>
-                    <div class="p-3.5 rounded-xl bg-[#0c1018] border border-slate-400/10 space-y-1">
-                        <div class="font-mono text-[10px] text-emerald-400 uppercase">Tax Compliance</div>
-                        <div class="text-white font-semibold">Instant GST Invoices</div>
-                        <div class="text-[11px] text-slate-400">Full B2B input tax credit</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- 2. DEVICE BRAND COMPATIBILITY MATRIX -->
-<section class="border-b border-slate-400/10 bg-[#0c1018]">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div class="flex items-center gap-2 shrink-0">
-            <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
-            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Filter by Device Platform</span>
-        </div>
-        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 md:pb-0">
-            {% for col in collections %}
-            <a href="{% url 'catalog:product_list' %}?collection={{ col.slug }}"
-               class="shrink-0 px-3.5 py-1.5 rounded-lg bg-[#161d2b] hover:bg-cyan-500/15 border border-slate-400/15 hover:border-cyan-400/45 text-xs font-medium text-slate-200 hover:text-cyan-200 transition">
-                {{ col.name }}
-            </a>
-            {% endfor %}
-        </div>
-    </div>
-</section>
-
-<!-- 3. COMPONENT DIRECTORY (6 CATEGORIES) -->
-<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
-    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-            <span class="text-[11px] font-mono uppercase tracking-wider text-cyan-400">01 // Component Directory</span>
-            <h2 class="font-display text-2xl sm:text-3xl font-bold text-white mt-1">Wholesale Parts by System</h2>
-        </div>
-        <a href="{% url 'catalog:product_list' %}" class="text-xs font-mono text-cyan-400 hover:text-white transition">View Complete Directory →</a>
-    </div>
-
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-        {% for cat in categories %}
-        <a href="{{ cat.get_absolute_url }}" class="card-surface-interactive rounded-2xl p-3.5 group flex flex-col justify-between gap-3">
-            <div class="aspect-square rounded-xl overflow-hidden bg-[#07090d] border border-slate-400/10">
-                <img src="{{ cat.image_url|default:'https://images.unsplash.com/photo-1597740985671-2a8a3b80502e?auto=format&fit=crop&w=500&q=80' }}"
-                     alt="{{ cat.name }}"
-                     class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-            </div>
-            <div class="space-y-1">
-                <h3 class="font-display text-xs sm:text-sm font-semibold text-white group-hover:text-cyan-300 transition">{{ cat.name }}</h3>
-                <p class="text-[11px] text-slate-400 line-clamp-1">{{ cat.description|default:"Tested B2B stock" }}</p>
-                <div class="text-[10px] font-mono text-emerald-400 pt-0.5">Browse SKUs →</div>
-            </div>
-        </a>
-        {% endfor %}
-    </div>
-</section>
-
-<!-- 4. LAB SPOTLIGHT BENTO (DYNAMIC FROM THEME SETTINGS) -->
-{% if spotlight_bento.left %}
-<section id="bento-grid" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <!-- Tall Left Spotlight -->
-        <a href="{{ spotlight_bento.left.link_url|default:'/shop/?category=screens-displays' }}"
-           class="lg:col-span-7 relative rounded-2xl overflow-hidden border border-slate-400/15 hover:border-cyan-400/45 transition group min-h-[300px] sm:min-h-[380px] flex flex-col justify-end p-6 sm:p-8 bg-[#0c1018]">
-            <img src="{{ spotlight_bento.left.image_url }}" alt="{{ spotlight_bento.left.title }}" class="absolute inset-0 w-full h-full object-cover opacity-55 group-hover:scale-105 transition duration-500">
-            <div class="absolute inset-0 bg-gradient-to-t from-[#07090d] via-[#07090d]/70 to-transparent"></div>
-            <div class="relative z-10 space-y-2.5 max-w-xl">
-                <span class="inline-block px-2.5 py-1 rounded bg-cyan-500/15 border border-cyan-400/35 text-[10px] font-mono uppercase tracking-wider text-cyan-300">
-                    {{ spotlight_bento.left.eyebrow }}
-                </span>
-                <h3 class="font-display text-2xl sm:text-3xl font-bold text-white group-hover:text-cyan-300 transition">
-                    {{ spotlight_bento.left.title }}
-                </h3>
-                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">{{ spotlight_bento.left.subtitle }}</p>
-                <span class="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-emerald-400 pt-1">
-                    <span>{{ spotlight_bento.left.cta|default:"Explore Displays" }}</span>
-                    <span>→</span>
-                </span>
-            </div>
+      <!-- Action Row -->
+      <div class="flex flex-wrap items-center gap-gutter-sm sm:gap-gutter-md">
+        <a href="{% url 'catalog:product_list' %}" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md sm:px-gutter-lg py-3 rounded bg-light-primary text-light-on-primary font-label text-label-md sm:text-label-lg hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
+          <span>{{ theme_settings.hero_primary_cta_text|default:"Browse Parts Catalog" }}</span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
         </a>
 
-        <!-- Right Stacked Cards -->
-        <div class="lg:col-span-5 grid grid-cols-1 gap-4">
-            <a href="{{ spotlight_bento.top_right.link_url|default:'/shop/?category=batteries-power' }}"
-               class="relative rounded-2xl overflow-hidden border border-slate-400/15 hover:border-emerald-400/45 transition group min-h-[180px] flex flex-col justify-end p-5 sm:p-6 bg-[#0c1018]">
-                <img src="{{ spotlight_bento.top_right.image_url }}" alt="{{ spotlight_bento.top_right.title }}" class="absolute inset-0 w-full h-full object-cover opacity-45 group-hover:scale-105 transition duration-500">
-                <div class="absolute inset-0 bg-gradient-to-t from-[#07090d] via-[#07090d]/75 to-transparent"></div>
-                <div class="relative z-10 space-y-1.5">
-                    <span class="text-[10px] font-mono uppercase tracking-wider text-emerald-400">{{ spotlight_bento.top_right.eyebrow }}</span>
-                    <h3 class="font-display text-xl font-bold text-white group-hover:text-emerald-300 transition">{{ spotlight_bento.top_right.title }}</h3>
-                    <p class="text-xs text-slate-300 line-clamp-2">{{ spotlight_bento.top_right.subtitle }}</p>
-                </div>
-            </a>
-
-            <a href="{{ spotlight_bento.bottom_right.link_url|default:'/shop/?category=micro-soldering-tools' }}"
-               class="relative rounded-2xl overflow-hidden border border-slate-400/15 hover:border-cyan-400/45 transition group min-h-[180px] flex flex-col justify-end p-5 sm:p-6 bg-[#0c1018]">
-                <img src="{{ spotlight_bento.bottom_right.image_url }}" alt="{{ spotlight_bento.bottom_right.title }}" class="absolute inset-0 w-full h-full object-cover opacity-45 group-hover:scale-105 transition duration-500">
-                <div class="absolute inset-0 bg-gradient-to-t from-[#07090d] via-[#07090d]/75 to-transparent"></div>
-                <div class="relative z-10 space-y-1.5">
-                    <span class="text-[10px] font-mono uppercase tracking-wider text-cyan-300">{{ spotlight_bento.bottom_right.eyebrow }}</span>
-                    <h3 class="font-display text-xl font-bold text-white group-hover:text-cyan-300 transition">{{ spotlight_bento.bottom_right.title }}</h3>
-                    <p class="text-xs text-slate-300 line-clamp-2">{{ spotlight_bento.bottom_right.subtitle }}</p>
-                </div>
-            </a>
-        </div>
-    </div>
-</section>
-{% endif %}
-
-<!-- 5. BENCH-READY INVENTORY WITH LIVE TABS -->
-<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
-    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-            <span class="text-[11px] font-mono uppercase tracking-wider text-emerald-400">02 // Bench-Ready Inventory</span>
-            <h2 class="font-display text-2xl sm:text-3xl font-bold text-white mt-1">Fast-Moving Repair Shop Parts</h2>
-        </div>
-
-        <!-- Tab Switcher + Full Catalog Link -->
-        <div class="flex flex-wrap items-center gap-2">
-            <div class="inline-flex p-1 rounded-xl bg-[#0c1018] border border-slate-400/15" role="tablist">
-                <button type="button" data-inv-tab="featured" class="inv-tab-btn px-3 py-1.5 rounded-lg text-xs font-mono font-semibold bg-emerald-500 text-[#06090d] transition cursor-pointer">
-                    Featured
-                </button>
-                <button type="button" data-inv-tab="bestsellers" class="inv-tab-btn px-3 py-1.5 rounded-lg text-xs font-mono text-slate-300 hover:text-white transition cursor-pointer">
-                    Fast Movers
-                </button>
-                <button type="button" data-inv-tab="new" class="inv-tab-btn px-3 py-1.5 rounded-lg text-xs font-mono text-slate-300 hover:text-white transition cursor-pointer">
-                    New Stock
-                </button>
-            </div>
-            <a href="{% url 'catalog:product_list' %}" class="btn-secondary px-4 py-2 rounded-xl text-xs">Full Catalog →</a>
-        </div>
-    </div>
-
-    <!-- Tab 1: Featured -->
-    <div id="inv-panel-featured" class="inv-panel grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {% for prod in featured_products %}
-            {% include 'includes/product_card.html' with prod=prod %}
-        {% empty %}
-            <div class="col-span-full card-surface rounded-2xl p-10 text-center text-sm text-slate-400">
-                No parts available yet. Add parts from the Fixpare Admin Dashboard.
-            </div>
-        {% endfor %}
-    </div>
-
-    <!-- Tab 2: Bestsellers -->
-    <div id="inv-panel-bestsellers" class="inv-panel hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {% for prod in bestsellers %}
-            {% include 'includes/product_card.html' with prod=prod %}
-        {% empty %}
-            <div class="col-span-full card-surface rounded-2xl p-10 text-center text-sm text-slate-400">
-                No fast-mover SKUs marked yet.
-            </div>
-        {% endfor %}
-    </div>
-
-    <!-- Tab 3: New Stock -->
-    <div id="inv-panel-new" class="inv-panel hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {% for prod in new_arrivals %}
-            {% include 'includes/product_card.html' with prod=prod %}
-        {% empty %}
-            <div class="col-span-full card-surface rounded-2xl p-10 text-center text-sm text-slate-400">
-                No new arrivals marked yet.
-            </div>
-        {% endfor %}
-    </div>
-</section>
-
-<!-- 6. DISPLAY & COMPONENT QUALITY GRADE MATRIX -->
-{% if materials %}
-<section class="border-y border-slate-400/10 bg-[#0c1018]/70">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-            <div>
-                <span class="text-[11px] font-mono uppercase tracking-wider text-cyan-400">03 // Transparent Spec Grading</span>
-                <h2 class="font-display text-2xl sm:text-3xl font-bold text-white mt-1">Filter by Component Quality Grade</h2>
-                <p class="text-xs sm:text-sm text-slate-400 mt-1">Match the exact display substrate, IC spec, or cell grade your repair customer expects.</p>
-            </div>
-            <a href="{% url 'core:faq' %}" class="text-xs font-mono text-cyan-400 hover:text-white transition">Compare OLED vs Incell →</a>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {% for mat in materials %}
-            <a href="{% url 'catalog:product_list' %}?material={{ mat.slug }}"
-               class="card-surface-interactive rounded-2xl p-5 flex flex-col justify-between gap-3 group">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="spec-chip-cyan px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider">
-                        {{ mat.badge_label|default:mat.name }}
-                    </span>
-                    <span class="text-xs font-mono text-slate-400 group-hover:text-emerald-400 transition">View SKUs →</span>
-                </div>
-                <div>
-                    <h3 class="font-display text-base font-bold text-white group-hover:text-cyan-300 transition">{{ mat.name }}</h3>
-                    <p class="text-xs text-slate-400 mt-1 leading-relaxed">
-                        {{ mat.description|default:"Bench-verified component grade backed by Fixpare 6-month DOA coverage." }}
-                    </p>
-                </div>
-            </a>
-            {% endfor %}
-        </div>
-    </div>
-</section>
-{% endif %}
-
-<!-- 7. WHOLESALE BUDGET TIERS -->
-<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-6 space-y-5">
-    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-            <span class="text-[11px] font-mono uppercase tracking-wider text-emerald-400">04 // Rapid Budget Sourcing</span>
-            <h2 class="font-display text-2xl sm:text-3xl font-bold text-white mt-1">Shop Parts by Unit Cost</h2>
-        </div>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <a href="{% url 'catalog:product_list' %}?max_price=24" class="card-surface-interactive rounded-2xl p-5 flex items-center justify-between gap-4 group">
-            <div class="space-y-1">
-                <span class="text-[10px] font-mono uppercase text-cyan-400">Flex, Ports &amp; Batteries</span>
-                <div class="font-display text-2xl font-bold text-white group-hover:text-cyan-300 transition">Under ₹2,000</div>
-                <p class="text-xs text-slate-400">USB-C charging flexes &amp; zero-cycle Li-Ion cells</p>
-            </div>
-            <span class="w-9 h-9 rounded-xl bg-[#161d2b] border border-slate-400/20 flex items-center justify-center text-emerald-400 font-mono shrink-0">→</span>
+        <a href="{% url 'accounts:register' %}" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md sm:px-gutter-lg py-3 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-md sm:text-label-lg hover:border-light-primary transition-colors duration-state-change ease-state-change">
+          <span>{{ theme_settings.hero_secondary_cta_text|default:"Open Repair Shop Account" }}</span>
         </a>
+      </div>
 
-        <a href="{% url 'catalog:product_list' %}?max_price=66" class="card-surface-interactive rounded-2xl p-5 flex items-center justify-between gap-4 group">
-            <div class="space-y-1">
-                <span class="text-[10px] font-mono uppercase text-emerald-400">Incell, Cameras &amp; Tools</span>
-                <div class="font-display text-2xl font-bold text-white group-hover:text-emerald-300 transition">Under ₹5,500</div>
-                <p class="text-xs text-slate-400">BGA stencils, camera modules &amp; housing glass</p>
-            </div>
-            <span class="w-9 h-9 rounded-xl bg-[#161d2b] border border-slate-400/20 flex items-center justify-center text-emerald-400 font-mono shrink-0">→</span>
-        </a>
-
-        <a href="{% url 'catalog:product_list' %}?category=screens-displays" class="card-surface-interactive rounded-2xl p-5 flex items-center justify-between gap-4 group">
-            <div class="space-y-1">
-                <span class="text-[10px] font-mono uppercase text-amber-300">ProMotion &amp; Service Packs</span>
-                <div class="font-display text-2xl font-bold text-white group-hover:text-cyan-300 transition">Flagship OLEDs</div>
-                <p class="text-xs text-slate-400">120Hz LTPO panels &amp; Samsung frame assemblies</p>
-            </div>
-            <span class="w-9 h-9 rounded-xl bg-[#161d2b] border border-slate-400/20 flex items-center justify-center text-cyan-300 font-mono shrink-0">→</span>
-        </a>
+      <!-- 3-Stat Trust Strip -->
+      <div class="grid grid-cols-3 gap-gutter-sm sm:gap-gutter-md pt-gutter-md border-t border-light-surface-container max-w-xl">
+        <div class="flex flex-col gap-0.5">
+          <span class="font-headline text-headline-md text-light-on-surface tabular-nums">100%</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant">Bench Fixture Tested</span>
+        </div>
+        <div class="flex flex-col gap-0.5">
+          <span class="font-headline text-headline-md text-success tabular-nums">6 Mo</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant">DOA Warranty &amp; RMA</span>
+        </div>
+        <div class="flex flex-col gap-0.5">
+          <span class="font-headline text-headline-md text-light-tertiary tabular-nums">5 PM</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant">Same-Day Air Cutoff</span>
+        </div>
+      </div>
     </div>
+
+    <!-- Hero Featured Showcase Card -->
+    <div class="lg:col-span-5">
+      <article class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="relative overflow-hidden rounded border border-light-outline-variant bg-light-surface-container-lowest">
+          <img src="{{ theme_settings.hero_poster_url|default:'https://images.unsplash.com/photo-1597740985671-2a8a3b80502e?auto=format&fit=crop&w=1200&q=85' }}"
+               alt="ProMotion OLED display assembly in ESD protective tray"
+               class="w-full h-44 sm:h-56 object-cover">
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div>
+            <span class="font-mono text-mono-sm text-success uppercase tracking-wider">ESD Lab Verified</span>
+            <h2 class="font-title text-title-lg text-light-on-surface">ProMotion OLED &amp; Service Packs</h2>
+          </div>
+          <a href="{% url 'catalog:product_list' %}?category=screens-displays" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change ease-state-change shrink-0">
+            <span>Shop Screens</span>
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-3 flex flex-col gap-0.5">
+            <span class="font-mono text-mono-sm text-light-on-surface-variant uppercase">Bulk Shop Tiers</span>
+            <span class="font-title text-title-md text-light-on-surface tabular-nums">Save 12%–22% on Trays</span>
+          </div>
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-3 flex flex-col gap-0.5">
+            <span class="font-mono text-mono-sm text-light-on-surface-variant uppercase">Tax Compliance</span>
+            <span class="font-title text-title-md text-light-on-surface">Instant GST Invoices</span>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
 </section>
 
-<!-- 8. B2B PARTNER PROGRAM & INLINE BULK QUOTE DESK -->
-<section id="bulk-quote-desk" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-    <div class="card-surface rounded-2xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div class="lg:col-span-7 space-y-5">
-            <span class="text-[11px] font-mono uppercase tracking-wider text-cyan-400">05 // B2B Repair Partner Program</span>
-            <h2 class="font-display text-3xl sm:text-4xl font-bold text-white leading-tight">Running a High-Volume Repair Bench?</h2>
-            <p class="text-sm text-slate-300 leading-relaxed">
-                Lock in monthly OLED tray pricing, instant DOA replacements, priority backorder allocation, and GST-compliant invoices across Apple, Samsung, Pixel, OnePlus, and Xiaomi components.
-            </p>
-
-            <div class="flex flex-wrap gap-2 text-[11px] font-mono">
-                <span class="spec-chip-emerald px-3 py-1 rounded-full">✓ 5+ / 10+ / 25+ Tray Discounts</span>
-                <span class="spec-chip-cyan px-3 py-1 rounded-full">✓ 6-Month Instant DOA RMA</span>
-                <span class="spec-chip px-3 py-1 rounded-full">✓ ESD Anti-Static Foam Trays</span>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 text-xs">
-                <div class="p-3.5 rounded-xl bg-[#0c1018] border border-slate-400/10 space-y-1">
-                    <div class="font-mono text-emerald-400 text-lg font-bold">0.4%</div>
-                    <div class="font-semibold text-white">RMA Defect Rate</div>
-                    <div class="text-[11px] text-slate-400">Pre-tested on jigs</div>
-                </div>
-                <div class="p-3.5 rounded-xl bg-[#0c1018] border border-slate-400/10 space-y-1">
-                    <div class="font-mono text-cyan-300 text-lg font-bold">24–48h</div>
-                    <div class="font-semibold text-white">Metro Delivery</div>
-                    <div class="text-[11px] text-slate-400">Air express hubs</div>
-                </div>
-                <div class="p-3.5 rounded-xl bg-[#0c1018] border border-slate-400/10 space-y-1">
-                    <div class="font-mono text-white text-lg font-bold">1,400+</div>
-                    <div class="font-semibold text-white">Repair Shops</div>
-                    <div class="text-[11px] text-slate-400">Active B2B network</div>
-                </div>
-                <div class="p-3.5 rounded-xl bg-[#0c1018] border border-slate-400/10 space-y-1">
-                    <div class="font-mono text-emerald-400 text-lg font-bold">GST</div>
-                    <div class="font-semibold text-white">Input Tax Credit</div>
-                    <div class="text-[11px] text-slate-400">Every dispatch</div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Inline Quick Bulk Quote Form -->
-        <div class="lg:col-span-5 bg-[#0c1018] border border-slate-400/15 rounded-2xl p-5 sm:p-6 space-y-4">
-            <div class="flex items-center justify-between">
-                <h3 class="font-display text-lg font-bold text-white">Request Wholesale Quote</h3>
-                <span class="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded">2-HR SLA</span>
-            </div>
-
-            <form id="homeBulkQuoteForm" action="{% url 'core:contact' %}" method="post" class="space-y-3">
-                {% csrf_token %}
-                <input type="hidden" name="subject" value="Homepage Bulk Tray / B2B Quote">
-                <input type="hidden" name="next" value="/">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <input type="text" name="name" required placeholder="Shop / Technician Name" class="w-full glass-input rounded-xl px-3 py-2 text-xs">
-                    <input type="email" name="email" required placeholder="orders@yourshop.com" class="w-full glass-input rounded-xl px-3 py-2 text-xs">
-                </div>
-                <textarea name="message" rows="3" required placeholder="List models & quantities (e.g. 10x iPhone 15 Pro Soft OLED, 20x S24 Ultra Battery)..." class="w-full glass-input rounded-xl px-3 py-2 text-xs"></textarea>
-                <div id="bulkQuoteStatus" class="hidden text-xs font-mono p-2.5 rounded-lg"></div>
-                <button type="submit" class="btn-primary glow-emerald w-full py-2.5 rounded-xl text-xs cursor-pointer" style="color:#06090d !important;">
-                    Send to B2B Parts Desk →
-                </button>
-            </form>
-        </div>
+<!-- Shop by Device Brand Filter Bar -->
+<section class="bg-light-surface-container-low border-b border-light-outline-variant">
+  <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin py-4 flex flex-wrap items-center justify-between gap-gutter-sm sm:gap-gutter-md">
+    <span class="font-mono text-mono-sm text-light-on-surface-variant uppercase tracking-wider">Shop by Device Brand</span>
+    <div id="brand-filter-bar" class="flex flex-wrap items-center gap-gutter-sm">
+      <button type="button" data-brand="all" class="brand-pill px-3.5 py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md transition-colors duration-state-change ease-state-change cursor-pointer">All Brands</button>
+      {% for col in collections %}
+      <button type="button" data-brand="{{ col.slug }}" data-brand-url="{% url 'catalog:product_list' %}?collection={{ col.slug }}" class="brand-pill px-3.5 py-1.5 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:border-light-primary font-label text-label-md transition-colors duration-state-change ease-state-change cursor-pointer">{{ col.name }}</button>
+      {% endfor %}
     </div>
+  </div>
 </section>
 
-<!-- 9. 4-STEP LAB QC & DISPATCH WORKFLOW -->
-<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8">
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div class="p-4 rounded-2xl bg-[#0c1018] border border-slate-400/10 space-y-1">
-            <div class="text-[10px] font-mono text-cyan-400">STEP 01</div>
-            <div class="font-display text-sm font-bold text-white">Fixture Bench Test</div>
-            <p class="text-[11px] text-slate-400">Touch, nit brightness &amp; True Tone IC verified before packing.</p>
-        </div>
-        <div class="p-4 rounded-2xl bg-[#0c1018] border border-slate-400/10 space-y-1">
-            <div class="text-[10px] font-mono text-emerald-400">STEP 02</div>
-            <div class="font-display text-sm font-bold text-white">ESD Foam Shielding</div>
-            <p class="text-[11px] text-slate-400">Individual anti-static sleeves inside crush-proof trays.</p>
-        </div>
-        <div class="p-4 rounded-2xl bg-[#0c1018] border border-slate-400/10 space-y-1">
-            <div class="text-[10px] font-mono text-amber-300">STEP 03</div>
-            <div class="font-display text-sm font-bold text-white">5 PM Air Express</div>
-            <p class="text-[11px] text-slate-400">Same-day dispatch from Mumbai, Delhi &amp; Bengaluru hubs.</p>
-        </div>
-        <div class="p-4 rounded-2xl bg-[#0c1018] border border-slate-400/10 space-y-1">
-            <div class="text-[10px] font-mono text-cyan-400">STEP 04</div>
-            <div class="font-display text-sm font-bold text-white">6-Month DOA RMA</div>
-            <p class="text-[11px] text-slate-400">Hassle-free credit or rapid swap for any bench-stage defect.</p>
-        </div>
+<!-- Wholesale Parts by Category -->
+<section id="categories" class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin py-8 sm:py-section">
+  <div class="flex flex-wrap items-end justify-between gap-gutter-sm sm:gap-gutter-md mb-gutter-lg">
+    <div class="flex flex-col gap-1">
+      <span class="font-mono text-mono-sm text-light-primary uppercase tracking-wider">Component Directory</span>
+      <h2 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">Wholesale Parts by Category</h2>
     </div>
+    <a href="{% url 'catalog:product_list' %}" class="inline-flex items-center gap-1 font-label text-label-md sm:text-label-lg text-light-primary hover:underline">
+      <span>View All Categories</span>
+      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+    </a>
+  </div>
+
+  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-gutter-sm sm:gap-gutter-md items-stretch">
+    {% for cat in categories %}
+    <a href="{{ cat.get_absolute_url }}" class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-2.5 sm:p-3 flex flex-col gap-gutter-sm hover:border-light-primary transition-colors duration-state-change ease-state-change">
+      <img src="{{ cat.image_url|default:'https://images.unsplash.com/photo-1597740985671-2a8a3b80502e?auto=format&fit=crop&w=500&q=80' }}"
+           alt="{{ cat.name }}"
+           class="w-full h-24 sm:h-28 object-cover rounded-sm"
+           loading="lazy">
+      <div class="flex flex-col gap-0.5">
+        <h3 class="font-title text-title-md text-light-on-surface">{{ cat.name }}</h3>
+        <p class="font-body text-body-sm text-light-on-surface-variant line-clamp-2">{{ cat.description|default:"Tested B2B stock" }}</p>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Fast-Moving Repair Shop Parts -->
+<section id="fast-moving" class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin pb-10 sm:pb-section">
+  <div class="flex flex-wrap items-end justify-between gap-gutter-sm sm:gap-gutter-md mb-gutter-lg">
+    <div class="flex flex-col gap-1">
+      <span class="font-mono text-mono-sm text-light-tertiary uppercase tracking-wider">Bench-Ready Inventory</span>
+      <h2 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">Fast-Moving Repair Shop Parts</h2>
+    </div>
+    <a href="{% url 'catalog:product_list' %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md text-light-on-surface hover:border-light-primary transition-colors duration-state-change ease-state-change">
+      <span>Browse Full Catalog</span>
+      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+    </a>
+  </div>
+
+  <div id="sku-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md sm:gap-gutter-lg items-stretch">
+    {% for prod in featured_products %}
+      {% include 'includes/product_card.html' with prod=prod %}
+    {% empty %}
+      <div class="col-span-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-10 text-center font-body text-body-md text-light-on-surface-variant">
+        No parts available yet. Add parts from the Fixpare Admin Dashboard.
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Brand Filter Empty-State Helper -->
+  <div id="brand-empty-state" class="hidden mt-6 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-8 text-center space-y-3">
+    <p class="font-body text-body-md text-light-on-surface-variant">All SKUs for this brand are stocked in the main wholesale catalog.</p>
+    <a id="brand-empty-link" href="{% url 'catalog:product_list' %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change">
+      <span>Open Brand Catalog</span>
+      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+    </a>
+  </div>
+</section>
+
+<!-- B2B Repair Partner Program -->
+<section id="partner-program" class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin pb-10 sm:pb-section">
+  <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md sm:p-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg lg:gap-gutter-xl items-center">
+    <div class="lg:col-span-7 flex flex-col gap-gutter-md">
+      <span class="font-mono text-mono-sm text-light-primary uppercase tracking-wider">B2B Repair Partner Program</span>
+      <h2 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface text-balance">
+        Running a High-Volume Repair Shop?
+      </h2>
+      <p class="font-body text-body-md sm:text-body-lg text-light-on-surface-variant max-w-prose text-pretty">
+        Lock in monthly OLED tray pricing, instant DOA replacements, priority backorder allocation, and GST-compliant invoices across Apple, Samsung, OnePlus, Pixel, and Xiaomi components.
+      </p>
+
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-success-container text-on-success-container font-label text-label-md">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>
+          5+ / 10+ / 25+ Tray Discounts
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-md">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">verified_user</span>
+          6-Month DOA Replacement
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-md">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">inventory_2</span>
+          ESD Foam Packaging
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-gutter-sm sm:gap-gutter-md pt-2">
+        <a href="{% url 'core:contact' %}?subject=bulk-quote" class="inline-flex items-center justify-center gap-2 px-gutter-md sm:px-gutter-lg py-3 rounded bg-light-primary text-light-on-primary font-label text-label-md sm:text-label-lg hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
+          <span>Request Wholesale Quote</span>
+        </a>
+        <a href="{% url 'orders:order_tracking' %}" class="inline-flex items-center justify-center gap-2 px-gutter-md sm:px-gutter-lg py-3 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-md sm:text-label-lg hover:border-light-primary transition-colors duration-state-change ease-state-change">
+          <span>Track Existing Order</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm sm:gap-gutter-md">
+      <div class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-1">
+        <span class="font-headline text-headline-md text-success tabular-nums">0.4%</span>
+        <span class="font-title text-title-md text-light-on-surface">RMA Defect Rate</span>
+        <span class="font-body text-body-sm text-light-on-surface-variant">Pre-tested on fixture boards</span>
+      </div>
+      <div class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-1">
+        <span class="font-headline text-headline-md text-light-tertiary tabular-nums">24–48h</span>
+        <span class="font-title text-title-md text-light-on-surface">Metro Delivery</span>
+        <span class="font-body text-body-sm text-light-on-surface-variant">Air express from regional hubs</span>
+      </div>
+      <div class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-1">
+        <span class="font-headline text-headline-md text-light-primary tabular-nums">1,400+</span>
+        <span class="font-title text-title-md text-light-on-surface">Active Repair Shops</span>
+        <span class="font-body text-body-sm text-light-on-surface-variant">Trusted B2B partner network</span>
+      </div>
+      <div class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-1">
+        <span class="font-headline text-headline-md text-light-on-surface tabular-nums">GST</span>
+        <span class="font-title text-title-md text-light-on-surface">Input Tax Credit</span>
+        <span class="font-body text-body-sm text-light-on-surface-variant">B2B invoices on every dispatch</span>
+      </div>
+    </div>
+  </div>
 </section>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
-(function() {
-    // 1. Live Same-Day 5:00 PM IST Cutoff Countdown
-    const timerEl = document.getElementById('dispatchCutoffTimer');
-    if (timerEl) {
-        function updateCutoff() {
-            const now = new Date();
-            const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
-            const ist = new Date(utc + (5.5 * 3600000));
-            const cutoff = new Date(ist);
-            cutoff.setHours(17, 0, 0, 0);
-            const diffMs = cutoff - ist;
-            if (diffMs > 0) {
-                const hrs = Math.floor(diffMs / 3600000);
-                const mins = Math.floor((diffMs % 3600000) / 60000);
-                timerEl.textContent = `${hrs}h ${String(mins).padStart(2, '0')}m`;
-            } else {
-                timerEl.textContent = 'Next Day';
-                timerEl.classList.remove('text-amber-300');
-                timerEl.classList.add('text-cyan-300');
-            }
+  (function () {
+    var brandPills = document.querySelectorAll('.brand-pill');
+    var skuCards = document.querySelectorAll('.sku-card');
+    var emptyBox = document.getElementById('brand-empty-state');
+    var emptyLink = document.getElementById('brand-empty-link');
+
+    brandPills.forEach(function (pill) {
+      pill.addEventListener('click', function () {
+        var selected = pill.getAttribute('data-brand');
+        var brandUrl = pill.getAttribute('data-brand-url');
+
+        brandPills.forEach(function (p) {
+          p.classList.remove('bg-light-primary', 'text-light-on-primary');
+          p.classList.add('bg-light-surface-container-lowest', 'text-light-on-surface', 'border', 'border-light-outline-variant');
+        });
+        pill.classList.remove('bg-light-surface-container-lowest', 'text-light-on-surface', 'border', 'border-light-outline-variant');
+        pill.classList.add('bg-light-primary', 'text-light-on-primary');
+
+        var visibleCount = 0;
+        skuCards.forEach(function (card) {
+          var cardBrand = card.getAttribute('data-brand');
+          if (selected === 'all' || cardBrand === selected) {
+            card.classList.remove('hidden');
+            visibleCount += 1;
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+
+        if (emptyBox) {
+          if (visibleCount === 0 && selected !== 'all') {
+            emptyBox.classList.remove('hidden');
+            if (emptyLink && brandUrl) emptyLink.setAttribute('href', brandUrl);
+          } else {
+            emptyBox.classList.add('hidden');
+          }
         }
-        updateCutoff();
-        setInterval(updateCutoff, 30000);
-    }
-
-    // 2. Inventory Tab Switcher (Featured / Fast Movers / New Stock)
-    const tabBtns = document.querySelectorAll('.inv-tab-btn');
-    const panels = {
-        featured: document.getElementById('inv-panel-featured'),
-        bestsellers: document.getElementById('inv-panel-bestsellers'),
-        new: document.getElementById('inv-panel-new')
-    };
-    tabBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-            const target = btn.getAttribute('data-inv-tab');
-            tabBtns.forEach(b => {
-                b.classList.remove('bg-emerald-500', 'text-[#06090d]', 'font-semibold');
-                b.classList.add('text-slate-300');
-            });
-            btn.classList.add('bg-emerald-500', 'text-[#06090d]', 'font-semibold');
-            btn.classList.remove('text-slate-300');
-            Object.entries(panels).forEach(([key, panel]) => {
-                if (panel) panel.classList.toggle('hidden', key !== target);
-            });
-        });
+      });
     });
-
-    // 3. AJAX Bulk Quote Submission on Homepage
-    const quoteForm = document.getElementById('homeBulkQuoteForm');
-    const statusBox = document.getElementById('bulkQuoteStatus');
-    if (quoteForm && statusBox) {
-        quoteForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const submitBtn = quoteForm.querySelector('button[type="submit"]');
-            const origText = submitBtn.textContent;
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Sending to Parts Desk...';
-            try {
-                const resp = await fetch(quoteForm.action, {
-                    method: 'POST',
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                    body: new FormData(quoteForm)
-                });
-                const data = await resp.json();
-                statusBox.classList.remove('hidden', 'bg-rose-500/10', 'text-rose-300', 'border-rose-500/30');
-                if (resp.ok && data.status === 'ok') {
-                    statusBox.classList.add('bg-emerald-500/10', 'text-emerald-300', 'border', 'border-emerald-500/30');
-                    statusBox.textContent = data.message || 'Quote request received! Parts specialist will reply shortly.';
-                    quoteForm.reset();
-                } else {
-                    statusBox.classList.add('bg-rose-500/10', 'text-rose-300', 'border', 'border-rose-500/30');
-                    statusBox.textContent = data.message || 'Please check your input and try again.';
-                }
-            } catch (err) {
-                quoteForm.submit();
-            } finally {
-                submitBtn.disabled = false;
-                submitBtn.textContent = origText;
-            }
-        });
-    }
-})();
+  })();
 </script>
 {% endblock %}

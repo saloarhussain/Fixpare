@@ -3,35 +3,35 @@
 {% block content %}
 <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
     <div>
-        <span class="text-[11px] font-mono uppercase text-emerald-400">Same-Day Hub Dispatch</span>
-        <h1 class="font-serif text-3xl sm:text-4xl text-white mt-1">B2B Repair Shop Checkout</h1>
+        <span class="text-[11px] font-mono uppercase text-light-primary">Same-Day Hub Dispatch</span>
+        <h1 class="font-serif text-3xl sm:text-4xl text-light-on-surface mt-1">B2B Repair Shop Checkout</h1>
     </div>
 
     <form method="post" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {% csrf_token %}
         <div class="lg:col-span-7 space-y-5">
             <div class="card-surface rounded-2xl p-5 sm:p-6 space-y-4">
-                <h2 class="font-serif text-xl text-white">1. Repair Shop &amp; Buyer Details</h2>
+                <h2 class="font-serif text-xl text-light-on-surface">1. Repair Shop &amp; Buyer Details</h2>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">Buyer / Technician Name *</label>
+                        <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">Buyer / Technician Name *</label>
                         <input type="text" name="full_name" required value="{{ default_address.full_name|default:request.user.get_full_name }}" class="w-full glass-input rounded-lg px-3 py-2 text-xs">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">Contact Phone *</label>
+                        <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">Contact Phone *</label>
                         <input type="text" name="phone" required value="{{ default_address.phone_number|default:request.user.phone_number|default:'' }}" class="w-full glass-input rounded-lg px-3 py-2 text-xs">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">Repair Shop Name</label>
+                        <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">Repair Shop Name</label>
                         <input type="text" name="shop_name" value="{{ request.user.shop_name|default:'' }}" placeholder="e.g. Apex Mobile Care" class="w-full glass-input rounded-lg px-3 py-2 text-xs">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">GSTIN / Tax ID (Optional)</label>
+                        <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">GSTIN / Tax ID (Optional)</label>
                         <input type="text" name="gst_number" value="{{ request.user.gst_number|default:'' }}" placeholder="27AABCU9603R1ZM" class="w-full glass-input rounded-lg px-3 py-2 text-xs font-mono uppercase">
                     </div>
                     {% if not request.user.is_authenticated %}
                     <div class="sm:col-span-2">
-                        <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">Dispatch Notification Email *</label>
+                        <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">Dispatch Notification Email *</label>
                         <input type="email" name="email" required placeholder="orders@yourshop.com" class="w-full glass-input rounded-lg px-3 py-2 text-xs">
                     </div>
                     {% endif %}
@@ -39,26 +39,26 @@
             </div>
 
             <div class="card-surface rounded-2xl p-5 sm:p-6 space-y-4">
-                <h2 class="font-serif text-xl text-white">2. Shop Delivery Address</h2>
+                <h2 class="font-serif text-xl text-light-on-surface">2. Shop Delivery Address</h2>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="sm:col-span-2">
-                        <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">Street / Market Address *</label>
+                        <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">Street / Market Address *</label>
                         <input type="text" name="street_address" required value="{{ default_address.street_address|default:'' }}" placeholder="Shop 14, Ground Floor, Lamington Road" class="w-full glass-input rounded-lg px-3 py-2 text-xs">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">Suite / Complex</label>
+                        <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">Suite / Complex</label>
                         <input type="text" name="apartment_suite" value="{{ default_address.apartment_suite|default:'' }}" class="w-full glass-input rounded-lg px-3 py-2 text-xs">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">City *</label>
+                        <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">City *</label>
                         <input type="text" name="city" required value="{{ default_address.city|default:'' }}" class="w-full glass-input rounded-lg px-3 py-2 text-xs">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">State *</label>
+                        <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">State *</label>
                         <input type="text" name="state_province" required value="{{ default_address.state_province|default:'' }}" class="w-full glass-input rounded-lg px-3 py-2 text-xs">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">PIN / Postal Code *</label>
+                        <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">PIN / Postal Code *</label>
                         <input type="text" name="postal_code" required value="{{ default_address.postal_code|default:'' }}" class="w-full glass-input rounded-lg px-3 py-2 text-xs font-mono">
                     </div>
                     <input type="hidden" name="country" value="{{ default_address.country|default:'India' }}">
@@ -66,13 +66,13 @@
             </div>
 
             <div class="card-surface rounded-2xl p-5 sm:p-6 space-y-4">
-                <h2 class="font-serif text-xl text-white">3. ESD Packing &amp; Payment</h2>
-                <label class="flex items-center gap-2.5 text-xs text-neutral-200">
-                    <input type="checkbox" name="gift_wrapping" checked class="rounded bg-[#111317] border-white/20 text-emerald-500">
+                <h2 class="font-serif text-xl text-light-on-surface">3. ESD Packing &amp; Payment</h2>
+                <label class="flex items-center gap-2.5 text-xs text-light-on-surface">
+                    <input type="checkbox" name="gift_wrapping" checked class="rounded bg-light-surface-container-low border-white/20 text-emerald-500">
                     <span>Include ESD anti-static foam sleeve &amp; shockproof display box (Complimentary)</span>
                 </label>
                 <div>
-                    <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">Payment Mode</label>
+                    <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">Payment Mode</label>
                     <select name="payment_method" class="w-full glass-input rounded-lg px-3 py-2 text-xs">
                         <option value="B2B UPI / NetBanking / Card">B2B UPI / NetBanking / Corporate Card</option>
                         <option value="Net-15 Partner Credit">Net-15 Verified Repair Partner Credit</option>
@@ -80,7 +80,7 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">Bench / Courier Note (Optional)</label>
+                    <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">Bench / Courier Note (Optional)</label>
                     <textarea name="gift_message" rows="2" placeholder="e.g. Call technician before delivery..." class="w-full glass-input rounded-lg px-3 py-2 text-xs"></textarea>
                 </div>
             </div>
@@ -88,30 +88,30 @@
 
         <aside class="lg:col-span-5">
             <div class="card-surface rounded-2xl p-5 sm:p-6 space-y-4 sticky top-24">
-                <h2 class="font-serif text-2xl text-white">Dispatch Summary</h2>
+                <h2 class="font-serif text-2xl text-light-on-surface">Dispatch Summary</h2>
                 <div class="space-y-3 max-h-72 overflow-y-auto pr-1">
                     {% for item in cart_items %}
                     <div class="flex items-center justify-between gap-3 text-xs">
                         <div class="min-w-0">
-                            <div class="font-semibold text-white truncate">{{ item.quantity }}× {{ item.product.title }}</div>
-                            <div class="text-[10px] font-mono text-neutral-400">{{ item.material }}</div>
+                            <div class="font-semibold text-light-on-surface truncate">{{ item.quantity }}× {{ item.product.title }}</div>
+                            <div class="text-[10px] font-mono text-light-on-surface-variant">{{ item.material }}</div>
                         </div>
-                        <span class="font-mono text-white shrink-0" data-usd-price="{{ item.line_total }}">${{ item.line_total }}</span>
+                        <span class="font-mono text-light-on-surface shrink-0" data-usd-price="{{ item.line_total }}">${{ item.line_total }}</span>
                     </div>
                     {% endfor %}
                 </div>
-                <div class="pt-3 border-t border-white/[0.06] space-y-2 text-xs">
-                    <div class="flex justify-between"><span class="text-neutral-400">Subtotal</span><span class="font-mono text-white" data-usd-price="{{ cart_subtotal }}">${{ cart_subtotal }}</span></div>
+                <div class="pt-3 border-t border-light-outline-variant space-y-2 text-xs">
+                    <div class="flex justify-between"><span class="text-light-on-surface-variant">Subtotal</span><span class="font-mono text-light-on-surface" data-usd-price="{{ cart_subtotal }}">${{ cart_subtotal }}</span></div>
                     {% if cart_discount > 0 %}
-                    <div class="flex justify-between text-emerald-400"><span>Discount</span><span class="font-mono">-<span data-usd-price="{{ cart_discount }}">${{ cart_discount }}</span></span></div>
+                    <div class="flex justify-between text-light-primary"><span>Discount</span><span class="font-mono">-<span data-usd-price="{{ cart_discount }}">${{ cart_discount }}</span></span></div>
                     {% endif %}
-                    <div class="flex justify-between"><span class="text-neutral-400">Express Courier</span><span class="font-mono text-emerald-400">Free</span></div>
-                    <div class="flex justify-between pt-2 border-t border-white/[0.06] text-base font-bold">
-                        <span class="text-white">Total</span>
-                        <span class="font-mono text-emerald-400" data-usd-price="{{ cart_total }}">${{ cart_total }}</span>
+                    <div class="flex justify-between"><span class="text-light-on-surface-variant">Express Courier</span><span class="font-mono text-light-primary">Free</span></div>
+                    <div class="flex justify-between pt-2 border-t border-light-outline-variant text-base font-bold">
+                        <span class="text-light-on-surface">Total</span>
+                        <span class="font-mono text-light-primary" data-usd-price="{{ cart_total }}">${{ cart_total }}</span>
                     </div>
                 </div>
-                <button type="submit" class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#07080a] font-semibold text-sm glow-emerald transition cursor-pointer" style="color:#07080a !important;">
+                <button type="submit" class="w-full py-3.5 rounded-xl bg-light-primary hover:bg-light-primary-container text-light-on-primary font-semibold text-sm  transition cursor-pointer" >
                     Place Wholesale Order →
                 </button>
             </div>

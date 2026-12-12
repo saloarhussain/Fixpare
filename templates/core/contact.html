@@ -3,32 +3,32 @@
 {% block content %}
 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
     <div>
-        <span class="text-[11px] font-mono uppercase tracking-wider text-emerald-400">Fixpare B2B Desk</span>
-        <h1 class="font-serif text-4xl text-white mt-1">Bulk Quotes, Sourcing &amp; RMA Support</h1>
-        <p class="text-xs sm:text-sm text-neutral-400 mt-1">Need a 25+ OLED tray quote, specific board-level IC, or RMA pickup? Send a request directly to our hub team.</p>
+        <span class="text-[11px] font-mono uppercase tracking-wider text-light-primary">Fixpare B2B Desk</span>
+        <h1 class="font-serif text-4xl text-light-on-surface mt-1">Bulk Quotes, Sourcing &amp; RMA Support</h1>
+        <p class="text-xs sm:text-sm text-light-on-surface-variant mt-1">Need a 25+ OLED tray quote, specific board-level IC, or RMA pickup? Send a request directly to our hub team.</p>
     </div>
 
     <form method="post" class="card-surface rounded-2xl p-6 sm:p-8 space-y-4">
         {% csrf_token %}
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-                <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">Your Name / Repair Shop *</label>
+                <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">Your Name / Repair Shop *</label>
                 <input type="text" name="name" required placeholder="e.g. Rajesh — Apex Mobile Care" class="w-full glass-input rounded-xl px-3.5 py-2.5 text-xs">
             </div>
             <div>
-                <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">Business Email *</label>
+                <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">Business Email *</label>
                 <input type="email" name="email" required placeholder="orders@yourshop.com" class="w-full glass-input rounded-xl px-3.5 py-2.5 text-xs">
             </div>
         </div>
         <div>
-            <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">Subject</label>
+            <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">Subject</label>
             <input type="text" name="subject" value="{{ request.GET.subject|default:'Bulk Wholesale Quote' }}" class="w-full glass-input rounded-xl px-3.5 py-2.5 text-xs">
         </div>
         <div>
-            <label class="block text-[11px] font-mono uppercase text-neutral-400 mb-1">Parts List / Quantities / Message *</label>
+            <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">Parts List / Quantities / Message *</label>
             <textarea name="message" rows="5" required placeholder="List models, part grades, and quantities needed..." class="w-full glass-input rounded-xl px-3.5 py-2.5 text-xs"></textarea>
         </div>
-        <button type="submit" class="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#07080a] font-semibold text-xs glow-emerald cursor-pointer" style="color:#07080a !important;">
+        <button type="submit" class="px-6 py-3 rounded-xl bg-light-primary hover:bg-light-primary-container text-light-on-primary font-semibold text-xs  cursor-pointer" >
             Submit Inquiry to Parts Desk →
         </button>
     </form>
