@@ -39,8 +39,8 @@ function initProductGalleryZoom() {
             thumb.addEventListener('click', () => {
                 const newSrc = thumb.dataset.fullSrc || thumb.src;
                 mainImg.src = newSrc;
-                thumbnails.forEach(t => t.classList.remove('border-gold-500', 'ring-2', 'ring-[#C5A059]'));
-                thumb.classList.add('border-gold-500', 'ring-2', 'ring-[#C5A059]');
+                thumbnails.forEach(t => t.classList.remove('border-light-primary', 'ring-2', 'ring-light-primary'));
+                thumb.classList.add('border-light-primary', 'ring-2', 'ring-light-primary');
             });
         });
     }
@@ -112,10 +112,10 @@ function copyToClipboard(text, elementId) {
         if (el) {
             const originalText = el.innerText;
             el.innerText = 'Copied!';
-            el.classList.add('text-emerald-600');
+            el.classList.add('text-success');
             setTimeout(() => {
                 el.innerText = originalText;
-                el.classList.remove('text-emerald-600');
+                el.classList.remove('text-success');
             }, 2000);
         }
     });
@@ -193,9 +193,9 @@ function showPincodeFeedback(msg, isSuccess) {
     if (!fb) return;
     fb.classList.remove('hidden');
     if (isSuccess) {
-        fb.className = 'mt-4 p-3 rounded-lg border text-xs bg-emerald-50 text-emerald-800 border-emerald-200 font-medium';
+        fb.className = 'mt-4 p-3 rounded-lg border text-xs bg-success-container text-on-success-container border-success/30 font-medium';
     } else {
-        fb.className = 'mt-4 p-3 rounded-lg border text-xs bg-rose-50 text-rose-800 border-rose-200 font-medium';
+        fb.className = 'mt-4 p-3 rounded-lg border text-xs bg-light-error-container text-light-on-error-container border-light-error/30 font-medium';
     }
     fb.innerHTML = msg;
 }

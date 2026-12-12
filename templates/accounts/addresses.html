@@ -5,9 +5,9 @@
 <section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
     <div class="flex items-center justify-between">
         <div>
-            <a href="{% url 'accounts:profile' %}" class="text-xs text-light-on-surface-variant hover:text-gold-700" style="text-decoration: none;">&larr; Back to Client Vault</a>
-            <h1 class="font-serif text-3xl text-neutral-900 mt-2">Saved Addresses &amp; Destinations</h1>
-            <p class="text-xs text-light-on-surface-variant font-light">Manage your insured courier shipping and billing destinations.</p>
+            <a href="{% url 'accounts:profile' %}" class="text-xs font-mono text-light-on-surface-variant hover:text-light-primary">&larr; Back to Shop Account</a>
+            <h1 class="font-headline text-3xl text-light-on-surface mt-2">Saved Addresses &amp; Destinations</h1>
+            <p class="text-xs text-light-on-surface-variant">Manage your B2B courier shipping and billing destinations.</p>
         </div>
     </div>
 
@@ -15,20 +15,20 @@
 
         <!-- List of existing addresses (7 Cols) -->
         <div class="lg:col-span-7 space-y-4">
-            <h3 class="font-display text-xs uppercase tracking-widest font-bold text-neutral-900 pb-2 border-b border-neutral-200">
+            <h3 class="font-mono text-xs uppercase tracking-wider font-semibold text-light-on-surface pb-2 border-b border-light-outline-variant">
                 Your Saved Locations ({{ addresses.count }})
             </h3>
 
             <div class="space-y-4">
                 {% for addr in addresses %}
-                <div class="bg-white border border-[#E8DFD0] rounded-sm p-6 shadow-sm space-y-3">
+                <div class="card-surface rounded-md p-6 space-y-3">
                     <div class="flex items-center justify-between gap-2 flex-wrap">
                         <div class="flex items-center space-x-2">
-                            <span class="font-bold text-neutral-900 text-sm">{{ addr.full_name }}</span>
+                            <span class="font-semibold text-light-on-surface text-sm">{{ addr.full_name }}</span>
                             {% if addr.is_default %}
-                            <span class="text-[10px] uppercase font-bold text-gold-700 bg-gold-100 px-2 py-0.5 rounded">Default</span>
+                            <span class="text-[10px] font-mono uppercase font-semibold text-light-on-secondary-container bg-light-secondary-container px-2 py-0.5 rounded-full">Default</span>
                             {% endif %}
-                            <span class="text-[10px] text-light-on-surface-variant uppercase tracking-wider">({{ addr.get_address_type_display }})</span>
+                            <span class="text-[10px] font-mono text-light-on-surface-variant uppercase tracking-wider">({{ addr.get_address_type_display }})</span>
                         </div>
 
                         <div class="flex items-center space-x-3 text-xs">
@@ -37,89 +37,89 @@
                                 {% csrf_token %}
                                 <input type="hidden" name="action" value="set_default">
                                 <input type="hidden" name="address_id" value="{{ addr.id }}">
-                                <button type="submit" class="text-gold-700 font-semibold cursor-pointer" style="text-decoration: none;">Set Default</button>
+                                <button type="submit" class="text-light-primary hover:underline font-semibold cursor-pointer">Set Default</button>
                             </form>
                             {% endif %}
-                            <button type="button" onclick="toggleEditAddress('{{ addr.id }}')" class="text-neutral-600 hover:text-neutral-900 font-semibold cursor-pointer" style="text-decoration: none;">Edit</button>
+                            <button type="button" onclick="toggleEditAddress('{{ addr.id }}')" class="text-light-on-surface-variant hover:text-light-primary font-semibold cursor-pointer">Edit</button>
                             <form method="POST" action="{% url 'accounts:addresses' %}" onsubmit="return confirm('Remove this address?');" class="inline">
                                 {% csrf_token %}
                                 <input type="hidden" name="action" value="delete">
                                 <input type="hidden" name="address_id" value="{{ addr.id }}">
-                                <button type="submit" class="text-red-500 hover:text-red-700 font-semibold cursor-pointer" style="text-decoration: none;">Delete</button>
+                                <button type="submit" class="text-light-error hover:underline font-semibold cursor-pointer">Delete</button>
                             </form>
                         </div>
                     </div>
 
-                    <div class="text-xs text-neutral-600 space-y-0.5">
+                    <div class="text-xs text-light-on-surface-variant space-y-0.5">
                         <p>{{ addr.street_address }}{% if addr.apartment_suite %}, {{ addr.apartment_suite }}{% endif %}</p>
                         <p>{{ addr.city }}, {{ addr.state_province }} {{ addr.postal_code }}</p>
                         <p>{{ addr.country }}</p>
-                        <p class="text-light-on-surface-variant font-mono mt-1">{{ addr.phone_number }}</p>
+                        <p class="text-light-on-surface font-mono mt-1">{{ addr.phone_number }}</p>
                     </div>
 
                     <!-- Inline Edit Form -->
-                    <form id="editAddrForm-{{ addr.id }}" method="POST" action="{% url 'accounts:addresses' %}" class="hidden pt-4 mt-4 border-t border-neutral-100 space-y-3 text-xs">
+                    <form id="editAddrForm-{{ addr.id }}" method="POST" action="{% url 'accounts:addresses' %}" class="hidden pt-4 mt-4 border-t border-light-surface-container space-y-3 text-xs">
                         {% csrf_token %}
                         <input type="hidden" name="action" value="edit">
                         <input type="hidden" name="address_id" value="{{ addr.id }}">
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <div>
-                                <label class="block text-neutral-700 font-semibold mb-1">Recipient Full Name *</label>
-                                <input type="text" name="full_name" required value="{{ addr.full_name }}" class="w-full p-2 border border-neutral-300 rounded">
+                                <label class="block text-light-on-surface-variant font-mono uppercase text-[10px] mb-1">Recipient Full Name *</label>
+                                <input type="text" name="full_name" required value="{{ addr.full_name }}" class="w-full p-2 glass-input rounded">
                             </div>
                             <div>
-                                <label class="block text-neutral-700 font-semibold mb-1">Phone Number *</label>
-                                <input type="tel" name="phone_number" required value="{{ addr.phone_number }}" class="w-full p-2 border border-neutral-300 rounded">
+                                <label class="block text-light-on-surface-variant font-mono uppercase text-[10px] mb-1">Phone Number *</label>
+                                <input type="tel" name="phone_number" required value="{{ addr.phone_number }}" class="w-full p-2 glass-input rounded">
                             </div>
                         </div>
 
                         <div>
-                            <label class="block text-neutral-700 font-semibold mb-1">Street Address *</label>
-                            <input type="text" name="street_address" required value="{{ addr.street_address }}" class="w-full p-2 border border-neutral-300 rounded">
+                            <label class="block text-light-on-surface-variant font-mono uppercase text-[10px] mb-1">Street Address *</label>
+                            <input type="text" name="street_address" required value="{{ addr.street_address }}" class="w-full p-2 glass-input rounded">
                         </div>
 
                         <div>
-                            <label class="block text-neutral-700 font-semibold mb-1">Apt, Suite, Landmark</label>
-                            <input type="text" name="apartment_suite" value="{{ addr.apartment_suite|default:'' }}" class="w-full p-2 border border-neutral-300 rounded">
+                            <label class="block text-light-on-surface-variant font-mono uppercase text-[10px] mb-1">Apt, Suite, Landmark</label>
+                            <input type="text" name="apartment_suite" value="{{ addr.apartment_suite|default:'' }}" class="w-full p-2 glass-input rounded">
                         </div>
 
                         <div class="grid grid-cols-2 gap-2">
                             <div>
-                                <label class="block text-neutral-700 font-semibold mb-1">City *</label>
-                                <input type="text" name="city" required value="{{ addr.city }}" class="w-full p-2 border border-neutral-300 rounded">
+                                <label class="block text-light-on-surface-variant font-mono uppercase text-[10px] mb-1">City *</label>
+                                <input type="text" name="city" required value="{{ addr.city }}" class="w-full p-2 glass-input rounded">
                             </div>
                             <div>
-                                <label class="block text-neutral-700 font-semibold mb-1">State *</label>
-                                <input type="text" name="state_province" required value="{{ addr.state_province }}" class="w-full p-2 border border-neutral-300 rounded">
+                                <label class="block text-light-on-surface-variant font-mono uppercase text-[10px] mb-1">State *</label>
+                                <input type="text" name="state_province" required value="{{ addr.state_province }}" class="w-full p-2 glass-input rounded">
                             </div>
                         </div>
 
                         <div class="grid grid-cols-2 gap-2">
                             <div>
-                                <label class="block text-neutral-700 font-semibold mb-1">Pincode / ZIP *</label>
-                                <input type="text" name="postal_code" required value="{{ addr.postal_code }}" class="w-full p-2 border border-neutral-300 rounded">
+                                <label class="block text-light-on-surface-variant font-mono uppercase text-[10px] mb-1">Pincode / ZIP *</label>
+                                <input type="text" name="postal_code" required value="{{ addr.postal_code }}" class="w-full p-2 glass-input rounded font-mono">
                             </div>
                             <div>
-                                <label class="block text-neutral-700 font-semibold mb-1">Country *</label>
-                                <input type="text" name="country" required value="{{ addr.country }}" class="w-full p-2 border border-neutral-300 rounded">
+                                <label class="block text-light-on-surface-variant font-mono uppercase text-[10px] mb-1">Country *</label>
+                                <input type="text" name="country" required value="{{ addr.country }}" class="w-full p-2 glass-input rounded">
                             </div>
                         </div>
 
                         <label class="flex items-center space-x-2 cursor-pointer">
-                            <input type="checkbox" name="is_default" {% if addr.is_default %}checked{% endif %} class="text-[#C5A059] rounded">
-                            <span class="text-neutral-700 font-medium">Set as default address</span>
+                            <input type="checkbox" name="is_default" {% if addr.is_default %}checked{% endif %} class="text-light-primary border-light-outline-variant rounded focus:ring-light-primary">
+                            <span class="text-light-on-surface font-medium">Set as default address</span>
                         </label>
 
                         <div class="flex items-center justify-end space-x-2">
-                            <button type="button" onclick="toggleEditAddress('{{ addr.id }}')" class="px-3 py-1.5 border border-neutral-300 text-neutral-700 rounded cursor-pointer">Cancel</button>
-                            <button type="submit" class="btn-gold px-4 py-1.5 font-semibold rounded-sm cursor-pointer">Save Changes</button>
+                            <button type="button" onclick="toggleEditAddress('{{ addr.id }}')" class="btn-secondary px-3 py-1.5 rounded cursor-pointer">Cancel</button>
+                            <button type="submit" class="btn-primary px-4 py-1.5 rounded cursor-pointer">Save Changes</button>
                         </div>
                     </form>
                 </div>
                 {% empty %}
-                <div class="bg-white border border-[#E8DFD0] rounded-sm p-10 text-center text-light-on-surface-variant text-xs italic">
-                    You have no saved addresses yet. Add your first address using the form.
+                <div class="card-surface rounded-md p-10 text-center text-light-on-surface-variant text-xs">
+                    You have no saved addresses yet. Add your first shop destination using the form.
                 </div>
                 {% endfor %}
             </div>
@@ -127,8 +127,8 @@
 
         <!-- Add Address Form (5 Cols) -->
         <div class="lg:col-span-5">
-            <div class="bg-white border border-[#E8DFD0] rounded-sm p-6 sm:p-8 shadow-sm space-y-4 sticky top-28">
-                <h3 class="font-display text-xs uppercase tracking-widest font-bold text-neutral-900 pb-2 border-b border-neutral-100">
+            <div class="card-surface rounded-md p-6 sm:p-8 space-y-4 sticky top-28">
+                <h3 class="font-mono text-xs uppercase tracking-wider font-semibold text-light-on-surface pb-2 border-b border-light-outline-variant">
                     Add New Destination
                 </h3>
 
@@ -137,61 +137,61 @@
                     <input type="hidden" name="action" value="add">
 
                     <div>
-                        <label class="block text-neutral-700 font-semibold mb-1">Address Type</label>
-                        <select name="address_type" class="w-full p-2 border border-neutral-300 rounded bg-white focus:outline-none focus:border-gold-500">
+                        <label class="block text-light-on-surface-variant font-mono uppercase text-[10px] mb-1">Address Type</label>
+                        <select name="address_type" class="w-full p-2 glass-input rounded">
                             <option value="shipping">Shipping Address</option>
                             <option value="billing">Billing Address</option>
                         </select>
                     </div>
 
                     <div>
-                        <label class="block text-neutral-700 font-semibold mb-1">Recipient Full Name *</label>
-                        <input type="text" name="full_name" required value="{{ user.get_full_name }}" placeholder="Full name" class="w-full p-2 border border-neutral-300 rounded focus:outline-none focus:border-gold-500">
+                        <label class="block text-light-on-surface-variant font-mono uppercase text-[10px] mb-1">Recipient Full Name *</label>
+                        <input type="text" name="full_name" required value="{{ user.get_full_name }}" placeholder="Full name" class="w-full p-2 glass-input rounded">
                     </div>
 
                     <div>
-                        <label class="block text-neutral-700 font-semibold mb-1">Phone Number (For Courier) *</label>
-                        <input type="tel" name="phone_number" required value="{{ user.phone_number|default:'' }}" placeholder="+91 98765 43210" class="w-full p-2 border border-neutral-300 rounded focus:outline-none focus:border-gold-500">
+                        <label class="block text-light-on-surface-variant font-mono uppercase text-[10px] mb-1">Phone Number (For Courier) *</label>
+                        <input type="tel" name="phone_number" required value="{{ user.phone_number|default:'' }}" placeholder="+91 98765 43210" class="w-full p-2 glass-input rounded font-mono">
                     </div>
 
                     <div>
-                        <label class="block text-neutral-700 font-semibold mb-1">Street Address *</label>
-                        <input type="text" name="street_address" required placeholder="House / Flat No., Building, Street" class="w-full p-2 border border-neutral-300 rounded focus:outline-none focus:border-gold-500">
+                        <label class="block text-light-on-surface-variant font-mono uppercase text-[10px] mb-1">Street Address *</label>
+                        <input type="text" name="street_address" required placeholder="Shop No., Building, Market Street" class="w-full p-2 glass-input rounded">
                     </div>
 
                     <div>
-                        <label class="block text-neutral-700 font-semibold mb-1">Apt, Suite, Landmark</label>
-                        <input type="text" name="apartment_suite" placeholder="Floor / Landmark (Optional)" class="w-full p-2 border border-neutral-300 rounded focus:outline-none focus:border-gold-500">
+                        <label class="block text-light-on-surface-variant font-mono uppercase text-[10px] mb-1">Apt, Suite, Landmark</label>
+                        <input type="text" name="apartment_suite" placeholder="Floor / Landmark (Optional)" class="w-full p-2 glass-input rounded">
                     </div>
 
                     <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label class="block text-neutral-700 font-semibold mb-1">City *</label>
-                            <input type="text" name="city" required placeholder="Mumbai" class="w-full p-2 border border-neutral-300 rounded">
+                            <label class="block text-light-on-surface-variant font-mono uppercase text-[10px] mb-1">City *</label>
+                            <input type="text" name="city" required placeholder="Mumbai" class="w-full p-2 glass-input rounded">
                         </div>
                         <div>
-                            <label class="block text-neutral-700 font-semibold mb-1">State *</label>
-                            <input type="text" name="state_province" required placeholder="Maharashtra" class="w-full p-2 border border-neutral-300 rounded">
+                            <label class="block text-light-on-surface-variant font-mono uppercase text-[10px] mb-1">State *</label>
+                            <input type="text" name="state_province" required placeholder="Maharashtra" class="w-full p-2 glass-input rounded">
                         </div>
                     </div>
 
                     <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label class="block text-neutral-700 font-semibold mb-1">Pincode / ZIP *</label>
-                            <input type="text" name="postal_code" required placeholder="400001" class="w-full p-2 border border-neutral-300 rounded">
+                            <label class="block text-light-on-surface-variant font-mono uppercase text-[10px] mb-1">Pincode / ZIP *</label>
+                            <input type="text" name="postal_code" required placeholder="400001" class="w-full p-2 glass-input rounded font-mono">
                         </div>
                         <div>
-                            <label class="block text-neutral-700 font-semibold mb-1">Country *</label>
-                            <input type="text" name="country" required value="India" class="w-full p-2 border border-neutral-300 rounded">
+                            <label class="block text-light-on-surface-variant font-mono uppercase text-[10px] mb-1">Country *</label>
+                            <input type="text" name="country" required value="India" class="w-full p-2 glass-input rounded">
                         </div>
                     </div>
 
                     <label class="flex items-center space-x-2 pt-2 cursor-pointer">
-                        <input type="checkbox" name="is_default" class="text-[#C5A059] rounded focus:ring-[#C5A059]">
-                        <span class="text-neutral-700 font-medium">Set as default shipping address</span>
+                        <input type="checkbox" name="is_default" class="text-light-primary border-light-outline-variant rounded focus:ring-light-primary">
+                        <span class="text-light-on-surface font-medium">Set as default shipping address</span>
                     </label>
 
-                    <button type="submit" class="w-full btn-gold py-3 uppercase font-display tracking-widest font-semibold rounded-sm mt-3 cursor-pointer" style="text-decoration: none;">
+                    <button type="submit" class="w-full btn-primary py-3 rounded mt-3 cursor-pointer">
                         Save Destination &rarr;
                     </button>
                 </form>

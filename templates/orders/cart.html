@@ -35,7 +35,7 @@
                         <div class="font-mono font-bold text-light-on-surface text-sm" data-usd-price="{{ item.line_total }}">${{ item.line_total }}</div>
                         <div class="text-[10px] font-mono text-light-on-surface-variant" data-usd-price="{{ item.product.price }}">${{ item.product.price }} ea</div>
                     </div>
-                    <a href="{% url 'orders:remove_from_cart' item.product_id %}" class="text-xs text-rose-400 hover:text-rose-300 px-2">Remove</a>
+                    <a href="{% url 'orders:remove_from_cart' item.product_id %}" class="text-xs text-light-error hover:underline px-2">Remove</a>
                 </div>
             </div>
             {% endfor %}
@@ -48,7 +48,7 @@
                 {% if active_coupon %}
                 <div class="p-3 rounded-xl bg-success-container border border-light-primary/30 flex items-center justify-between text-xs">
                     <span class="font-mono text-light-primary">Code: {{ active_coupon }}</span>
-                    <a href="{% url 'orders:remove_coupon' %}" class="text-rose-300 hover:text-light-primary">Remove</a>
+                    <a href="{% url 'orders:remove_coupon' %}" class="text-light-error hover:underline">Remove</a>
                 </div>
                 {% else %}
                 <form action="{% url 'orders:apply_coupon' %}" method="post" class="flex gap-2">

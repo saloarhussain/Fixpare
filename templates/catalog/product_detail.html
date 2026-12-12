@@ -27,7 +27,7 @@
             {% if product.image_list|length > 1 %}
             <div class="grid grid-cols-4 gap-3">
                 {% for img_url in product.image_list %}
-                <img src="{{ img_url }}" data-full-src="{{ img_url }}" alt="{{ product.title }}" class="gallery-thumb aspect-square rounded-xl object-cover bg-light-surface-container-low border border-light-outline-variant cursor-pointer hover:border-emerald-400">
+                <img src="{{ img_url }}" data-full-src="{{ img_url }}" alt="{{ product.title }}" class="gallery-thumb aspect-square rounded-xl object-cover bg-light-surface-container-low border border-light-outline-variant cursor-pointer hover:border-light-primary">
                 {% endfor %}
             </div>
             {% endif %}
@@ -38,9 +38,9 @@
             <div class="space-y-2">
                 <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono">
                     {% if product.collection %}
-                    <span class="px-2.5 py-0.5 rounded bg-[#161d2b] border border-slate-400/15 text-light-primary">{{ product.collection.name }}</span>
+                    <span class="px-2.5 py-0.5 rounded bg-light-secondary-container text-light-on-secondary-container">{{ product.collection.name }}</span>
                     {% endif %}
-                    <span class="px-2.5 py-0.5 rounded bg-success-container border border-light-primary/30 text-light-primary">{{ product.karat_metal }}</span>
+                    <span class="px-2.5 py-0.5 rounded bg-success-container text-on-success-container">{{ product.karat_metal }}</span>
                     <span class="px-2.5 py-0.5 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant">{{ product.inventory }} units in hub</span>
                 </div>
                 <h1 class="font-serif text-3xl sm:text-4xl text-light-on-surface leading-tight">{{ product.title }}</h1>
