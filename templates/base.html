@@ -169,7 +169,7 @@
 
     <!-- Top Utility Announcement Bar -->
     <div class="bg-light-inverse-surface text-light-inverse-on-surface border-b border-light-outline-variant">
-      <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin py-2 flex flex-wrap items-center justify-between gap-gutter-sm">
+      <div class="max-w-[1600px] mx-auto px-gutter-md sm:px-page-margin py-2 flex flex-wrap items-center justify-between gap-gutter-sm">
         <div class="flex flex-wrap items-center gap-gutter-sm sm:gap-gutter-md">
           <span class="inline-flex items-center gap-1.5 font-label text-label-sm">
             <span class="w-2 h-2 rounded-full bg-accent inline-block shrink-0" aria-hidden="true"></span>
@@ -189,7 +189,7 @@
 
     <!-- Unified Sticky Header -->
     <header class="sticky top-0 z-40 bg-light-surface-container-lowest border-b border-light-outline-variant">
-      <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin py-3 flex flex-wrap items-center justify-between gap-gutter-sm sm:gap-gutter-md">
+      <div class="max-w-[1600px] mx-auto px-gutter-md sm:px-page-margin py-3 flex flex-wrap items-center justify-between gap-gutter-sm sm:gap-gutter-md">
         <!-- Brand Logo & Mobile Menu Button -->
         <div class="order-1 flex items-center gap-2 sm:gap-3 shrink-0">
           <button id="mobileMenuBtn" type="button" aria-label="Open menu" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface hover:border-light-primary transition-colors duration-state-change">
@@ -217,7 +217,7 @@
         </button>
 
         <!-- Inline Searchbar -->
-        <div class="order-3 md:order-2 w-full md:w-auto md:flex-1 md:min-w-[240px] md:max-w-xl">
+        <div class="order-3 md:order-2 w-full md:w-auto md:flex-1 md:min-w-[240px] md:max-w-2xl">
           <form id="header-search-form" action="{% url 'catalog:product_list' %}" method="get" role="search" class="flex items-center bg-light-surface-container-low border border-light-outline-variant rounded p-1 focus-within:bg-light-surface-container-lowest focus-within:border-light-primary transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-light-on-surface-variant pl-2.5 sm:pl-3 pr-1.5 sm:pr-2 text-[20px]" aria-hidden="true">search</span>
             <input id="mainSearchInput" type="search" name="q" value="{{ search_query|default:'' }}" aria-label="Search phone spare parts or SKUs" placeholder="Search model, part, or SKU..." class="w-full bg-transparent border-none focus:ring-0 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant py-1.5">
@@ -265,7 +265,7 @@
 
       <!-- Category Navigation Strip -->
       <nav aria-label="Parts Categories" class="border-t border-light-surface-container bg-light-surface">
-        <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin py-2 flex items-center justify-between gap-gutter-md overflow-x-auto no-scrollbar">
+        <div class="max-w-[1600px] mx-auto px-gutter-md sm:px-page-margin py-2 flex items-center justify-between gap-gutter-md overflow-x-auto no-scrollbar">
           <div class="flex items-center gap-gutter-md shrink-0">
             <a href="{% url 'catalog:product_list' %}" class="font-label text-label-md text-light-primary border-b-2 border-light-primary py-1">All Phone Parts</a>
             {% for cat in nav_categories|slice:":6" %}
@@ -284,7 +284,7 @@
 
     <!-- Flash Messages -->
     {% if messages %}
-    <div class="max-w-7xl mx-auto w-full px-gutter-md sm:px-page-margin pt-4 space-y-2">
+    <div class="max-w-[1600px] mx-auto w-full px-gutter-md sm:px-page-margin pt-4 space-y-2">
         {% for message in messages %}
         <div class="p-3.5 rounded text-body-sm font-medium flex items-center justify-between {% if message.tags == 'error' %}bg-light-error-container text-light-on-error-container border border-light-error/30{% elif message.tags == 'warning' %}bg-warning-container text-on-warning-container border border-warning/30{% else %}bg-success-container text-on-success-container border border-success/30{% endif %}">
             <span>{{ message }}</span>
@@ -300,7 +300,7 @@
 
     <!-- Footer -->
     <footer class="bg-light-surface-container-lowest border-t border-light-outline-variant">
-      <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin py-8 sm:py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-gutter-lg sm:gap-gutter-xl">
+      <div class="max-w-[1600px] mx-auto px-gutter-md sm:px-page-margin py-8 sm:py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-gutter-lg sm:gap-gutter-xl">
         <div class="lg:col-span-4 flex flex-col gap-gutter-sm">
           <span class="font-headline text-title-lg text-light-on-surface">FIXPARE</span>
           <p class="font-body text-body-md text-light-on-surface-variant max-w-sm">
@@ -342,7 +342,7 @@
       </div>
 
       <div class="border-t border-light-surface-container bg-light-surface">
-        <div class="max-w-7xl mx-auto px-gutter-md sm:px-page-margin py-4 flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div class="max-w-[1600px] mx-auto px-gutter-md sm:px-page-margin py-4 flex flex-wrap items-center justify-between gap-gutter-sm">
           <span class="font-mono text-mono-sm text-light-on-surface-variant">Fixpare B2B Phone Parts Supply © 2026</span>
           <span class="font-mono text-mono-sm text-light-on-surface-variant">ESD Anti-Static Packaging • Same-Day Dispatch</span>
         </div>
