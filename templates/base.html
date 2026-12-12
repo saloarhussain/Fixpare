@@ -229,14 +229,6 @@
 
         <!-- Utility Actions -->
         <div class="order-2 md:order-3 flex items-center gap-gutter-sm shrink-0">
-          <form action="{% url 'core:set_currency' %}" method="post" class="hidden sm:block">
-            {% csrf_token %}
-            <select name="currency" onchange="this.form.submit()" aria-label="Currency" class="rounded bg-light-surface-container-low border border-light-outline-variant px-2.5 py-2 font-mono text-mono-sm text-light-on-surface focus:border-light-primary focus:ring-0 cursor-pointer">
-              <option value="INR" {% if currency_code == 'INR' %}selected{% endif %}>₹ INR</option>
-              <option value="USD" {% if currency_code == 'USD' %}selected{% endif %}>$ USD</option>
-            </select>
-          </form>
-
           <a href="{% url 'core:wishlist' %}" aria-label="Saved shop parts" class="relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:text-light-primary hover:border-light-primary transition-colors duration-state-change ease-state-change" title="Saved Parts">
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bookmark</span>
             {% if wishlist_count %}
