@@ -97,6 +97,14 @@ class CatalogAndSEOTests(TestCase):
         detail_html = detail_resp.content.decode('utf-8')
         self.assertIn('Part &amp; Color Variant', detail_html)
         self.assertIn('Back Panel W/C / Purple', detail_html)
+        self.assertIn('id="storefrontVariantSelector"', detail_html)
+        self.assertIn('id="storefrontPartChips"', detail_html)
+        self.assertIn('id="storefrontColorChips"', detail_html)
+        self.assertIn('id="storefrontVariantSelect"', detail_html)
+
+        list_resp = self.client.get(reverse('catalog:product_list'))
+        self.assertEqual(list_resp.status_code, 200)
+        self.assertContains(list_resp, 'name="size" value="Display / Black"')
 
     def test_changelist_batch_actions_and_csv_export(self):
         from decimal import Decimal

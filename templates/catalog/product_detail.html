@@ -69,7 +69,7 @@
             <!-- Add to Cart Form -->
             <form action="{% url 'orders:add_to_cart' product.id %}" method="post" class="space-y-4">
                 {% csrf_token %}
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="space-y-4">
                     <div>
                         <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1.5">Quality Grade</label>
                         <select name="material" class="w-full glass-input rounded-xl px-3 py-2.5 text-xs">
@@ -78,9 +78,41 @@
                             {% endfor %}
                         </select>
                     </div>
-                    <div>
-                        <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1.5">Part &amp; Color Variant</label>
-                        <select name="size" class="w-full glass-input rounded-xl px-3 py-2.5 text-xs">
+                    <div id="storefrontVariantSelector" class="rounded-2xl bg-light-surface-container border border-light-outline-variant p-4 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label for="storefrontVariantSelect" class="block text-[11px] font-mono uppercase text-light-on-surface-variant">Part &amp; Color Variant</label>
+                            <span id="storefrontSelectedVariantBadge" class="text-[11px] font-mono font-semibold text-light-primary bg-light-primary-fixed px-2.5 py-0.5 rounded-full">
+                                {{ product.size_options.0 }}
+                            </span>
+                        </div>
+
+                        <!-- Interactive Mobile Part & Color Chips (populated for Part / Color variants) -->
+                        <div id="storefrontPartGroup" class="hidden space-y-1.5">
+                            <p class="text-[10px] font-mono uppercase tracking-wider text-light-on-surface-variant">
+                                Item (Mobile Part) <span id="storefrontPartCount"></span>
+                            </p>
+                            <div id="storefrontPartChips" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+                        <div id="storefrontColorGroup" class="hidden space-y-1.5">
+                            <p class="text-[10px] font-mono uppercase tracking-wider text-light-on-surface-variant">
+                                Item Option (Color) <span id="storefrontColorCount"></span>
+                            </p>
+                            <div id="storefrontColorChips" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+
+                        <!-- Fallback flat chips when variants don't use "Part / Color" format -->
+                        <div id="storefrontFlatChips" class="flex flex-wrap gap-1.5">
+                            {% for opt in product.size_options %}
+                            <button type="button"
+                                    data-variant-value="{{ opt }}"
+                                    onclick="selectFlatVariant(this)"
+                                    class="variant-flat-chip px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer {% if forloop.first %}bg-light-primary text-light-on-primary border-light-primary{% else %}bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant hover:border-light-primary{% endif %}">
+                                {{ opt }}
+                            </button>
+                            {% endfor %}
+                        </div>
+
+                        <select name="size" id="storefrontVariantSelect" class="w-full glass-input rounded-xl px-3 py-2 text-xs">
                             {% for opt in product.size_options %}
                             <option value="{{ opt }}">{{ opt }}</option>
                             {% endfor %}
@@ -140,4 +172,129 @@
     </section>
     {% endif %}
 </div>
+<script>
+(function () {
+    const selectEl = document.getElementById('storefrontVariantSelect');
+    const badgeEl = document.getElementById('storefrontSelectedVariantBadge');
+    const partGroup = document.getElementById('storefrontPartGroup');
+    const colorGroup = document.getElementById('storefrontColorGroup');
+    const partChipsEl = document.getElementById('storefrontPartChips');
+    const colorChipsEl = document.getElementById('storefrontColorChips');
+    const partCountEl = document.getElementById('storefrontPartCount');
+    const colorCountEl = document.getElementById('storefrontColorCount');
+    const flatChipsEl = document.getElementById('storefrontFlatChips');
+
+    if (!selectEl) return;
+
+    const ACTIVE_CLS = 'px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer bg-light-primary text-light-on-primary border-light-primary';
+    const IDLE_CLS = 'px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant hover:border-light-primary';
+
+    const rawOptions = Array.from(selectEl.options).map(o => o.value);
+    const parsed = rawOptions
+        .filter(v => v.includes(' / '))
+        .map(v => {
+            const idx = v.indexOf(' / ');
+            return {
+                full: v,
+                part: v.slice(0, idx).trim(),
+                color: v.slice(idx + 3).trim(),
+            };
+        });
+
+    function syncBadge(val) {
+        if (badgeEl) badgeEl.textContent = val;
+    }
+
+    window.selectFlatVariant = function (btn) {
+        const val = btn.getAttribute('data-variant-value');
+        selectEl.value = val;
+        syncBadge(val);
+        if (flatChipsEl) {
+            flatChipsEl.querySelectorAll('.variant-flat-chip').forEach(ch => {
+                ch.className = (ch.getAttribute('data-variant-value') === val ? ACTIVE_CLS : IDLE_CLS) + ' variant-flat-chip';
+            });
+        }
+    };
+
+    if (parsed.length === 0 || parsed.length !== rawOptions.length) {
+        selectEl.addEventListener('change', function () {
+            syncBadge(selectEl.value);
+            if (flatChipsEl) {
+                flatChipsEl.querySelectorAll('.variant-flat-chip').forEach(ch => {
+                    ch.className = (ch.getAttribute('data-variant-value') === selectEl.value ? ACTIVE_CLS : IDLE_CLS) + ' variant-flat-chip';
+                });
+            }
+        });
+        return;
+    }
+
+    // Group into Part -> [Colors] preserving original insertion order
+    const partMap = new Map();
+    parsed.forEach(item => {
+        if (!partMap.has(item.part)) partMap.set(item.part, []);
+        const colors = partMap.get(item.part);
+        if (!colors.some(c => c.color === item.color)) {
+            colors.push(item);
+        }
+    });
+
+    if (flatChipsEl) flatChipsEl.classList.add('hidden');
+    if (partGroup) partGroup.classList.remove('hidden');
+    if (colorGroup) colorGroup.classList.remove('hidden');
+
+    let activePart = parsed[0].part;
+    let activeColor = parsed[0].color;
+
+    function applySelection(part, color) {
+        const colors = partMap.get(part) || [];
+        let match = colors.find(c => c.color === color);
+        if (!match && colors.length > 0) match = colors[0];
+        if (!match) return;
+
+        activePart = match.part;
+        activeColor = match.color;
+        selectEl.value = match.full;
+        syncBadge(match.full);
+        renderChips();
+    }
+
+    function renderChips() {
+        const parts = Array.from(partMap.keys());
+        if (partCountEl) partCountEl.textContent = '(' + parts.length + ')';
+        partChipsEl.replaceChildren();
+        parts.forEach(partName => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = partName;
+            btn.className = partName === activePart ? ACTIVE_CLS : IDLE_CLS;
+            btn.addEventListener('click', () => applySelection(partName, activeColor));
+            partChipsEl.appendChild(btn);
+        });
+
+        const colors = partMap.get(activePart) || [];
+        if (colorCountEl) colorCountEl.textContent = '(' + colors.length + ')';
+        colorChipsEl.replaceChildren();
+        colors.forEach(item => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = item.color;
+            btn.className = item.color === activeColor ? ACTIVE_CLS : IDLE_CLS;
+            btn.addEventListener('click', () => applySelection(activePart, item.color));
+            colorChipsEl.appendChild(btn);
+        });
+    }
+
+    selectEl.addEventListener('change', function () {
+        const found = parsed.find(p => p.full === selectEl.value);
+        if (found) {
+            activePart = found.part;
+            activeColor = found.color;
+            syncBadge(found.full);
+            renderChips();
+        }
+    });
+
+    applySelection(activePart, activeColor);
+})();
+</script>
 {% endblock %}
