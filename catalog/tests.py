@@ -312,6 +312,141 @@ class CatalogAndSEOTests(TestCase):
         self.assertEqual(len(legacy_product.size_options), 14)
         self.assertIn('Camera Glass / N/A', legacy_product.size_options)
 
+    def test_rendered_admin_change_form_post_persists_140_variants(self):
+        from html.parser import HTMLParser
+        from django.http import QueryDict
+        from accounts.models import CustomUser
+
+        class FormExtractor(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.in_form = False
+                self.fields = []
+                self._select = None
+                self._textarea = None
+                self._in_option = False
+                self._opt_val = None
+                self._opt_selected = False
+                self._opt_text = []
+
+            def handle_starttag(self, tag, attrs):
+                attr_dict = dict(attrs)
+                if tag == 'form' and attr_dict.get('id') == 'product_form':
+                    self.in_form = True
+                    return
+                if not self.in_form:
+                    return
+                if tag == 'input':
+                    name = attr_dict.get('name')
+                    if not name:
+                        return
+                    itype = (attr_dict.get('type') or 'text').lower()
+                    if itype in ('checkbox', 'radio'):
+                        if 'checked' in attr_dict:
+                            self.fields.append((name, attr_dict.get('value', 'on')))
+                    elif itype not in ('submit', 'button', 'file', 'reset'):
+                        self.fields.append((name, attr_dict.get('value', '')))
+                elif tag == 'select':
+                    self._select = (attr_dict.get('name'), [])
+                elif tag == 'option' and self._select is not None:
+                    self._in_option = True
+                    self._opt_val = attr_dict.get('value')
+                    self._opt_selected = 'selected' in attr_dict
+                    self._opt_text = []
+                elif tag == 'textarea':
+                    self._textarea = [attr_dict.get('name'), []]
+
+            def handle_data(self, data):
+                if self._in_option:
+                    self._opt_text.append(data)
+                elif self._textarea is not None:
+                    self._textarea[1].append(data)
+
+            def handle_endtag(self, tag):
+                if not self.in_form:
+                    return
+                if tag == 'form':
+                    self.in_form = False
+                elif tag == 'option' and self._in_option:
+                    val = self._opt_val if self._opt_val is not None else ''.join(self._opt_text).strip()
+                    self._select[1].append((val, self._opt_selected))
+                    self._in_option = False
+                elif tag == 'select' and self._select is not None:
+                    name, opts = self._select
+                    if name:
+                        sel = [v for v, s in opts if s]
+                        if sel:
+                            self.fields.append((name, sel[0]))
+                        elif opts:
+                            self.fields.append((name, opts[0][0]))
+                    self._select = None
+                elif tag == 'textarea' and self._textarea is not None:
+                    name, chunks = self._textarea
+                    if name:
+                        self.fields.append((name, ''.join(chunks)))
+                    self._textarea = None
+
+        superuser = CustomUser.objects.create_superuser(
+            username='fixpare_html_ops',
+            email='html_ops@fixpare.com',
+            password='OpsPassword123!'
+        )
+        kit = Product.objects.create(
+            title='Fixpare Pro BGA Reballing Kit',
+            slug='fixpare-pro-bga-reballing-kit',
+            sku='FXP-TLS-BGA9',
+            category=self.category,
+            collection=None,
+            style='tools',
+            size_category='pack',
+            price=42.00,
+            compare_at_price=55.00,
+            inventory=7,
+            available_sizes='',
+        )
+        ProductImage.objects.create(
+            product=kit,
+            image_url='https://images.unsplash.com/photo-1581092160607-ee22621dd758',
+            is_primary=True,
+            order=0,
+        )
+        self.client.force_login(superuser)
+
+        get_resp = self.client.get(reverse('admin:catalog_product_change', args=[kit.id]))
+        self.assertEqual(get_resp.status_code, 200)
+
+        parser = FormExtractor()
+        parser.feed(get_resp.content.decode('utf-8'))
+
+        qd = QueryDict('', mutable=True)
+        for name, val in parser.fields:
+            qd.appendlist(name, val)
+
+        parts = [
+            'Display', 'OG Display', 'Back Panel W/C', 'Body', 'Finger Sensor',
+            'On-Off Flex', 'LCD Flex', 'CC Board', 'Ringer Set', 'Battery',
+            'Back Panel', 'Sim Tray', 'Middle Frame', 'Camera Glass',
+        ]
+        colors = ['N/A', 'Black', 'White', 'Green', 'Purple', 'Blue', 'Gold', 'Silver', 'Grey', 'Red']
+        variants_140 = [f'{p} / {c}' for p in parts for c in colors]
+        self.assertEqual(len(variants_140), 140)
+        qd['available_sizes'] = ', '.join(variants_140)
+        qd['_save'] = 'Save Phone Part'
+
+        post_resp = self.client.post(reverse('admin:catalog_product_change', args=[kit.id]), qd)
+        self.assertEqual(post_resp.status_code, 302, post_resp.content.decode('utf-8')[:2000])
+
+        kit.refresh_from_db()
+        self.assertEqual(len(kit.size_options), 140)
+        self.assertIn('Camera Glass / Red', kit.size_options)
+
+        detail_resp = self.client.get(reverse('catalog:product_detail', kwargs={'slug': kit.slug}))
+        self.assertEqual(detail_resp.status_code, 200)
+        detail_html = detail_resp.content.decode('utf-8')
+        self.assertIn('Camera Glass / Red', detail_html)
+        self.assertIn('id="storefrontPartChips"', detail_html)
+        self.assertIn('id="storefrontColorChips"', detail_html)
+
 
 def _make_shopify_products(start_id, count):
     return [

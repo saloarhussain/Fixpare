@@ -273,12 +273,14 @@
     <!-- Inline Management Forms for Django Formset Validation -->
     {% for inline_admin_formset in inline_admin_formsets %}
       {{ inline_admin_formset.formset.management_form }}
-      {% for inline_admin_form in inline_admin_formset %}
-        {% if inline_admin_form.original %}
-          {{ inline_admin_form.pk_field.field }}
-          {{ inline_admin_form.fk_field.field }}
-        {% endif %}
-      {% endfor %}
+      {% if inline_admin_formset.formset.prefix != 'images' %}
+        {% for inline_admin_form in inline_admin_formset %}
+          {% if inline_admin_form.original %}
+            {{ inline_admin_form.pk_field.field }}
+            {{ inline_admin_form.fk_field.field }}
+          {% endif %}
+        {% endfor %}
+      {% endif %}
     {% endfor %}
 
     <!-- Hidden Fixed Standard Specifications -->
@@ -925,6 +927,39 @@
                 </div>
               </div>
 
+              <!-- Bulk Wholesale Tier Settings -->
+              <div class="grid grid-cols-2 gap-2.5">
+                <div class="space-y-1">
+                  <label class="block text-[11px] font-medium text-neutral-300" for="id_wholesale_min_qty">
+                    Bulk Tier Min Qty
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    name="wholesale_min_qty"
+                    id="id_wholesale_min_qty"
+                    value="{{ adminform.form.wholesale_min_qty.value|default:5 }}"
+                    class="glass-input w-full text-xs font-mono px-3 py-2 text-neutral-200"
+                    placeholder="5"
+                  >
+                </div>
+                <div class="space-y-1">
+                  <label class="block text-[11px] font-medium text-neutral-300" for="id_wholesale_discount_pct">
+                    Bulk Discount (%)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="90"
+                    name="wholesale_discount_pct"
+                    id="id_wholesale_discount_pct"
+                    value="{{ adminform.form.wholesale_discount_pct.value|default:12 }}"
+                    class="glass-input w-full text-xs font-mono px-3 py-2 text-neutral-200"
+                    placeholder="12"
+                  >
+                </div>
+              </div>
+
               <!-- Live Savings & Margin Badge -->
               <div id="savingsBadgeContainer" class="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-center justify-between" style="display:none;">
                 <span class="flex items-center gap-1.5">
@@ -1038,6 +1073,11 @@
 
           <!-- 5. STICKY ACTION BUTTONS PANEL -->
           <div class="card-surface rounded-xl p-4 space-y-2.5">
+            {% if errors %}
+            <div class="p-2.5 rounded-lg bg-red-950/60 border border-red-500/50 text-red-200 text-[11px] leading-snug">
+              Save blocked — check highlighted fields at the top of the page.
+            </div>
+            {% endif %}
             <button type="submit" name="_save" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 font-semibold text-xs tracking-wide transition shadow-lg glow-emerald cursor-pointer" style="color: #07080a !important; text-decoration: none !important;">
               <svg class="w-4 h-4 text-[#07080a]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
               Save Phone Part

@@ -103,6 +103,12 @@ class ProductAdminForm(forms.ModelForm):
         if 'style' in self.fields:
             self.fields['style'].required = False
             self.fields['style'].initial = 'display'
+        if 'wholesale_min_qty' in self.fields:
+            self.fields['wholesale_min_qty'].required = False
+            self.fields['wholesale_min_qty'].initial = 5
+        if 'wholesale_discount_pct' in self.fields:
+            self.fields['wholesale_discount_pct'].required = False
+            self.fields['wholesale_discount_pct'].initial = 12
 
     def clean_size_category(self):
         val = (self.cleaned_data.get('size_category') or '').strip()
@@ -132,6 +138,10 @@ class ProductAdminForm(forms.ModelForm):
             cleaned_data['sku'] = f"FXP-PRT-{uuid.uuid4().hex[:6].upper()}"
         if not cleaned_data.get('description'):
             cleaned_data['description'] = f"Bench-tested {cleaned_data.get('title', 'replacement phone part')} stocked by Fixpare for mobile repair shops with 6-month DOA coverage."
+        if cleaned_data.get('wholesale_min_qty') is None:
+            cleaned_data['wholesale_min_qty'] = getattr(self.instance, 'wholesale_min_qty', None) or 5
+        if cleaned_data.get('wholesale_discount_pct') is None:
+            cleaned_data['wholesale_discount_pct'] = getattr(self.instance, 'wholesale_discount_pct', None) if getattr(self.instance, 'pk', None) else 12
         return cleaned_data
 
 class ProductImageInline(admin.TabularInline):
@@ -399,6 +409,7 @@ class ProductAdmin(admin.ModelAdmin):
             'classes': ('shopify-side-pricing',),
             'fields': (
                 ('price', 'compare_at_price'),
+                ('wholesale_min_qty', 'wholesale_discount_pct'),
             )
         }),
         ('Inventory & SKU Vault', {
@@ -460,15 +471,12 @@ class ProductAdmin(admin.ModelAdmin):
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)
         product = form.instance
-        silver_mat, _ = Material.objects.get_or_create(
-            slug='925-sterling-silver',
-            defaults={'name': '925 Sterling Silver', 'badge_label': '925 Silver'}
-        )
-        cz_mat, _ = Material.objects.get_or_create(
-            slug='cubic-zirconia',
-            defaults={'name': 'Cubic Zirconia', 'badge_label': '5A CZ'}
-        )
-        product.materials.add(silver_mat, cz_mat)
+        if not product.materials.exists():
+            default_mat, _ = Material.objects.get_or_create(
+                slug='original-service-pack',
+                defaults={'name': 'Original Service Pack', 'badge_label': 'Service Pack'}
+            )
+            product.materials.add(default_mat)
         # Remove any legacy gold / demifine / gem materials
         legacy_mats = Material.objects.filter(slug__in=[
             '18k-gold-vermeil-demifine',
