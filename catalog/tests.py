@@ -95,6 +95,88 @@ class CatalogAndSEOTests(TestCase):
         self.assertIn('Part &amp; Color Variant', detail_html)
         self.assertIn('Back Panel W/C / Purple', detail_html)
 
+    def test_changelist_batch_actions_and_csv_export(self):
+        from decimal import Decimal
+        from accounts.models import CustomUser
+
+        superuser = CustomUser.objects.create_superuser(
+            username='fixpare_ops',
+            email='ops@fixpare.com',
+            password='OpsPassword123!'
+        )
+        self.client.force_login(superuser)
+
+        changelist_resp = self.client.get(reverse('admin:catalog_product_changelist'))
+        self.assertEqual(changelist_resp.status_code, 200)
+        changelist_html = changelist_resp.content.decode('utf-8')
+        self.assertIn('exportCatalogCsv()', changelist_html)
+        self.assertIn('id="barcodeScanBtn"', changelist_html)
+        self.assertIn('id="searchSubmitBtn"', changelist_html)
+        self.assertIn('/admin/core/newslettersubscriber/', changelist_html)
+
+        batch_url = reverse('admin:catalog_product_batch_action')
+
+        # 1. Restock +10
+        restock_resp = self.client.post(
+            batch_url,
+            data=json.dumps({'ids': [self.product.id], 'action': 'restock'}),
+            content_type='application/json',
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(restock_resp.status_code, 200)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.inventory, 25)
+
+        # 2. Discount 20%
+        disc_resp = self.client.post(
+            batch_url,
+            data=json.dumps({'ids': [self.product.id], 'action': 'discount', 'discount_pct': 20}),
+            content_type='application/json',
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(disc_resp.status_code, 200)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.compare_at_price, Decimal('2850.00'))
+        self.assertEqual(self.product.price, Decimal('2280.00'))
+
+        # 3. Mark Hidden & Available
+        hide_resp = self.client.post(
+            batch_url,
+            data=json.dumps({'ids': [self.product.id], 'action': 'hidden'}),
+            content_type='application/json',
+        )
+        self.assertEqual(hide_resp.status_code, 200)
+        self.product.refresh_from_db()
+        self.assertFalse(self.product.is_available)
+
+        avail_resp = self.client.post(
+            batch_url,
+            data=json.dumps({'ids': [self.product.id], 'action': 'available'}),
+            content_type='application/json',
+        )
+        self.assertEqual(avail_resp.status_code, 200)
+        self.product.refresh_from_db()
+        self.assertTrue(self.product.is_available)
+
+        # 4. Feature
+        feat_resp = self.client.post(
+            batch_url,
+            data=json.dumps({'ids': [self.product.id], 'action': 'feature'}),
+            content_type='application/json',
+        )
+        self.assertEqual(feat_resp.status_code, 200)
+        self.product.refresh_from_db()
+        self.assertTrue(self.product.is_featured)
+
+        # 5. Export CSV
+        csv_resp = self.client.get(reverse('admin:catalog_product_export_csv') + f'?ids={self.product.id}')
+        self.assertEqual(csv_resp.status_code, 200)
+        self.assertEqual(csv_resp['Content-Type'], 'text/csv; charset=utf-8')
+        csv_body = csv_resp.content.decode('utf-8-sig')
+        self.assertIn('SKU,Title,Category', csv_body)
+        self.assertIn(self.product.sku, csv_body)
+        self.assertIn('2280.00', csv_body)
+
 
 def _make_shopify_products(start_id, count):
     return [

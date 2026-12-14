@@ -3,10 +3,11 @@ from django.contrib import admin
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.urls import path
-from django.http import JsonResponse, HttpResponseRedirect
+from django.http import JsonResponse, HttpResponse, HttpResponseRedirect
 from django.db import OperationalError, ProgrammingError
-from django.db.models import Q, Sum
+from django.db.models import F, Q, Sum
 from django.utils.text import slugify
+import csv
 import io
 import json
 import re
@@ -481,6 +482,8 @@ class ProductAdmin(admin.ModelAdmin):
             path('quick-add/', self.admin_site.admin_view(self.quick_add_view), name='catalog_product_quick_add'),
             path('bulk-delete/', self.admin_site.admin_view(self.bulk_delete_view), name='catalog_product_bulk_delete'),
             path('quick-delete/<int:product_id>/', self.admin_site.admin_view(self.quick_delete_view), name='catalog_product_quick_delete'),
+            path('batch-action/', self.admin_site.admin_view(self.batch_action_view), name='catalog_product_batch_action'),
+            path('export-csv/', self.admin_site.admin_view(self.export_csv_view), name='catalog_product_export_csv'),
         ]
         return custom_urls + urls
 
@@ -977,6 +980,116 @@ class ProductAdmin(admin.ModelAdmin):
         except Exception as e:
             return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
 
+    def batch_action_view(self, request):
+        if request.method != 'POST':
+            return JsonResponse({'status': 'error', 'message': 'POST required'}, status=405)
+        try:
+            from decimal import Decimal, ROUND_HALF_UP
+            data = json.loads(request.body.decode('utf-8')) if request.content_type == 'application/json' else request.POST
+            ids = data.get('ids', []) if isinstance(data, dict) else request.POST.getlist('ids')
+            action = (data.get('action') or '').strip()
+            clean_ids = [int(i) for i in ids if str(i).isdigit()]
+            if not clean_ids:
+                return JsonResponse({'status': 'error', 'message': 'No product IDs selected.'}, status=400)
+
+            qs = Product.objects.filter(id__in=clean_ids)
+            updated_items = []
+
+            if action == 'discount':
+                try:
+                    pct = int(data.get('discount_pct') or 0)
+                except (TypeError, ValueError):
+                    pct = 0
+                if pct <= 0 or pct >= 100:
+                    return JsonResponse({'status': 'error', 'message': 'Discount percentage must be between 1 and 99.'}, status=400)
+                factor = Decimal('1') - (Decimal(pct) / Decimal('100'))
+                for product in qs:
+                    base_price = product.compare_at_price if (product.compare_at_price and product.compare_at_price > product.price) else product.price
+                    product.compare_at_price = base_price
+                    product.price = (base_price * factor).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+                    product.save(update_fields=['price', 'compare_at_price', 'updated_at'])
+                    updated_items.append({
+                        'id': product.id,
+                        'price': float(product.price),
+                        'price_inr': product.price_inr_num,
+                        'compare_at_price': float(product.compare_at_price) if product.compare_at_price else None,
+                        'compare_inr': product.compare_at_price_inr_num,
+                        'discount_percent': product.discount_percent,
+                    })
+                msg = f'Applied {pct}% discount to {len(updated_items)} part(s).'
+
+            elif action == 'restock':
+                qs.update(inventory=F('inventory') + 10)
+                for product in Product.objects.filter(id__in=clean_ids):
+                    updated_items.append({'id': product.id, 'inventory': product.inventory})
+                msg = f'Restocked +10 units across {len(updated_items)} part(s).'
+
+            elif action == 'available':
+                count = qs.update(is_available=True)
+                updated_items = [{'id': pid, 'is_available': True} for pid in clean_ids]
+                msg = f'Marked {count} part(s) as Active in Hub.'
+
+            elif action == 'hidden':
+                count = qs.update(is_available=False)
+                updated_items = [{'id': pid, 'is_available': False} for pid in clean_ids]
+                msg = f'Marked {count} part(s) as Reserve / Hidden.'
+
+            elif action == 'feature':
+                count = qs.update(is_featured=True)
+                updated_items = [{'id': pid, 'is_featured': True} for pid in clean_ids]
+                msg = f'Featured {count} part(s) on storefront.'
+
+            else:
+                return JsonResponse({'status': 'error', 'message': f'Unsupported batch action: {action}'}, status=400)
+
+            counts_payload = self._get_vault_counts()
+            return JsonResponse({
+                'status': 'ok',
+                'action': action,
+                'updated_count': len(updated_items),
+                'items': updated_items,
+                'total_products': counts_payload['total_products'],
+                'category_counts': counts_payload['category_counts'],
+                'message': msg,
+            })
+        except Exception as e:
+            return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+
+    def export_csv_view(self, request):
+        ids_param = (request.GET.get('ids') or '').strip()
+        qs = Product.objects.select_related('category', 'collection').order_by('-is_featured', '-created_at')
+        if ids_param:
+            clean_ids = [int(i) for i in ids_param.split(',') if i.strip().isdigit()]
+            if clean_ids:
+                qs = qs.filter(id__in=clean_ids)
+
+        response = HttpResponse(content_type='text/csv; charset=utf-8')
+        response['Content-Disposition'] = 'attachment; filename="fixpare_parts_catalog.csv"'
+        response.write('\ufeff')
+        writer = csv.writer(response)
+        writer.writerow([
+            'ID', 'SKU', 'Title', 'Category', 'Device Brand', 'Quality Grade',
+            'Part & Color Variants', 'Unit Price (USD)', 'Unit Price (INR)',
+            'Compare At (USD)', 'Inventory', 'Active', 'Featured',
+        ])
+        for p in qs:
+            writer.writerow([
+                p.id,
+                p.sku,
+                p.title,
+                p.category.name if p.category else '',
+                p.collection.name if p.collection else '',
+                p.karat_metal,
+                p.available_sizes,
+                f'{p.price:.2f}',
+                p.price_inr_num,
+                f'{p.compare_at_price:.2f}' if p.compare_at_price else '',
+                p.inventory,
+                'Yes' if p.is_available else 'No',
+                'Yes' if p.is_featured else 'No',
+            ])
+        return response
+
     def bulk_delete_view(self, request):
         if request.method != 'POST':
             return JsonResponse({'status': 'error', 'message': 'POST required'}, status=405)
@@ -1011,6 +1124,116 @@ class ProductAdmin(admin.ModelAdmin):
         except Exception as e:
             return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
 
+    def batch_action_view(self, request):
+        if request.method != 'POST':
+            return JsonResponse({'status': 'error', 'message': 'POST required'}, status=405)
+        try:
+            from decimal import Decimal, ROUND_HALF_UP
+            data = json.loads(request.body.decode('utf-8')) if request.content_type == 'application/json' else request.POST
+            ids = data.get('ids', []) if isinstance(data, dict) else request.POST.getlist('ids')
+            action = (data.get('action') or '').strip()
+            clean_ids = [int(i) for i in ids if str(i).isdigit()]
+            if not clean_ids:
+                return JsonResponse({'status': 'error', 'message': 'No product IDs selected.'}, status=400)
+
+            qs = Product.objects.filter(id__in=clean_ids)
+            updated_items = []
+
+            if action == 'discount':
+                try:
+                    pct = int(data.get('discount_pct') or 0)
+                except (TypeError, ValueError):
+                    pct = 0
+                if pct <= 0 or pct >= 100:
+                    return JsonResponse({'status': 'error', 'message': 'Discount percentage must be between 1 and 99.'}, status=400)
+                factor = Decimal('1') - (Decimal(pct) / Decimal('100'))
+                for product in qs:
+                    base_price = product.compare_at_price if (product.compare_at_price and product.compare_at_price > product.price) else product.price
+                    product.compare_at_price = base_price
+                    product.price = (base_price * factor).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+                    product.save(update_fields=['price', 'compare_at_price', 'updated_at'])
+                    updated_items.append({
+                        'id': product.id,
+                        'price': float(product.price),
+                        'price_inr': product.price_inr_num,
+                        'compare_at_price': float(product.compare_at_price) if product.compare_at_price else None,
+                        'compare_inr': product.compare_at_price_inr_num,
+                        'discount_percent': product.discount_percent,
+                    })
+                msg = f'Applied {pct}% discount to {len(updated_items)} part(s).'
+
+            elif action == 'restock':
+                qs.update(inventory=F('inventory') + 10)
+                for product in Product.objects.filter(id__in=clean_ids):
+                    updated_items.append({'id': product.id, 'inventory': product.inventory})
+                msg = f'Restocked +10 units across {len(updated_items)} part(s).'
+
+            elif action == 'available':
+                count = qs.update(is_available=True)
+                updated_items = [{'id': pid, 'is_available': True} for pid in clean_ids]
+                msg = f'Marked {count} part(s) as Active in Hub.'
+
+            elif action == 'hidden':
+                count = qs.update(is_available=False)
+                updated_items = [{'id': pid, 'is_available': False} for pid in clean_ids]
+                msg = f'Marked {count} part(s) as Reserve / Hidden.'
+
+            elif action == 'feature':
+                count = qs.update(is_featured=True)
+                updated_items = [{'id': pid, 'is_featured': True} for pid in clean_ids]
+                msg = f'Featured {count} part(s) on storefront.'
+
+            else:
+                return JsonResponse({'status': 'error', 'message': f'Unsupported batch action: {action}'}, status=400)
+
+            counts_payload = self._get_vault_counts()
+            return JsonResponse({
+                'status': 'ok',
+                'action': action,
+                'updated_count': len(updated_items),
+                'items': updated_items,
+                'total_products': counts_payload['total_products'],
+                'category_counts': counts_payload['category_counts'],
+                'message': msg,
+            })
+        except Exception as e:
+            return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+
+    def export_csv_view(self, request):
+        ids_param = (request.GET.get('ids') or '').strip()
+        qs = Product.objects.select_related('category', 'collection').order_by('-is_featured', '-created_at')
+        if ids_param:
+            clean_ids = [int(i) for i in ids_param.split(',') if i.strip().isdigit()]
+            if clean_ids:
+                qs = qs.filter(id__in=clean_ids)
+
+        response = HttpResponse(content_type='text/csv; charset=utf-8')
+        response['Content-Disposition'] = 'attachment; filename="fixpare_parts_catalog.csv"'
+        response.write('\ufeff')
+        writer = csv.writer(response)
+        writer.writerow([
+            'ID', 'SKU', 'Title', 'Category', 'Device Brand', 'Quality Grade',
+            'Part & Color Variants', 'Unit Price (USD)', 'Unit Price (INR)',
+            'Compare At (USD)', 'Inventory', 'Active', 'Featured',
+        ])
+        for p in qs:
+            writer.writerow([
+                p.id,
+                p.sku,
+                p.title,
+                p.category.name if p.category else '',
+                p.collection.name if p.collection else '',
+                p.karat_metal,
+                p.available_sizes,
+                f'{p.price:.2f}',
+                p.price_inr_num,
+                f'{p.compare_at_price:.2f}' if p.compare_at_price else '',
+                p.inventory,
+                'Yes' if p.is_available else 'No',
+                'Yes' if p.is_featured else 'No',
+            ])
+        return response
+
     def quick_delete_view(self, request, product_id):
         if request.method != 'POST':
             return HttpResponseRedirect(f'/admin/catalog/product/{product_id}/delete/')
@@ -1037,6 +1260,116 @@ class ProductAdmin(admin.ModelAdmin):
             return HttpResponseRedirect('/admin/catalog/product/')
         except Exception as e:
             return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+
+    def batch_action_view(self, request):
+        if request.method != 'POST':
+            return JsonResponse({'status': 'error', 'message': 'POST required'}, status=405)
+        try:
+            from decimal import Decimal, ROUND_HALF_UP
+            data = json.loads(request.body.decode('utf-8')) if request.content_type == 'application/json' else request.POST
+            ids = data.get('ids', []) if isinstance(data, dict) else request.POST.getlist('ids')
+            action = (data.get('action') or '').strip()
+            clean_ids = [int(i) for i in ids if str(i).isdigit()]
+            if not clean_ids:
+                return JsonResponse({'status': 'error', 'message': 'No product IDs selected.'}, status=400)
+
+            qs = Product.objects.filter(id__in=clean_ids)
+            updated_items = []
+
+            if action == 'discount':
+                try:
+                    pct = int(data.get('discount_pct') or 0)
+                except (TypeError, ValueError):
+                    pct = 0
+                if pct <= 0 or pct >= 100:
+                    return JsonResponse({'status': 'error', 'message': 'Discount percentage must be between 1 and 99.'}, status=400)
+                factor = Decimal('1') - (Decimal(pct) / Decimal('100'))
+                for product in qs:
+                    base_price = product.compare_at_price if (product.compare_at_price and product.compare_at_price > product.price) else product.price
+                    product.compare_at_price = base_price
+                    product.price = (base_price * factor).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+                    product.save(update_fields=['price', 'compare_at_price', 'updated_at'])
+                    updated_items.append({
+                        'id': product.id,
+                        'price': float(product.price),
+                        'price_inr': product.price_inr_num,
+                        'compare_at_price': float(product.compare_at_price) if product.compare_at_price else None,
+                        'compare_inr': product.compare_at_price_inr_num,
+                        'discount_percent': product.discount_percent,
+                    })
+                msg = f'Applied {pct}% discount to {len(updated_items)} part(s).'
+
+            elif action == 'restock':
+                qs.update(inventory=F('inventory') + 10)
+                for product in Product.objects.filter(id__in=clean_ids):
+                    updated_items.append({'id': product.id, 'inventory': product.inventory})
+                msg = f'Restocked +10 units across {len(updated_items)} part(s).'
+
+            elif action == 'available':
+                count = qs.update(is_available=True)
+                updated_items = [{'id': pid, 'is_available': True} for pid in clean_ids]
+                msg = f'Marked {count} part(s) as Active in Hub.'
+
+            elif action == 'hidden':
+                count = qs.update(is_available=False)
+                updated_items = [{'id': pid, 'is_available': False} for pid in clean_ids]
+                msg = f'Marked {count} part(s) as Reserve / Hidden.'
+
+            elif action == 'feature':
+                count = qs.update(is_featured=True)
+                updated_items = [{'id': pid, 'is_featured': True} for pid in clean_ids]
+                msg = f'Featured {count} part(s) on storefront.'
+
+            else:
+                return JsonResponse({'status': 'error', 'message': f'Unsupported batch action: {action}'}, status=400)
+
+            counts_payload = self._get_vault_counts()
+            return JsonResponse({
+                'status': 'ok',
+                'action': action,
+                'updated_count': len(updated_items),
+                'items': updated_items,
+                'total_products': counts_payload['total_products'],
+                'category_counts': counts_payload['category_counts'],
+                'message': msg,
+            })
+        except Exception as e:
+            return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+
+    def export_csv_view(self, request):
+        ids_param = (request.GET.get('ids') or '').strip()
+        qs = Product.objects.select_related('category', 'collection').order_by('-is_featured', '-created_at')
+        if ids_param:
+            clean_ids = [int(i) for i in ids_param.split(',') if i.strip().isdigit()]
+            if clean_ids:
+                qs = qs.filter(id__in=clean_ids)
+
+        response = HttpResponse(content_type='text/csv; charset=utf-8')
+        response['Content-Disposition'] = 'attachment; filename="fixpare_parts_catalog.csv"'
+        response.write('\ufeff')
+        writer = csv.writer(response)
+        writer.writerow([
+            'ID', 'SKU', 'Title', 'Category', 'Device Brand', 'Quality Grade',
+            'Part & Color Variants', 'Unit Price (USD)', 'Unit Price (INR)',
+            'Compare At (USD)', 'Inventory', 'Active', 'Featured',
+        ])
+        for p in qs:
+            writer.writerow([
+                p.id,
+                p.sku,
+                p.title,
+                p.category.name if p.category else '',
+                p.collection.name if p.collection else '',
+                p.karat_metal,
+                p.available_sizes,
+                f'{p.price:.2f}',
+                p.price_inr_num,
+                f'{p.compare_at_price:.2f}' if p.compare_at_price else '',
+                p.inventory,
+                'Yes' if p.is_available else 'No',
+                'Yes' if p.is_featured else 'No',
+            ])
+        return response
 
     def _get_vault_counts(self):
         total_count = Product.objects.count()
@@ -1079,6 +1412,12 @@ class ProductAdmin(admin.ModelAdmin):
         extra_context['catalog_stats'] = counts_payload['catalog_stats']
         extra_context['category_counts'] = counts_payload['category_counts']
         extra_context['categories_list'] = Category.objects.annotate(product_count=Count('products')).order_by('order', 'name')
+        grades = list(
+            Product.objects.exclude(karat_metal='').values_list('karat_metal', flat=True).distinct().order_by('karat_metal')
+        )
+        if not grades:
+            grades = ['Original Service Pack', 'OEM Pulled Grade A+', 'Soft OLED 120Hz', 'Incell LCD']
+        extra_context['quality_grades_list'] = grades
         return super().changelist_view(request, extra_context=extra_context)
 
     @admin.display(description='Preview')

@@ -249,7 +249,7 @@ button, button *, button:hover, button:focus {
           </div>
           <input id="productSearchInput" class="w-full pl-10 pr-24 sm:pr-28 py-2.5 bg-obsidian-850 border border-obsidian-700 rounded-xl text-xs sm:text-sm font-sans text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40 transition-colors" placeholder="Search orders, phone parts, SKU, ref..." type="text">
           <div class="absolute inset-y-0 right-1.5 flex items-center gap-1.5">
-            <button aria-label="Barcode Search" class="p-1.5 rounded-lg text-neutral-400 hover:text-champagne-400 transition-colors cursor-pointer" title="Scan Barcode / SKU" type="button">
+            <button id="barcodeScanBtn" aria-label="Barcode Search" class="p-1.5 rounded-lg text-neutral-400 hover:text-champagne-400 transition-colors cursor-pointer" title="Scan Barcode / SKU" type="button">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path d="M3 5v14M7 5v14M11 5v14M15 5v14M17 5v14M21 5v14"></path>
               </svg>
@@ -270,9 +270,9 @@ button, button *, button:hover, button:focus {
               <line x1="1" x2="7" y1="14" y2="14"></line><line x1="9" x2="15" y1="8" y2="8"></line><line x1="17" x2="23" y1="16" y2="16"></line>
             </svg>
             <span>Filters</span>
-            <span class="w-4 h-4 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-mono font-bold flex items-center justify-center">2</span>
+            <span id="filterCountBadge" class="hidden w-4 h-4 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-mono font-bold flex items-center justify-center">0</span>
           </button>
-          <button onclick="showToast('Exporting vault manifest...', 'file_download')" class="py-2.5 px-4 bg-obsidian-800 hover:bg-obsidian-750 border border-obsidian-700 rounded-xl text-xs font-medium text-neutral-300 hover:text-white flex items-center justify-center gap-2 transition-all shadow-sm cursor-pointer" type="button">
+          <button id="exportCatalogBtn" onclick="exportCatalogCsv()" class="py-2.5 px-4 bg-obsidian-800 hover:bg-obsidian-750 border border-obsidian-700 rounded-xl text-xs font-medium text-neutral-300 hover:text-white flex items-center justify-center gap-2 transition-all shadow-sm cursor-pointer" type="button">
             <svg class="w-3.5 h-3.5 text-neutral-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
               <polyline points="7 10 12 15 17 10"></polyline>
@@ -350,7 +350,7 @@ button, button *, button:hover, button:focus {
       <div class="flex flex-col gap-4" id="catalogContainer">
         {% for product in cl.result_list %}
         <!-- Dynamic Haute Atelier Product Card -->
-        <div data-id="{{ product.id }}" data-category="{{ product.category.slug|default:'screens-displays' }}" data-price-inr="{{ product.price_inr_num }}" data-compare-inr="{% if product.compare_at_price %}{{ product.compare_at_price_inr_num }}{% endif %}" data-low-stock="{% if product.inventory <= 5 %}true{% else %}false{% endif %}" data-high-jewelry="{% if product.is_featured %}true{% else %}false{% endif %}" class="product-item card-surface rounded-2xl p-4 sm:p-5 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6 relative group transition-all duration-300 hover:border-emerald-500/30">
+        <div data-id="{{ product.id }}" data-category="{{ product.category.slug|default:'screens-displays' }}" data-quality="{{ product.karat_metal|default:'Original Service Pack'|lower }}" data-inventory="{{ product.inventory }}" data-available="{% if product.is_available %}true{% else %}false{% endif %}" data-sku="{{ product.sku|lower }}" data-price-inr="{{ product.price_inr_num }}" data-compare-inr="{% if product.compare_at_price %}{{ product.compare_at_price_inr_num }}{% endif %}" data-low-stock="{% if product.inventory <= 5 %}true{% else %}false{% endif %}" data-high-jewelry="{% if product.is_featured %}true{% else %}false{% endif %}" class="product-item card-surface rounded-2xl p-4 sm:p-5 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6 relative group transition-all duration-300 hover:border-emerald-500/30">
           
           <!-- Mobile Top Kicker Row (md:hidden) -->
           <div class="flex md:hidden items-center justify-between w-full pb-2.5 border-b border-white/[0.06]">
@@ -422,7 +422,7 @@ button, button *, button:hover, button:focus {
                 <span class="material-symbols-outlined text-[14px] text-champagne-400 shrink-0">verified</span>
                 <span class="truncate">{{ product.karat_metal|default:'Original Service Pack' }}{% if product.gemstone %} • {{ product.gemstone }}{% endif %}</span>
                 <span class="text-neutral-600 hidden sm:inline">•</span>
-                <span class="text-neutral-400 hidden sm:inline">{% if product.is_available %}Active in Hub{% else %}Reserve / Hidden{% endif %}</span>
+                <span class="product-availability-text text-neutral-400 hidden sm:inline">{% if product.is_available %}Active in Hub{% else %}Reserve / Hidden{% endif %}</span>
               </div>
             </div>
           </div>
@@ -431,30 +431,28 @@ button, button *, button:hover, button:focus {
           <div class="pricing-stock-row flex items-center justify-between md:gap-6 shrink-0 pt-2.5 md:pt-0 border-t border-white/[0.06] md:border-t-0 w-full md:w-auto">
             <div class="flex flex-col items-start md:items-center justify-center gap-1">
               {% if product.inventory > 5 %}
-              <span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-[#0d2822] text-[#34d399] border border-[#10b981]/35 font-sans">
-                <span class="w-1.5 h-1.5 rounded-full bg-[#10b981] animate-pulse"></span>{{ product.inventory }} in stock
+              <span class="product-stock-pill inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-[#0d2822] text-[#34d399] border border-[#10b981]/35 font-sans">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#10b981] animate-pulse"></span><span>{{ product.inventory }} in stock</span>
               </span>
-              <span class="font-sans text-[10px] sm:text-[11px] text-neutral-400 hidden md:block">Optimal Reserve</span>
+              <span class="product-stock-sub font-sans text-[10px] sm:text-[11px] text-neutral-400 hidden md:block">Optimal Reserve</span>
               {% elif product.inventory > 0 %}
-              <span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-[#2d1e16] text-[#fbbf24] border border-[#d97706]/35 font-sans">
-                <span class="w-1.5 h-1.5 rounded-full bg-[#f59e0b] animate-pulse"></span>{{ product.inventory }} left in vault
+              <span class="product-stock-pill inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-[#2d1e16] text-[#fbbf24] border border-[#d97706]/35 font-sans">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#f59e0b] animate-pulse"></span><span>{{ product.inventory }} left in vault</span>
               </span>
-              <span class="font-sans text-[10px] sm:text-[11px] text-amber-400 hidden md:block font-semibold">Low Stock Alert</span>
+              <span class="product-stock-sub font-sans text-[10px] sm:text-[11px] text-amber-400 hidden md:block font-semibold">Low Stock Alert</span>
               {% else %}
-              <span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-red-950/40 text-red-300 border border-red-500/30 font-sans">
-                <span class="w-1.5 h-1.5 rounded-full bg-red-400"></span>Out of Stock
+              <span class="product-stock-pill inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-red-950/40 text-red-300 border border-red-500/30 font-sans">
+                <span class="w-1.5 h-1.5 rounded-full bg-red-400"></span><span>Out of Stock</span>
               </span>
-              <span class="font-sans text-[10px] sm:text-[11px] text-red-400/80 hidden md:block">Bespoke Order Only</span>
+              <span class="product-stock-sub font-sans text-[10px] sm:text-[11px] text-red-400/80 hidden md:block">Bespoke Order Only</span>
               {% endif %}
             </div>
             <div class="flex flex-col items-end justify-center gap-0.5 sm:gap-1 min-w-[100px] sm:min-w-[120px]">
               <div class="product-card-price font-mono font-bold text-white text-base sm:text-lg md:text-xl tracking-tight">₹{{ product.price_inr_display }}</div>
-              {% if product.compare_at_price and product.compare_at_price > product.price %}
-              <div class="flex items-center gap-1.5 sm:gap-2">
-                <span class="product-compare-price font-mono text-[11px] sm:text-xs text-neutral-400 line-through">₹{{ product.compare_at_price_inr_display }}</span>
-                <span class="font-mono text-[10px] text-emerald-400 font-semibold bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded">-{{ product.discount_percent }}%</span>
+              <div class="product-compare-row flex items-center gap-1.5 sm:gap-2 {% if not product.compare_at_price or product.compare_at_price <= product.price %}hidden{% endif %}">
+                <span class="product-compare-price font-mono text-[11px] sm:text-xs text-neutral-400 line-through">₹{% if product.compare_at_price %}{{ product.compare_at_price_inr_display }}{% else %}0{% endif %}</span>
+                <span class="product-discount-badge font-mono text-[10px] text-emerald-400 font-semibold bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded">-{{ product.discount_percent }}%</span>
               </div>
-              {% endif %}
             </div>
           </div>
 
@@ -581,23 +579,21 @@ button, button *, button:hover, button:focus {
           <div class="space-y-4">
             <div>
               <span class="text-[11px] text-neutral-400 uppercase tracking-wider block mb-2 font-semibold font-mono">Quality Grade</span>
-              <div class="grid grid-cols-2 gap-2">
-                <button class="filter-material-btn p-3 rounded-xl bg-obsidian-800 border border-emerald-500/40 text-left flex items-center justify-between text-white active:scale-95 transition-all cursor-pointer" type="button">
-                  <span class="text-xs font-sans">Original Service Pack</span>
-                  <span class="material-symbols-outlined text-[16px] text-emerald-400">check_circle</span>
+              <div class="grid grid-cols-2 gap-2" id="filterQualityGrid">
+                {% for grade in quality_grades_list %}
+                <button data-quality-filter="{{ grade|lower }}" class="filter-material-btn p-3 rounded-xl bg-obsidian-800 border border-obsidian-700 text-left flex items-center justify-between text-neutral-400 hover:text-white active:scale-95 transition-all cursor-pointer" type="button">
+                  <span class="text-xs font-sans truncate pr-1">{{ grade }}</span>
+                  <span class="filter-check-icon material-symbols-outlined text-[16px] text-emerald-400 opacity-0 shrink-0">check_circle</span>
                 </button>
-                <button class="filter-material-btn p-3 rounded-xl bg-obsidian-800 border border-obsidian-700 text-left flex items-center justify-between text-neutral-400 hover:text-white active:scale-95 transition-all cursor-pointer" type="button">
-                  <span class="text-xs font-sans">Soft OLED 120Hz</span>
-                  <span class="material-symbols-outlined text-[16px] opacity-0">check_circle</span>
-                </button>
+                {% endfor %}
               </div>
             </div>
             <div>
               <span class="text-[11px] text-neutral-400 uppercase tracking-wider block mb-2 font-semibold font-mono">Stock Availability</span>
-              <div class="grid grid-cols-3 gap-2">
-                <button class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs text-center font-medium cursor-pointer" type="button">In Hub</button>
-                <button class="p-2.5 rounded-xl bg-obsidian-800 border border-obsidian-700 text-neutral-400 text-xs text-center hover:text-white cursor-pointer" type="button">Low Stock</button>
-                <button class="p-2.5 rounded-xl bg-obsidian-800 border border-obsidian-700 text-neutral-400 text-xs text-center hover:text-white cursor-pointer" type="button">Backorder</button>
+              <div class="grid grid-cols-3 gap-2" id="filterStockGrid">
+                <button data-stock-filter="in-hub" class="filter-stock-btn p-2.5 rounded-xl bg-obsidian-800 border border-obsidian-700 text-neutral-400 text-xs text-center hover:text-white transition-all cursor-pointer" type="button">In Hub (&gt;5)</button>
+                <button data-stock-filter="low-stock" class="filter-stock-btn p-2.5 rounded-xl bg-obsidian-800 border border-obsidian-700 text-neutral-400 text-xs text-center hover:text-white transition-all cursor-pointer" type="button">Low Stock (1-5)</button>
+                <button data-stock-filter="backorder" class="filter-stock-btn p-2.5 rounded-xl bg-obsidian-800 border border-obsidian-700 text-neutral-400 text-xs text-center hover:text-white transition-all cursor-pointer" type="button">Out of Stock</button>
               </div>
             </div>
           </div>
@@ -992,6 +988,62 @@ button, button *, button:hover, button:focus {
     }
     attachCheckboxListeners();
 
+    // --- Export CSV Helper ---
+    window.exportCatalogCsv = function() {
+      const selectedIds = getSelectedCheckboxes()
+        .map(cb => cb.closest('.product-item')?.getAttribute('data-id') || cb.value)
+        .filter(Boolean);
+      const url = selectedIds.length
+        ? `/admin/catalog/product/export-csv/?ids=${encodeURIComponent(selectedIds.join(','))}`
+        : '/admin/catalog/product/export-csv/';
+      showToast(
+        selectedIds.length
+          ? `Exporting ${selectedIds.length} selected part(s) to CSV...`
+          : 'Exporting full Parts Catalog CSV...',
+        'file_download'
+      );
+      window.location.href = url;
+    };
+
+    // --- Shared Backend Batch Persistence Helper ---
+    async function runBatchCatalogAction(action, extraPayload = {}) {
+      const selected = getSelectedCheckboxes();
+      if (selected.length === 0) {
+        promptSelectItems();
+        return null;
+      }
+      const ids = selected
+        .map(cb => cb.closest('.product-item')?.getAttribute('data-id') || cb.value)
+        .filter(Boolean);
+      if (ids.length === 0) {
+        showToast('No product IDs selected', 'error');
+        return null;
+      }
+
+      try {
+        const response = await fetch('/admin/catalog/product/batch-action/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken(),
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          body: JSON.stringify({ ids, action, ...extraPayload })
+        });
+        const data = await response.json();
+        if (!response.ok || data.status !== 'ok') {
+          showToast(data.message || 'Batch action failed', 'error');
+          return null;
+        }
+        updateTotalVaultCounts(data);
+        return data;
+      } catch (err) {
+        console.error('Batch action error:', err);
+        showToast('Network error while saving changes', 'error');
+        return null;
+      }
+    }
+
     // --- Bulk Discount Operations ---
     window.handleBatchDiscount = function() {
       const selected = getSelectedCheckboxes();
@@ -1011,49 +1063,42 @@ button, button *, button:hover, button:focus {
       if (modal) modal.classList.add('opacity-0', 'pointer-events-none');
     };
 
-    window.applyDiscountPercent = function(pct) {
-      const selected = getSelectedCheckboxes();
-      if (selected.length === 0) return;
-      
-      const curr = localStorage.getItem('luckjary_currency') || 'INR';
+    window.applyDiscountPercent = async function(pct) {
+      const data = await runBatchCatalogAction('discount', { discount_pct: pct });
+      if (!data) return;
+
+      const curr = localStorage.getItem('fixpare_currency') || 'INR';
       const sym = currencySymbols[curr] || '₹';
       const rate = exchangeRates[curr] || 1.0;
 
-      selected.forEach(cb => {
-        const card = cb.closest('.product-item');
+      (data.items || []).forEach(item => {
+        const card = document.querySelector(`.product-item[data-id="${item.id}"]`);
         if (!card) return;
 
-        let compareInr = parseFloat(card.getAttribute('data-compare-inr') || '0');
-        let priceInr = parseFloat(card.getAttribute('data-price-inr') || '0');
-        if (!compareInr || compareInr <= priceInr) {
-          compareInr = priceInr;
-          card.setAttribute('data-compare-inr', compareInr);
-        }
-
-        const newPriceInr = Math.round(compareInr * (1 - (pct / 100)));
-        card.setAttribute('data-price-inr', newPriceInr);
+        card.setAttribute('data-price-inr', item.price_inr);
+        card.setAttribute('data-compare-inr', item.compare_inr || 0);
 
         const priceEl = card.querySelector('.product-card-price');
+        const compareRow = card.querySelector('.product-compare-row');
         const compareEl = card.querySelector('.product-compare-price');
-        const discountBadge = card.querySelector('.product-compare-price + span');
+        const discountBadge = card.querySelector('.product-discount-badge');
 
         if (priceEl) {
-          const converted = Math.round(newPriceInr * rate);
-          priceEl.textContent = `${sym}${converted.toLocaleString('en-US')}`;
+          const converted = Math.round(item.price_inr * rate);
+          priceEl.textContent = `${sym}${converted.toLocaleString('en-IN')}`;
         }
-        if (compareEl && compareInr > 0) {
-          const convertedComp = Math.round(compareInr * rate);
-          compareEl.textContent = `${sym}${convertedComp.toLocaleString('en-US')}`;
-          compareEl.classList.remove('hidden');
+        if (compareRow && compareEl && item.compare_inr > item.price_inr) {
+          const convertedComp = Math.round(item.compare_inr * rate);
+          compareEl.textContent = `${sym}${convertedComp.toLocaleString('en-IN')}`;
+          compareRow.classList.remove('hidden');
         }
-        if (discountBadge) {
-          discountBadge.textContent = `-${pct}%`;
-          discountBadge.classList.remove('hidden');
+        if (discountBadge && item.discount_percent > 0) {
+          discountBadge.textContent = `-${item.discount_percent}%`;
         }
       });
 
       closeBulkDiscountModal();
-      showToast(`Applied ${pct}% promotional discount to ${selected.length} piece(s)`, 'percent');
+      showToast(data.message || `Applied ${pct}% discount`, 'percent');
     };
 
     window.applyCustomDiscount = function() {
@@ -1068,41 +1113,60 @@ button, button *, button:hover, button:focus {
     };
 
     // --- Bulk Restock Operations ---
-    window.handleBatchStock = function() {
-      const selected = getSelectedCheckboxes();
-      if (selected.length === 0) {
-        promptSelectItems();
-        return;
-      }
-      selected.forEach(cb => {
-        const card = cb.closest('.product-item');
+    window.handleBatchStock = async function() {
+      const data = await runBatchCatalogAction('restock');
+      if (!data) return;
+
+      (data.items || []).forEach(item => {
+        const card = document.querySelector(`.product-item[data-id="${item.id}"]`);
         if (!card) return;
-        const stockEl = card.querySelector('.pricing-stock-row .font-sans');
-        if (stockEl) {
-          stockEl.textContent = '35 in stock';
-          stockEl.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-[#0d2822] text-[#34d399] border border-[#10b981]/35 font-sans';
-          const dot = stockEl.querySelector('span');
-          if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-[#10b981] animate-pulse';
+        const inv = parseInt(item.inventory, 10) || 0;
+        card.setAttribute('data-inventory', inv);
+        card.setAttribute('data-low-stock', inv <= 5 ? 'true' : 'false');
+
+        const stockPill = card.querySelector('.product-stock-pill');
+        const stockSub = card.querySelector('.product-stock-sub');
+        if (stockPill) {
+          if (inv > 5) {
+            stockPill.className = 'product-stock-pill inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-[#0d2822] text-[#34d399] border border-[#10b981]/35 font-sans';
+            stockPill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-[#10b981] animate-pulse"></span><span>${inv} in stock</span>`;
+            if (stockSub) {
+              stockSub.className = 'product-stock-sub font-sans text-[10px] sm:text-[11px] text-neutral-400 hidden md:block';
+              stockSub.textContent = 'Optimal Reserve';
+            }
+          } else if (inv > 0) {
+            stockPill.className = 'product-stock-pill inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-[#2d1e16] text-[#fbbf24] border border-[#d97706]/35 font-sans';
+            stockPill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-[#f59e0b] animate-pulse"></span><span>${inv} left in vault</span>`;
+            if (stockSub) {
+              stockSub.className = 'product-stock-sub font-sans text-[10px] sm:text-[11px] text-amber-400 hidden md:block font-semibold';
+              stockSub.textContent = 'Low Stock Alert';
+            }
+          }
         }
       });
+
       closeBatchMenu();
-      showToast(`Restocked +10 inventory units across ${selected.length} piece(s)`, 'inventory_2');
+      showToast(data.message || 'Restocked +10 inventory units', 'inventory_2');
     };
 
     // --- Bulk Availability Operations ---
-    window.handleBatchAvailability = function(isAvail) {
-      const selected = getSelectedCheckboxes();
-      if (selected.length === 0) {
-        promptSelectItems();
-        return;
-      }
-      selected.forEach(cb => {
-        const card = cb.closest('.product-item');
+    window.handleBatchAvailability = async function(isAvail) {
+      const data = await runBatchCatalogAction(isAvail ? 'available' : 'hidden');
+      if (!data) return;
+
+      (data.items || []).forEach(item => {
+        const card = document.querySelector(`.product-item[data-id="${item.id}"]`);
         if (!card) return;
+        card.setAttribute('data-available', isAvail ? 'true' : 'false');
+
+        const availText = card.querySelector('.product-availability-text');
+        if (availText) {
+          availText.textContent = isAvail ? 'Active in Hub' : 'Reserve / Hidden';
+        }
+
         let badge = card.querySelector('.availability-indicator-badge');
         if (!badge) {
           badge = document.createElement('span');
-          badge.className = 'availability-indicator-badge text-[10px] font-mono px-2 py-0.5 rounded font-semibold ml-2 border';
           const titleContainer = card.querySelector('h2');
           if (titleContainer) titleContainer.appendChild(badge);
         }
@@ -1114,31 +1178,31 @@ button, button *, button:hover, button:focus {
           badge.textContent = 'RESERVE / DRAFT';
         }
       });
+
       closeBatchMenu();
-      showToast(isAvail ? `Marked ${selected.length} pieces as Available in Vault` : `Marked ${selected.length} pieces as Hidden / Reserve`, isAvail ? 'check_circle' : 'visibility_off');
+      showToast(data.message || (isAvail ? 'Marked as Active in Hub' : 'Marked as Reserve / Hidden'), isAvail ? 'check_circle' : 'visibility_off');
     };
 
     // --- Bulk Showroom Feature Operations ---
-    window.handleBatchFeature = function() {
-      const selected = getSelectedCheckboxes();
-      if (selected.length === 0) {
-        promptSelectItems();
-        return;
-      }
-      selected.forEach(cb => {
-        const card = cb.closest('.product-item');
+    window.handleBatchFeature = async function() {
+      const data = await runBatchCatalogAction('feature');
+      if (!data) return;
+
+      (data.items || []).forEach(item => {
+        const card = document.querySelector(`.product-item[data-id="${item.id}"]`);
         if (!card) return;
-        let featBadge = card.querySelector('.featured-vault-badge');
-        if (!featBadge) {
-          featBadge = document.createElement('span');
+        card.setAttribute('data-high-jewelry', 'true');
+        if (!card.querySelector('.featured-vault-badge') && !card.textContent.includes('FEATURED')) {
+          const featBadge = document.createElement('span');
           featBadge.className = 'featured-vault-badge bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-mono px-2 py-0.5 rounded font-semibold ml-1.5 inline-flex items-center gap-1';
           featBadge.innerHTML = '<span class="material-symbols-outlined text-[12px]">star</span> FEATURED';
           const kicker = card.querySelector('.product-info-block .flex.items-center.gap-1\\.5');
           if (kicker) kicker.appendChild(featBadge);
         }
       });
+
       closeBatchMenu();
-      showToast(`Featured ${selected.length} piece(s) on showroom showcase`, 'star');
+      showToast(data.message || 'Featured selected parts on storefront', 'star');
     };
 
     // --- Batch Action Select Runner (matching Orders dropdown) ---
@@ -1361,33 +1425,112 @@ button, button *, button:hover, button:focus {
       }
     };
 
-    // --- Category Filter Chips ---
+    // --- Unified Catalog Filtering (Category Chips + Filter Modal + Live Search) ---
     const chips = document.querySelectorAll('#categoryChips .category-chip');
     const productItems = document.querySelectorAll('.product-item');
+    const qualityFilterBtns = document.querySelectorAll('.filter-material-btn');
+    const stockFilterBtns = document.querySelectorAll('.filter-stock-btn');
+    const filterCountBadge = document.getElementById('filterCountBadge');
 
-    chips.forEach(chip => {
-      chip.addEventListener('click', () => {
-        chips.forEach(c => {
+    let activeCategorySlug = 'all';
+    const activeQualityFilters = new Set();
+    let activeStockFilter = '';
+
+    function updateFilterBadge() {
+      const count = activeQualityFilters.size + (activeStockFilter ? 1 : 0);
+      if (!filterCountBadge) return;
+      filterCountBadge.textContent = count;
+      if (count > 0) filterCountBadge.classList.remove('hidden');
+      else filterCountBadge.classList.add('hidden');
+    }
+
+    function applyAllCatalogFilters() {
+      const searchInput = document.getElementById('productSearchInput');
+      const query = (searchInput?.value || '').toLowerCase().trim();
+      let visibleCount = 0;
+
+      productItems.forEach(card => {
+        const category = (card.getAttribute('data-category') || '').toLowerCase();
+        const isLowStock = card.getAttribute('data-low-stock') === 'true';
+        const quality = (card.getAttribute('data-quality') || '').toLowerCase();
+        const inv = parseInt(card.getAttribute('data-inventory') || '0', 10);
+        const text = card.textContent.toLowerCase();
+
+        let matchesCat = true;
+        if (activeCategorySlug === 'low-stock') matchesCat = isLowStock;
+        else if (activeCategorySlug !== 'all') matchesCat = (category === activeCategorySlug);
+
+        let matchesQuality = true;
+        if (activeQualityFilters.size > 0) {
+          matchesQuality = Array.from(activeQualityFilters).some(q => quality.includes(q) || q === quality);
+        }
+
+        let matchesStock = true;
+        if (activeStockFilter === 'in-hub') matchesStock = inv > 5;
+        else if (activeStockFilter === 'low-stock') matchesStock = (inv > 0 && inv <= 5);
+        else if (activeStockFilter === 'backorder') matchesStock = inv <= 0;
+
+        const matchesSearch = !query || text.includes(query);
+
+        const show = matchesCat && matchesQuality && matchesStock && matchesSearch;
+        card.style.display = show ? '' : 'none';
+        if (show) visibleCount++;
+      });
+
+      updateFilterBadge();
+      return visibleCount;
+    }
+
+    function setActiveCategoryChip(slug) {
+      activeCategorySlug = slug;
+      chips.forEach(c => {
+        const isTarget = (c.getAttribute('data-filter-slug') || '').toLowerCase() === slug;
+        if (isTarget) {
+          c.classList.remove('bg-obsidian-800', 'border-obsidian-700', 'text-neutral-300', 'font-medium');
+          c.classList.add('bg-emerald-500', 'text-obsidian-950', 'font-bold', 'glow-emerald');
+          c.style.color = '#07080a !important';
+        } else {
           c.classList.remove('bg-emerald-500', 'text-obsidian-950', 'font-bold', 'glow-emerald');
           c.classList.add('bg-obsidian-800', 'border-obsidian-700', 'text-neutral-300', 'font-medium');
           c.style.color = '';
-        });
-        chip.classList.remove('bg-obsidian-800', 'border-obsidian-700', 'text-neutral-300', 'font-medium');
-        chip.classList.add('bg-emerald-500', 'text-obsidian-950', 'font-bold', 'glow-emerald');
-        chip.style.color = '#07080a !important';
+        }
+      });
+    }
 
-        const filterSlug = (chip.getAttribute('data-filter-slug') || '').toLowerCase();
-        productItems.forEach(card => {
-          const category = (card.getAttribute('data-category') || '').toLowerCase();
-          const isLowStock = card.getAttribute('data-low-stock') === 'true';
+    chips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        const filterSlug = (chip.getAttribute('data-filter-slug') || 'all').toLowerCase();
+        setActiveCategoryChip(filterSlug);
+        applyAllCatalogFilters();
+      });
+    });
 
-          if (filterSlug === 'all') {
-            card.style.display = '';
-          } else if (filterSlug === 'low-stock') {
-            card.style.display = isLowStock ? '' : 'none';
-          } else {
-            card.style.display = category === filterSlug ? '' : 'none';
-          }
+    qualityFilterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = (btn.getAttribute('data-quality-filter') || '').toLowerCase();
+        const icon = btn.querySelector('.filter-check-icon');
+        if (activeQualityFilters.has(val)) {
+          activeQualityFilters.delete(val);
+          btn.className = 'filter-material-btn p-3 rounded-xl bg-obsidian-800 border border-obsidian-700 text-left flex items-center justify-between text-neutral-400 hover:text-white active:scale-95 transition-all cursor-pointer';
+          if (icon) icon.classList.add('opacity-0');
+        } else {
+          activeQualityFilters.add(val);
+          btn.className = 'filter-material-btn p-3 rounded-xl bg-obsidian-800 border border-emerald-500/40 text-left flex items-center justify-between text-white active:scale-95 transition-all cursor-pointer';
+          if (icon) icon.classList.remove('opacity-0');
+        }
+      });
+    });
+
+    stockFilterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = btn.getAttribute('data-stock-filter') || '';
+        const isSame = (activeStockFilter === val);
+        activeStockFilter = isSame ? '' : val;
+        stockFilterBtns.forEach(other => {
+          const active = !isSame && other === btn;
+          other.className = active
+            ? 'filter-stock-btn p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/50 text-emerald-300 text-xs text-center font-semibold transition-all cursor-pointer'
+            : 'filter-stock-btn p-2.5 rounded-xl bg-obsidian-800 border border-obsidian-700 text-neutral-400 text-xs text-center hover:text-white transition-all cursor-pointer';
         });
       });
     });
@@ -1447,31 +1590,73 @@ button, button *, button:hover, button:focus {
     if (closeFilterSheet) closeFilterSheet.addEventListener('click', closeModal);
     if (applyFilters) {
       applyFilters.addEventListener('click', () => {
+        const visible = applyAllCatalogFilters();
         closeModal();
-        showToast('Vault filters applied', 'filter_alt');
+        showToast(`Showing ${visible} matching part(s)`, 'filter_alt');
       });
     }
     if (resetFilters) {
       resetFilters.addEventListener('click', () => {
-        productItems.forEach(card => card.style.display = '');
+        activeQualityFilters.clear();
+        activeStockFilter = '';
+        qualityFilterBtns.forEach(btn => {
+          btn.className = 'filter-material-btn p-3 rounded-xl bg-obsidian-800 border border-obsidian-700 text-left flex items-center justify-between text-neutral-400 hover:text-white active:scale-95 transition-all cursor-pointer';
+          const icon = btn.querySelector('.filter-check-icon');
+          if (icon) icon.classList.add('opacity-0');
+        });
+        stockFilterBtns.forEach(btn => {
+          btn.className = 'filter-stock-btn p-2.5 rounded-xl bg-obsidian-800 border border-obsidian-700 text-neutral-400 text-xs text-center hover:text-white transition-all cursor-pointer';
+        });
+        setActiveCategoryChip('all');
+        const pInput = document.getElementById('productSearchInput');
+        if (pInput) pInput.value = '';
+        applyAllCatalogFilters();
         closeModal();
         showToast('Filters reset to default', 'restart_alt');
       });
     }
 
-    // --- Live Search Filter ---
+    // --- Live Search, SEARCH Button & Barcode Scan Button ---
     const searchInputs = [document.getElementById('productSearchInput'), document.getElementById('topSearchInput')];
     searchInputs.forEach(input => {
       if (!input) return;
       input.addEventListener('input', (e) => {
-        const query = e.target.value.toLowerCase().trim();
         searchInputs.forEach(other => { if (other && other !== input) other.value = e.target.value; });
-        productItems.forEach(card => {
-          const text = card.textContent.toLowerCase();
-          card.style.display = text.includes(query) ? '' : 'none';
-        });
+        applyAllCatalogFilters();
+      });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const count = applyAllCatalogFilters();
+          showToast(`Found ${count} matching part(s)`, 'search');
+        }
       });
     });
+
+    const searchSubmitBtn = document.getElementById('searchSubmitBtn');
+    if (searchSubmitBtn) {
+      searchSubmitBtn.addEventListener('click', () => {
+        const input = document.getElementById('productSearchInput');
+        if (input && !input.value.trim()) {
+          input.focus();
+          return;
+        }
+        const count = applyAllCatalogFilters();
+        showToast(`Found ${count} matching part(s)`, 'search');
+      });
+    }
+
+    const barcodeScanBtn = document.getElementById('barcodeScanBtn');
+    if (barcodeScanBtn) {
+      barcodeScanBtn.addEventListener('click', () => {
+        const input = document.getElementById('productSearchInput');
+        if (input) {
+          input.focus();
+          input.select();
+          showToast('Scan or enter SKU / barcode to filter', 'qr_code_scanner');
+        }
+      });
+    }
 
     // Global keyboard shortcut: Command/Ctrl + K to focus search
     window.addEventListener('keydown', (e) => {
