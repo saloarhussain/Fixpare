@@ -88,6 +88,9 @@ class CatalogAndSEOTests(TestCase):
         self.assertEqual(change_resp.status_code, 200)
         change_html = change_resp.content.decode('utf-8')
         self.assertIn('Display / Black, OG Display / N/A, Back Panel W/C / Purple', change_html)
+        self.assertIn('View Product', change_html)
+        self.assertIn('View Product on Storefront', change_html)
+        self.assertIn(self.product.get_absolute_url(), change_html)
 
         detail_resp = self.client.get(reverse('catalog:product_detail', kwargs={'slug': self.product.slug}))
         self.assertEqual(detail_resp.status_code, 200)

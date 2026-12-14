@@ -151,7 +151,10 @@ def category_products(request, category_slug):
 
 
 def product_detail(request, slug):
-    product = get_object_or_404(Product, slug=slug, is_available=True)
+    if request.user.is_authenticated and request.user.is_staff:
+        product = get_object_or_404(Product, slug=slug)
+    else:
+        product = get_object_or_404(Product, slug=slug, is_available=True)
     images = product.images.all()
     reviews = product.reviews.filter(is_approved=True)
     related_products = Product.objects.filter(category=product.category, is_available=True).exclude(id=product.id)[:4]

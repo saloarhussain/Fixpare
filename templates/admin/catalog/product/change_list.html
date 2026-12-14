@@ -458,6 +458,10 @@ button, button *, button:hover, button:focus {
 
           <!-- Action Footer Row: Secondary obsidian styling, subtle red delete, zero underlines -->
           <div class="action-footer-row flex items-center justify-between md:justify-end gap-2 pt-2.5 md:pt-0 border-t border-white/[0.06] md:border-t-0 shrink-0 w-full md:w-auto">
+            <a href="{{ product.get_absolute_url }}" target="_blank" rel="noopener" class="bg-obsidian-800 hover:bg-obsidian-750 border border-emerald-500/30 hover:border-emerald-500 text-emerald-300 hover:text-white font-sans text-xs font-medium px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer" style="text-decoration: none !important;" title="View live product on storefront">
+              <span class="material-symbols-outlined text-[15px] text-emerald-400">open_in_new</span>
+              <span>View</span>
+            </a>
             <a href="/admin/catalog/product/{{ product.id }}/change/" class="bg-obsidian-800 hover:bg-obsidian-750 border border-obsidian-700 text-neutral-200 hover:text-white font-sans text-xs font-medium px-3 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer" style="text-decoration: none !important;">
               <span class="material-symbols-outlined text-[15px] text-emerald-400">edit</span>
               <span>Edit Stock</span>
