@@ -101,7 +101,7 @@ class CatalogAndSEOTests(TestCase):
         self.assertIn('id="storefrontVariantSelector"', detail_html)
         self.assertIn('id="storefrontPartChips"', detail_html)
         self.assertIn('id="storefrontColorChips"', detail_html)
-        self.assertIn('id="storefrontVariantSelect"', detail_html)
+        self.assertIn('id="storefrontVariantSelect" class="hidden"', detail_html)
 
         list_resp = self.client.get(reverse('catalog:product_list'))
         self.assertEqual(list_resp.status_code, 200)

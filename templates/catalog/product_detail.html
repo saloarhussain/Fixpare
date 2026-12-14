@@ -112,7 +112,7 @@
                             {% endfor %}
                         </div>
 
-                        <select name="size" id="storefrontVariantSelect" class="w-full glass-input rounded-xl px-3 py-2 text-xs">
+                        <select name="size" id="storefrontVariantSelect" class="hidden" aria-hidden="true">
                             {% for opt in product.size_options %}
                             <option value="{{ opt }}">{{ opt }}</option>
                             {% endfor %}
