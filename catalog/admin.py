@@ -77,7 +77,7 @@ class ProductAdminForm(forms.ModelForm):
             }),
             'available_sizes': forms.Textarea(attrs={
                 'rows': 4,
-                'placeholder': 'Leave blank for default wholesale pack tiers (1 pc / 5 pcs / 10 pcs / 25 pcs), or enter custom variants separated by commas or lines.',
+                'placeholder': 'e.g. Display / Black, OG Display / N/A, Back Panel W/C / Purple (comma or newline separated).',
                 'style': 'width: 100%;'
             }),
             'chain_length_or_size': forms.TextInput(attrs={'placeholder': 'e.g. A2849 / A3105 / A3106', 'style': 'width: 100%;'}),

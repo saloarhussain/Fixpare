@@ -470,19 +470,56 @@
 
 
 
-          <!-- 4. SIZING & VARIATIONS (CLEAN 2-BOX BUILDER) -->
+          <!-- 4. MOBILE PARTS & COLORS VARIATIONS (2-BOX BUILDER + QUICK MATRIX) -->
           <div class="card-surface rounded-xl p-4 sm:p-6 space-y-4" data-purpose="sizing-card">
             <div class="flex items-center justify-between pb-3 border-b border-obsidian-700/60">
               <div class="flex items-center gap-2">
-                <span class="text-base">📏</span>
-                <h2 class="text-sm font-semibold text-white tracking-wide">Size Variations</h2>
+                <span class="text-base">📱</span>
+                <h2 class="text-sm font-semibold text-white tracking-wide">Mobile Parts &amp; Colors</h2>
               </div>
               <span id="variationsCountBadge" class="px-2 py-0.5 rounded text-[10px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 whitespace-nowrap">
-                1 Size Variation
+                1 Part Variant
               </span>
             </div>
 
-            <div class="space-y-3">
+            <div class="space-y-3.5">
+              <!-- Quick Multi-Select Matrix (Options Builder) -->
+              <div class="p-3.5 rounded-xl bg-[#0e1015] border border-[#21242d] space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-[11px] font-mono uppercase tracking-wider text-neutral-300">Quick Options Matrix</span>
+                  <div class="flex items-center gap-2">
+                    <button type="button" onclick="selectAllMatrixParts()" class="text-[11px] font-mono text-emerald-400 hover:text-emerald-300 px-2 py-0.5 rounded hover:bg-emerald-500/10 transition-colors cursor-pointer" style="text-decoration: none !important;">
+                      Select All Parts
+                    </button>
+                    <button type="button" onclick="clearMatrixSelection()" class="text-[11px] font-mono text-neutral-400 hover:text-neutral-200 px-2 py-0.5 rounded hover:bg-white/5 transition-colors cursor-pointer" style="text-decoration: none !important;">
+                      Clear
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Item (Mobile Parts) -->
+                <div class="space-y-1.5">
+                  <div class="text-[10px] font-mono uppercase tracking-wider text-neutral-400">Item (Mobile Parts)</div>
+                  <div id="partMatrixChips" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <!-- Item Option (Colors) -->
+                <div class="space-y-1.5">
+                  <div class="text-[10px] font-mono uppercase tracking-wider text-neutral-400">Item Option (Colors)</div>
+                  <div id="colorMatrixChips" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/[0.05]">
+                  <span id="matrixCombinationHint" class="text-[11px] font-mono text-neutral-400">
+                    Select part(s) and color(s) to generate variants
+                  </span>
+                  <button type="button" onclick="addSelectedMatrixCombinations()" class="flex items-center gap-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 hover:text-white border border-emerald-500/40 text-xs font-semibold px-3 py-1.5 rounded-lg transition-all cursor-pointer" style="text-decoration: none !important;">
+                    <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                    <span>+ Add Selected Combinations</span>
+                  </button>
+                </div>
+              </div>
+
               <!-- Dynamic Rows Container -->
               <div id="variationRowsList" class="space-y-2">
                 <!-- Injected via JavaScript -->
@@ -493,7 +530,7 @@
                 <div class="flex items-center gap-2">
                   <button type="button" onclick="addVariationRow()" class="flex items-center gap-1.5 bg-[#171920] hover:bg-[#1c1f28] text-emerald-300 hover:text-white border border-emerald-500/35 hover:border-emerald-500 text-xs font-semibold px-3.5 py-2 rounded-lg transition-all cursor-pointer shadow-xs" style="text-decoration: none !important;">
                     <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
-                    <span>+ Add Size Variation</span>
+                    <span>+ Add Part Variant</span>
                   </button>
                   <button type="button" onclick="clearAllVariations()" class="text-xs text-neutral-400 hover:text-red-400 px-2 py-1.5 rounded transition-colors cursor-pointer" style="text-decoration: none !important;">
                     Reset All
@@ -501,16 +538,16 @@
                 </div>
 
                 <!-- Live Storefront Preview -->
-                <div class="flex items-center gap-2 text-xs">
-                  <span class="text-[11px] font-mono text-neutral-400 uppercase">Storefront Dropdown:</span>
-                  <span id="variationsLivePreview" class="font-mono text-emerald-300 bg-emerald-500/10 px-2.5 py-1 rounded border border-emerald-500/20 text-xs font-medium">
-                    7 Inches
+                <div class="flex items-center gap-2 text-xs max-w-full overflow-hidden">
+                  <span class="text-[11px] font-mono text-neutral-400 uppercase shrink-0">Storefront Dropdown:</span>
+                  <span id="variationsLivePreview" class="font-mono text-emerald-300 bg-emerald-500/10 px-2.5 py-1 rounded border border-emerald-500/20 text-xs font-medium truncate">
+                    Display / N/A
                   </span>
                 </div>
               </div>
 
               <!-- Clean Hidden Form Fields (Preserves 100% backend form handling) -->
-              <input type="hidden" name="size_category" id="id_size_category" value="{{ adminform.form.size_category.value|default:'bracelet' }}">
+              <input type="hidden" name="size_category" id="id_size_category" value="{{ adminform.form.size_category.value|default:'custom' }}">
               <input type="hidden" name="chain_length_or_size" id="id_chain_length_or_size" value="{{ adminform.form.chain_length_or_size.value|default:'' }}">
               <textarea name="available_sizes" id="id_available_sizes" class="hidden">{{ adminform.form.available_sizes.value|default:'' }}</textarea>
             </div>
@@ -1054,124 +1091,151 @@
   </form>
 </div>
 
-<!-- Interactive Client-side Scripting adhering to Haute Atelier Specifications -->
+<!-- Interactive Client-side Scripting for Fixpare Product Editor -->
 <script data-purpose="atelier-product-script">
-// Ring Size Standards Framework
-const STANDARD_RING_SIZES = [
-  'US Size 4 (46.8mm circumference)',
-  'US Size 4.5 (48.0mm circumference)',
-  'US Size 5 (49.3mm circumference)',
-  'US Size 5.5 (50.6mm circumference)',
-  'US Size 6 (51.9mm circumference)',
-  'US Size 6.5 (53.1mm circumference)',
-  'US Size 7 (54.4mm - Most Popular)',
-  'US Size 7.5 (55.7mm circumference)',
-  'US Size 8 (57.0mm circumference)',
-  'US Size 8.5 (58.3mm circumference)',
-  'US Size 9 (59.5mm circumference)',
-  'US Size 9.5 (60.8mm circumference)',
-  'US Size 10 (62.1mm circumference)',
-  'US Size 10.5 (63.4mm circumference)',
-  'US Size 11 (64.6mm circumference)',
-  'US Size 11.5 (65.9mm circumference)',
-  'US Size 12 (67.2mm circumference)',
-  'US Size 12.5 (68.5mm circumference)',
-  'US Size 13 (69.7mm circumference)'
+// Mobile Parts (Item) & Colors (Item Option) Presets
+const MOBILE_PART_OPTIONS = [
+  'Display',
+  'OG Display',
+  'Back Panel W/C',
+  'Body',
+  'Finger Sensor',
+  'On-Off Flex',
+  'LCD Flex',
+  'CC Board',
+  'Ringer Set',
+  'Battery',
+  'Back Panel',
+  'Sim Tray',
+  'Middle Frame',
+  'Camera Glass'
 ];
 
-const SUITES = {
-  women: [
-    'US Size 5 (49.3mm circumference)',
-    'US Size 5.5 (50.6mm circumference)',
-    'US Size 6 (51.9mm circumference)',
-    'US Size 6.5 (53.1mm circumference)',
-    'US Size 7 (54.4mm - Most Popular)',
-    'US Size 7.5 (55.7mm circumference)',
-    'US Size 8 (57.0mm circumference)',
-    'US Size 8.5 (58.3mm circumference)',
-    'US Size 9 (59.5mm circumference)'
-  ],
-  men: [
-    'US Size 8 (57.0mm circumference)',
-    'US Size 8.5 (58.3mm circumference)',
-    'US Size 9 (59.5mm circumference)',
-    'US Size 9.5 (60.8mm circumference)',
-    'US Size 10 (62.1mm circumference)',
-    'US Size 10.5 (63.4mm circumference)',
-    'US Size 11 (64.6mm circumference)',
-    'US Size 11.5 (65.9mm circumference)',
-    'US Size 12 (67.2mm circumference)'
-  ],
-  full: STANDARD_RING_SIZES
-};
+const MOBILE_COLOR_OPTIONS = [
+  'N/A',
+  'Black',
+  'White',
+  'Green',
+  'Purple',
+  'Blue',
+  'Gold',
+  'Silver',
+  'Grey',
+  'Red'
+];
 
-function renderRingChips() {
-  const container = document.getElementById('ringChipsGrid');
+const selectedMatrixParts = new Set();
+const selectedMatrixColors = new Set(['N/A']);
+
+function renderOptionMatrix() {
+  const partContainer = document.getElementById('partMatrixChips');
+  const colorContainer = document.getElementById('colorMatrixChips');
+  const hint = document.getElementById('matrixCombinationHint');
+
+  if (partContainer) {
+    partContainer.innerHTML = '';
+    MOBILE_PART_OPTIONS.forEach(part => {
+      const active = selectedMatrixParts.has(part);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `px-2.5 py-1 rounded-full text-[11px] font-medium border transition-all cursor-pointer ${
+        active
+          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/60 shadow-xs'
+          : 'bg-[#171920] text-neutral-300 border-[#262936] hover:border-neutral-500 hover:text-white'
+      }`;
+      btn.style.textDecoration = 'none';
+      btn.textContent = part;
+      btn.onclick = () => {
+        if (selectedMatrixParts.has(part)) selectedMatrixParts.delete(part);
+        else selectedMatrixParts.add(part);
+        renderOptionMatrix();
+      };
+      partContainer.appendChild(btn);
+    });
+  }
+
+  if (colorContainer) {
+    colorContainer.innerHTML = '';
+    MOBILE_COLOR_OPTIONS.forEach(color => {
+      const active = selectedMatrixColors.has(color);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `px-2.5 py-1 rounded-full text-[11px] font-medium border transition-all cursor-pointer ${
+        active
+          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/60 shadow-xs'
+          : 'bg-[#171920] text-neutral-300 border-[#262936] hover:border-neutral-500 hover:text-white'
+      }`;
+      btn.style.textDecoration = 'none';
+      btn.textContent = color;
+      btn.onclick = () => {
+        if (selectedMatrixColors.has(color)) selectedMatrixColors.delete(color);
+        else selectedMatrixColors.add(color);
+        renderOptionMatrix();
+      };
+      colorContainer.appendChild(btn);
+    });
+  }
+
+  if (hint) {
+    const pCount = selectedMatrixParts.size;
+    const cCount = selectedMatrixColors.size;
+    const total = pCount * cCount;
+    hint.textContent = total > 0
+      ? `${pCount} part${pCount === 1 ? '' : 's'} × ${cCount} color${cCount === 1 ? '' : 's'} = ${total} variant${total === 1 ? '' : 's'} ready to add`
+      : 'Select part(s) and color(s) to generate variants';
+  }
+}
+
+function selectAllMatrixParts() {
+  MOBILE_PART_OPTIONS.forEach(p => selectedMatrixParts.add(p));
+  if (selectedMatrixColors.size === 0) selectedMatrixColors.add('N/A');
+  renderOptionMatrix();
+}
+
+function clearMatrixSelection() {
+  selectedMatrixParts.clear();
+  selectedMatrixColors.clear();
+  selectedMatrixColors.add('N/A');
+  renderOptionMatrix();
+}
+
+function addSelectedMatrixCombinations() {
+  const parts = Array.from(selectedMatrixParts);
+  const colors = selectedMatrixColors.size ? Array.from(selectedMatrixColors) : ['N/A'];
+  if (!parts.length) return;
+
+  const container = document.getElementById('variationRowsList');
   if (!container) return;
-  const currentVal = (document.getElementById('id_available_sizes').value || '').toLowerCase();
-  
-  container.innerHTML = '';
-  STANDARD_RING_SIZES.forEach(size => {
-    const isSelected = currentVal.includes(size.toLowerCase()) || currentVal.includes(size.split(' ')[2]?.toLowerCase() || 'xyz');
-    const chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = 'atelier-chip ' + (isSelected ? 'is-active' : '');
-    chip.textContent = size.split(' (')[0].replace('US Size', 'US');
-    chip.onclick = () => toggleSize(size);
-    container.appendChild(chip);
+
+  // Collect existing formatted strings to avoid duplicates
+  const existing = new Set();
+  container.querySelectorAll('.variation-row').forEach(row => {
+    const label = getRowFormattedLabel(row);
+    if (label) existing.add(label.toLowerCase());
   });
+
+  parts.forEach(part => {
+    colors.forEach(color => {
+      const candidate = formatPartColorVariant(part, color);
+      if (candidate && !existing.has(candidate.toLowerCase())) {
+        existing.add(candidate.toLowerCase());
+        addVariationRow(part, color, true);
+      }
+    });
+  });
+
+  handleVariationChange();
 }
 
-function toggleSize(size) {
-  const input = document.getElementById('id_available_sizes');
-  let current = input.value.split(',').map(s => s.trim()).filter(Boolean);
-  const idx = current.findIndex(s => s.toLowerCase() === size.toLowerCase() || s.toLowerCase() === size.split(' (')[0].toLowerCase());
-  
-  if (idx !== -1) {
-    current.splice(idx, 1);
-  } else {
-    current.push(size);
-  }
-  input.value = current.join(', ');
-  initVariationsFromTextarea();
-}
-
-function applyQuickSuite(key) {
-  const input = document.getElementById('id_available_sizes');
-  if (SUITES[key]) {
-    input.value = SUITES[key].join(', ');
-    initVariationsFromTextarea();
-  }
-}
-
-function clearSizes() {
-  document.getElementById('id_available_sizes').value = '';
-  initVariationsFromTextarea();
-}
-
-// --- 2-BOX DYNAMIC SIZE VARIATIONS BUILDER ---
+// --- 2-BOX DYNAMIC MOBILE PARTS & COLORS BUILDER ---
 let variationRowCounter = 0;
 
-function formatVariationPreview(unit, val) {
-  val = (val || '').trim();
-  if (!val) return '';
-  if (unit === 'in') {
-    const clean = val.replace(/\s*(inches|inch|"|'')\s*$/i, '').trim();
-    return clean ? `${clean} Inches` : val;
-  } else if (unit === 'quote') {
-    const clean = val.replace(/\s*(inches|inch|"|'')\s*$/i, '').trim();
-    return clean ? `${clean}"` : val;
-  } else if (unit === 'cm') {
-    const clean = val.replace(/\s*cm\s*$/i, '').trim();
-    return clean ? `${clean} cm` : val;
-  } else if (unit === 'mm') {
-    const clean = val.replace(/\s*mm\s*$/i, '').trim();
-    return clean ? `${clean} mm` : val;
-  } else if (unit === 'us') {
-    const clean = val.replace(/^US\s*(Size\s*)?/i, '').trim();
-    return clean ? `US Size ${clean}` : val;
-  }
-  return val;
+function formatPartColorVariant(part, color) {
+  part = (part || '').trim();
+  color = (color || '').trim();
+  if (!part) return '';
+  if (!color) return part;
+  return `${part} / ${color}`;
 }
 
 function escapeHtml(text) {
@@ -1184,51 +1248,87 @@ function escapeHtml(text) {
     .replace(/'/g, '&#039;');
 }
 
-function createVariationRowHtml(rowId, unit = 'in', val = '') {
-  const preview = formatVariationPreview(unit, val) || 'Enter size';
+function createVariationRowHtml(rowId, part = 'Display', color = 'N/A') {
+  const isPresetPart = MOBILE_PART_OPTIONS.some(p => p.toLowerCase() === (part || '').trim().toLowerCase());
+  const matchedPart = isPresetPart
+    ? MOBILE_PART_OPTIONS.find(p => p.toLowerCase() === (part || '').trim().toLowerCase())
+    : '__custom__';
+  const customPartVal = isPresetPart ? '' : (part || '');
+
+  const normalizedColor = (color || '').trim();
+  const isPresetColor = !normalizedColor
+    ? true
+    : MOBILE_COLOR_OPTIONS.some(c => c.toLowerCase() === normalizedColor.toLowerCase());
+  const matchedColor = !normalizedColor
+    ? 'N/A'
+    : (isPresetColor
+        ? MOBILE_COLOR_OPTIONS.find(c => c.toLowerCase() === normalizedColor.toLowerCase())
+        : '__custom__');
+  const customColorVal = isPresetColor ? '' : normalizedColor;
+
+  const preview = formatPartColorVariant(part || (matchedPart === '__custom__' ? '' : matchedPart), normalizedColor || 'N/A') || 'Select part';
+
+  const partOptionsHtml = MOBILE_PART_OPTIONS.map(p =>
+    `<option value="${escapeHtml(p)}" ${matchedPart === p ? 'selected' : ''}>${escapeHtml(p)}</option>`
+  ).join('') + `<option value="__custom__" ${matchedPart === '__custom__' ? 'selected' : ''}>Custom Part...</option>`;
+
+  const colorOptionsHtml = MOBILE_COLOR_OPTIONS.map(c =>
+    `<option value="${escapeHtml(c)}" ${matchedColor === c ? 'selected' : ''}>${escapeHtml(c)}</option>`
+  ).join('') + `<option value="__custom__" ${matchedColor === '__custom__' ? 'selected' : ''}>Custom Color...</option>`;
+
   return `
-    <div class="variation-row flex items-center gap-2 sm:gap-3 p-2.5 rounded-lg bg-[#111318] border border-[#21242d] hover:border-obsidian-600 transition-colors" id="var_row_${rowId}" data-row-id="${rowId}">
-      <!-- Box 1: Size Type / Unit -->
-      <div class="w-36 sm:w-48 shrink-0">
-        <label class="block text-[10px] font-mono text-neutral-400 mb-1">Box 1: Size Type</label>
+    <div class="variation-row flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-2 sm:gap-3 p-2.5 rounded-lg bg-[#111318] border border-[#21242d] hover:border-obsidian-600 transition-colors" id="var_row_${rowId}" data-row-id="${rowId}">
+      <!-- Box 1: Mobile Part (Item) -->
+      <div class="flex-1 min-w-[160px] space-y-1.5">
+        <label class="block text-[10px] font-mono text-neutral-400">Box 1: Mobile Part (Item)</label>
         <div class="relative">
-          <select class="var-unit glass-input atelier-select w-full appearance-none rounded-lg text-xs px-3 py-2 pr-8 cursor-pointer font-medium" onchange="handleVariationChange()">
-            <option value="in" ${unit === 'in' ? 'selected' : ''}>Inch (Inches)</option>
-            <option value="quote" ${unit === 'quote' ? 'selected' : ''}>Inch (")</option>
-            <option value="cm" ${unit === 'cm' ? 'selected' : ''}>Centimeter (cm)</option>
-            <option value="mm" ${unit === 'mm' ? 'selected' : ''}>Millimeter (mm)</option>
-            <option value="us" ${unit === 'us' ? 'selected' : ''}>US Ring Size</option>
-            <option value="custom" ${unit === 'custom' ? 'selected' : ''}>Custom / Free Text</option>
+          <select class="var-part glass-input atelier-select w-full appearance-none rounded-lg text-xs px-3 py-2 pr-8 cursor-pointer font-medium" onchange="toggleCustomVariationInput(this, 'part'); handleVariationChange();">
+            ${partOptionsHtml}
           </select>
           <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-neutral-400">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
           </div>
         </div>
+        <input
+          type="text"
+          class="var-part-custom glass-input w-full text-xs px-3 py-1.5 font-mono text-white placeholder-neutral-500 ${matchedPart === '__custom__' ? '' : 'hidden'}"
+          placeholder="Enter custom part name"
+          value="${escapeHtml(customPartVal)}"
+          oninput="handleVariationChange()"
+        >
       </div>
 
-      <!-- Box 2: Size Value -->
-      <div class="flex-1">
-        <label class="block text-[10px] font-mono text-neutral-400 mb-1">Box 2: Size Value</label>
-        <input 
-          type="text" 
-          class="var-val glass-input w-full text-xs px-3.5 py-2 font-mono text-white placeholder-neutral-500" 
-          placeholder="e.g. 7" 
-          value="${escapeHtml(val)}" 
+      <!-- Box 2: Color (Item Option) -->
+      <div class="w-full sm:w-48 shrink-0 space-y-1.5">
+        <label class="block text-[10px] font-mono text-neutral-400">Box 2: Color (Item Option)</label>
+        <div class="relative">
+          <select class="var-color glass-input atelier-select w-full appearance-none rounded-lg text-xs px-3 py-2 pr-8 cursor-pointer font-medium" onchange="toggleCustomVariationInput(this, 'color'); handleVariationChange();">
+            ${colorOptionsHtml}
+          </select>
+          <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-neutral-400">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+          </div>
+        </div>
+        <input
+          type="text"
+          class="var-color-custom glass-input w-full text-xs px-3 py-1.5 font-mono text-white placeholder-neutral-500 ${matchedColor === '__custom__' ? '' : 'hidden'}"
+          placeholder="Enter custom color"
+          value="${escapeHtml(customColorVal)}"
           oninput="handleVariationChange()"
         >
       </div>
 
       <!-- Live Preview Badge -->
-      <div class="shrink-0 hidden sm:flex flex-col items-start min-w-[90px]">
+      <div class="shrink-0 hidden md:flex flex-col items-start min-w-[135px]">
         <span class="text-[10px] font-mono text-neutral-500 mb-1">Storefront Badge:</span>
         <span class="var-badge text-xs font-mono text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded border border-emerald-500/20 whitespace-nowrap text-center">
-          ${preview}
+          ${escapeHtml(preview)}
         </span>
       </div>
 
       <!-- Delete Button -->
-      <div class="shrink-0 flex items-end">
-        <button type="button" onclick="removeVariationRow(${rowId})" class="p-2 text-neutral-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors cursor-pointer" title="Remove this variation" style="text-decoration: none !important;">
+      <div class="shrink-0 flex items-end self-end sm:self-center">
+        <button type="button" onclick="removeVariationRow(${rowId})" class="p-2 text-neutral-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors cursor-pointer" title="Remove this variant" style="text-decoration: none !important;">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
         </button>
       </div>
@@ -1236,70 +1336,91 @@ function createVariationRowHtml(rowId, unit = 'in', val = '') {
   `;
 }
 
+function toggleCustomVariationInput(selectEl, kind) {
+  const row = selectEl.closest('.variation-row');
+  if (!row) return;
+  const customInput = row.querySelector(kind === 'part' ? '.var-part-custom' : '.var-color-custom');
+  if (!customInput) return;
+  if (selectEl.value === '__custom__') {
+    customInput.classList.remove('hidden');
+    customInput.focus();
+  } else {
+    customInput.classList.add('hidden');
+  }
+}
+
+function getRowFormattedLabel(row) {
+  const partSelect = row.querySelector('.var-part');
+  const partCustom = row.querySelector('.var-part-custom');
+  const colorSelect = row.querySelector('.var-color');
+  const colorCustom = row.querySelector('.var-color-custom');
+
+  const part = partSelect?.value === '__custom__'
+    ? (partCustom?.value || '').trim()
+    : (partSelect?.value || '').trim();
+  const color = colorSelect?.value === '__custom__'
+    ? (colorCustom?.value || '').trim()
+    : (colorSelect?.value || 'N/A').trim();
+
+  return formatPartColorVariant(part, color);
+}
+
 function handleVariationChange() {
   const rows = document.querySelectorAll('#variationRowsList .variation-row');
-  const sizeList = [];
-  
+  const variantList = [];
+
   rows.forEach(row => {
-    const unitSelect = row.querySelector('.var-unit');
-    const valInput = row.querySelector('.var-val');
     const badge = row.querySelector('.var-badge');
-    
-    const unit = unitSelect ? unitSelect.value : 'in';
-    const val = valInput ? valInput.value.trim() : '';
-    const formatted = formatVariationPreview(unit, val);
-    
+    const formatted = getRowFormattedLabel(row);
+
     if (badge) {
-      badge.textContent = formatted || 'Enter size';
+      badge.textContent = formatted || 'Enter part';
     }
     if (formatted) {
-      sizeList.push(formatted);
+      variantList.push(formatted);
     }
   });
 
-  // Update hidden/advanced textarea for Django form submission
+  // Update hidden textarea for Django form submission
   const textarea = document.getElementById('id_available_sizes');
   if (textarea) {
-    textarea.value = sizeList.join(', ');
+    textarea.value = variantList.join(', ');
   }
 
   // Update count badge & live preview
   const countBadge = document.getElementById('variationsCountBadge');
   if (countBadge) {
-    countBadge.textContent = `${rows.length} Size Variation${rows.length === 1 ? '' : 's'}`;
+    countBadge.textContent = `${rows.length} Part Variant${rows.length === 1 ? '' : 's'}`;
   }
   const previewSpan = document.getElementById('variationsLivePreview');
   if (previewSpan) {
-    previewSpan.textContent = sizeList.length ? sizeList.join(' • ') : 'No sizes specified';
+    previewSpan.textContent = variantList.length ? variantList.join(' • ') : 'No part variants specified';
   }
-  renderRingChips();
 }
 
-function addVariationRow(unit, val) {
+function addVariationRow(part, color, skipChange) {
   const container = document.getElementById('variationRowsList');
   if (!container) return;
 
-  if (!unit) {
+  if (!part) {
     const lastRow = container.querySelector('.variation-row:last-child');
     if (lastRow) {
-      unit = lastRow.querySelector('.var-unit')?.value || 'in';
+      const lastPart = lastRow.querySelector('.var-part')?.value;
+      const idx = MOBILE_PART_OPTIONS.indexOf(lastPart);
+      part = idx >= 0 && idx + 1 < MOBILE_PART_OPTIONS.length ? MOBILE_PART_OPTIONS[idx + 1] : 'Display';
     } else {
-      const cat = document.getElementById('id_size_category')?.value;
-      unit = (cat === 'bracelet' || cat === 'necklace') ? 'in' : ((cat === 'ring') ? 'us' : 'in');
+      part = 'Display';
     }
+  }
+  if (!color) {
+    color = 'N/A';
   }
 
   variationRowCounter++;
-  const html = createVariationRowHtml(variationRowCounter, unit, val || '');
+  const html = createVariationRowHtml(variationRowCounter, part, color);
   container.insertAdjacentHTML('beforeend', html);
-  handleVariationChange();
-
-  if (val === undefined || val === '') {
-    const newRow = document.getElementById(`var_row_${variationRowCounter}`);
-    if (newRow) {
-      const input = newRow.querySelector('.var-val');
-      if (input) input.focus();
-    }
+  if (!skipChange) {
+    handleVariationChange();
   }
 }
 
@@ -1309,7 +1430,7 @@ function removeVariationRow(rowId) {
     row.remove();
     const container = document.getElementById('variationRowsList');
     if (container && container.children.length === 0) {
-      addVariationRow();
+      addVariationRow('Display', 'N/A');
     } else {
       handleVariationChange();
     }
@@ -1320,38 +1441,50 @@ function clearAllVariations() {
   const container = document.getElementById('variationRowsList');
   if (container) {
     container.innerHTML = '';
-    const cat = document.getElementById('id_size_category')?.value;
-    const defaultUnit = (cat === 'bracelet' || cat === 'necklace') ? 'in' : ((cat === 'ring') ? 'us' : 'in');
-    addVariationRow(defaultUnit, '');
+    addVariationRow('Display', 'N/A');
     handleVariationChange();
   }
 }
 
-function parseSizeToUnitAndValue(str) {
+function parsePartColorVariant(str) {
   str = (str || '').trim();
-  if (!str) return { unit: 'in', val: '' };
-  
-  if (/\bcm\b/i.test(str)) {
-    return { unit: 'cm', val: str.replace(/\s*cm\s*/i, '').trim() };
+  if (!str) return { part: 'Display', color: 'N/A' };
+
+  // Preserve exact part names that contain a slash (e.g. "Back Panel W/C")
+  const exactPart = MOBILE_PART_OPTIONS.find(p => p.toLowerCase() === str.toLowerCase());
+  if (exactPart) {
+    return { part: exactPart, color: 'N/A' };
   }
-  if (/\bmm\b/i.test(str)) {
-    return { unit: 'mm', val: str.replace(/\s*mm\s*/i, '').trim() };
+
+  // Shopify & Fixpare formats: "Display / Black", "Back Panel W/C / Purple", "OG Display / N/A"
+  const spacedSlashParts = str.split(/\s+\/\s+/);
+  if (spacedSlashParts.length >= 2) {
+    const color = spacedSlashParts.pop().trim() || 'N/A';
+    const part = spacedSlashParts.join(' / ').trim() || 'Display';
+    return { part, color };
   }
-  if (/\binches?\b/i.test(str)) {
-    return { unit: 'in', val: str.replace(/\s*inches?\s*/i, '').trim() };
+
+  // Compact slash without spaces (only split if suffix is a known color, e.g. "Display/Black")
+  const rawSlashParts = str.split('/');
+  if (rawSlashParts.length >= 2) {
+    const maybeColor = rawSlashParts[rawSlashParts.length - 1].trim();
+    const matchedColor = MOBILE_COLOR_OPTIONS.find(c => c.toLowerCase() === maybeColor.toLowerCase());
+    if (matchedColor) {
+      const part = rawSlashParts.slice(0, -1).join('/').trim() || 'Display';
+      return { part, color: matchedColor };
+    }
   }
-  if (/"/.test(str)) {
-    return { unit: 'quote', val: str.replace(/"/g, '').trim() };
+
+  const dashMatch = str.match(/^(.+?)\s+-\s+([A-Za-z0-9/ ]+)$/);
+  if (dashMatch) {
+    const part = dashMatch[1].trim();
+    const maybeColor = dashMatch[2].trim();
+    if (MOBILE_COLOR_OPTIONS.some(c => c.toLowerCase() === maybeColor.toLowerCase())) {
+      return { part, color: maybeColor };
+    }
   }
-  if (/^US/i.test(str)) {
-    return { unit: 'us', val: str.replace(/^US\s*(Size\s*)?/i, '').replace(/\s*\(.*\)/, '').trim() };
-  }
-  if (/^[\d\.\/]+$/.test(str)) {
-    const cat = document.getElementById('id_size_category')?.value;
-    const defaultUnit = (cat === 'bracelet' || cat === 'necklace') ? 'in' : 'us';
-    return { unit: defaultUnit, val: str };
-  }
-  return { unit: 'custom', val: str };
+
+  return { part: str, color: 'N/A' };
 }
 
 function initVariationsFromTextarea() {
@@ -1366,28 +1499,18 @@ function initVariationsFromTextarea() {
     const items = rawText.replace(/\n/g, ',').split(',').map(s => s.trim()).filter(Boolean);
     if (items.length > 0) {
       items.forEach(item => {
-        const parsed = parseSizeToUnitAndValue(item);
-        addVariationRow(parsed.unit, parsed.val);
+        const parsed = parsePartColorVariant(item);
+        addVariationRow(parsed.part, parsed.color, true);
       });
+      handleVariationChange();
+      renderOptionMatrix();
       return;
     }
   }
 
-  // If blank, check size_category
-  const cat = document.getElementById('id_size_category')?.value;
-  if (cat === 'bracelet') {
-    addVariationRow('in', '7');
-  } else if (cat === 'necklace') {
-    addVariationRow('in', '18');
-  } else if (cat === 'ring') {
-    addVariationRow('us', '7');
-  } else {
-    addVariationRow('in', '7');
-  }
-}
-
-function updateSizeChips() {
-  renderRingChips();
+  addVariationRow('Display', 'N/A', true);
+  handleVariationChange();
+  renderOptionMatrix();
 }
 
 function setGemstonePreset(name) {
@@ -1548,19 +1671,9 @@ function handleStyleChange(select) {
 }
 
 function handleSizeCategoryChange(val) {
-  const ringSuites = document.getElementById('ringQuickSuites');
-  const chipsContainer = document.getElementById('interactiveChipsContainer');
   const specInput = document.getElementById('id_chain_length_or_size');
-  
-  if (ringSuites) ringSuites.style.display = (val === 'ring') ? 'flex' : 'none';
-  if (chipsContainer) chipsContainer.style.display = (val === 'ring') ? 'block' : 'none';
-
-  if (val === 'ring') {
-    if (specInput && !specInput.value) specInput.placeholder = 'e.g. 2.0mm Classic Comfort Band';
-  } else if (val === 'necklace') {
-    if (specInput && !specInput.value) specInput.value = 'Universal 18" with 2" Extender';
-  } else if (val === 'bracelet') {
-    if (specInput && !specInput.value) specInput.value = 'Universal 7.0" Luxury Fit';
+  if (specInput && !specInput.value) {
+    specInput.placeholder = 'e.g. Samsung Galaxy A37 5G / SM-A376B';
   }
 }
 
@@ -1847,7 +1960,6 @@ document.addEventListener('DOMContentLoaded', () => {
     handleSizeCategoryChange(catSelect.value);
   }
   initVariationsFromTextarea();
-  renderRingChips();
   calculateValuation();
   updateSeoPreview();
   reindexImageRows();

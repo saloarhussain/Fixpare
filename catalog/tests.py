@@ -61,6 +61,40 @@ class CatalogAndSEOTests(TestCase):
         self.assertContains(robots_resp, 'User-agent: *')
         self.assertContains(robots_resp, 'Disallow: /admin/')
 
+    def test_admin_product_form_uses_mobile_parts_and_colors(self):
+        from accounts.models import CustomUser
+
+        superuser = CustomUser.objects.create_superuser(
+            username='fixpare_admin',
+            email='admin@fixpare.com',
+            password='AdminPassword123!'
+        )
+        self.product.available_sizes = 'Display / Black, OG Display / N/A, Back Panel W/C / Purple'
+        self.product.save()
+
+        self.client.force_login(superuser)
+        add_resp = self.client.get(reverse('admin:catalog_product_add'))
+        self.assertEqual(add_resp.status_code, 200)
+        add_html = add_resp.content.decode('utf-8')
+        self.assertIn('Mobile Parts &amp; Colors', add_html)
+        self.assertIn('Quick Options Matrix', add_html)
+        self.assertIn('OG Display', add_html)
+        self.assertIn('Back Panel W/C', add_html)
+        self.assertIn('Purple', add_html)
+        self.assertNotIn('Size Variations', add_html)
+        self.assertNotIn('US Ring Size', add_html)
+
+        change_resp = self.client.get(reverse('admin:catalog_product_change', args=[self.product.id]))
+        self.assertEqual(change_resp.status_code, 200)
+        change_html = change_resp.content.decode('utf-8')
+        self.assertIn('Display / Black, OG Display / N/A, Back Panel W/C / Purple', change_html)
+
+        detail_resp = self.client.get(reverse('catalog:product_detail', kwargs={'slug': self.product.slug}))
+        self.assertEqual(detail_resp.status_code, 200)
+        detail_html = detail_resp.content.decode('utf-8')
+        self.assertIn('Part &amp; Color Variant', detail_html)
+        self.assertIn('Back Panel W/C / Purple', detail_html)
+
 
 def _make_shopify_products(start_id, count):
     return [
