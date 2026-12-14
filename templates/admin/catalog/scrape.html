@@ -858,6 +858,206 @@ function setScrapeProgress(visible, text = '', count = 0) {
   }
 }
 
+function buildShopifyJsonCandidates(targetUrl, page = 1, limit = 100) {
+  try {
+    const parsed = new URL(targetUrl);
+    const origin = parsed.origin;
+    const path = parsed.pathname || '';
+    const trimmed = path.replace(/\/+$/, '');
+    const prodMatch = path.match(/\/products\/([^/?#]+)/);
+    if (prodMatch && !path.endsWith('.json')) {
+      return [{ type: 'product', url: `${origin}/products/${prodMatch[1]}.json` }];
+    }
+    const colMatch = path.match(/\/collections\/([^/?#]+)/);
+    if (colMatch && !path.endsWith('.json')) {
+      const handle = colMatch[1];
+      const list = [{ type: 'collection', url: `${origin}/collections/${handle}/products.json?limit=${limit}&page=${page}` }];
+      if (handle === 'all' || handle === 'all-products') {
+        list.push({ type: 'collection', url: `${origin}/products.json?limit=${limit}&page=${page}` });
+      }
+      return list;
+    }
+    if (path.endsWith('/products.json')) {
+      const u = new URL(targetUrl);
+      u.searchParams.set('limit', String(limit));
+      u.searchParams.set('page', String(page));
+      return [{ type: 'collection', url: u.toString() }];
+    }
+    if (trimmed === '' || trimmed === '/products' || trimmed === '/collections') {
+      return [
+        { type: 'collection', url: `${origin}/products.json?limit=${limit}&page=${page}` },
+        { type: 'collection', url: `${origin}/collections/all/products.json?limit=${limit}&page=${page}` },
+      ];
+    }
+  } catch (e) {}
+  return [];
+}
+
+function isLikelyCollectionOrStoreUrl(targetUrl) {
+  try {
+    const path = new URL(targetUrl).pathname.replace(/\/+$/, '').toLowerCase();
+    if (/\/products\/[^/?#]+/.test(path)) return false;
+    return /\/collections(\/[^/?#]+)?$/.test(path) || path === '' || path === '/products' || path.includes('/product-category/');
+  } catch (e) {
+    return false;
+  }
+}
+
+async function parseApiResponseSafe(res) {
+  const rawText = await res.text();
+  try {
+    return JSON.parse(rawText);
+  } catch (e) {
+    return {
+      status: 'error',
+      message: `Server returned HTTP ${res.status} (${rawText.slice(0, 120).replace(/\s+/g, ' ').trim() || 'non-JSON response'})`
+    };
+  }
+}
+
+async function tryBrowserShopifyFallback(targetUrl, csrfToken) {
+  const limit = 100;
+  const firstCandidates = buildShopifyJsonCandidates(targetUrl, 1, limit);
+  if (firstCandidates.length === 0) return null;
+
+  let activeBaseBuilder = null;
+  let page = 1;
+  let pagesFetched = 0;
+  let firstPayload = null;
+  const accumulatedProducts = [];
+  const seenKeys = new Set();
+
+  while (!scrapeCancelled) {
+    scrapeAbortController = new AbortController();
+    const candidates = activeBaseBuilder ? [activeBaseBuilder(page)] : firstCandidates;
+    let jsonPayload = null;
+    let matchedCand = null;
+
+    for (const cand of candidates) {
+      try {
+        setScrapeProgress(
+          true,
+          `Browser direct fetch page ${page}... (${accumulatedProducts.length.toLocaleString()} products)`,
+          accumulatedProducts.length
+        );
+        const resp = await fetch(cand.url, {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' },
+          signal: scrapeAbortController.signal
+        });
+        if (!resp.ok) continue;
+        const parsed = await resp.json();
+        if (parsed && (Array.isArray(parsed.products) || parsed.product)) {
+          jsonPayload = parsed;
+          matchedCand = cand;
+          break;
+        }
+      } catch (err) {
+        if (err.name === 'AbortError' || scrapeCancelled) {
+          return accumulatedProducts.length > 0 ? {
+            product: {
+              ...firstPayload,
+              is_collection: true,
+              collection_products: accumulatedProducts,
+              collection_total: accumulatedProducts.length,
+              total_variants_count: accumulatedProducts.reduce((s, x) => s + (x.variants ? x.variants.length : 0), 0),
+              source_type: `Shopify Collection (${accumulatedProducts.length} items)`
+            },
+            pagesFetched,
+            cancelled: true
+          } : null;
+        }
+      }
+    }
+
+    if (!jsonPayload) break;
+
+    if (!activeBaseBuilder && matchedCand) {
+      const templateUrl = matchedCand.url;
+      activeBaseBuilder = (pg) => {
+        const u = new URL(templateUrl);
+        u.searchParams.set('limit', String(limit));
+        u.searchParams.set('page', String(pg));
+        return { type: matchedCand.type, url: u.toString() };
+      };
+    }
+
+    // Single product JSON
+    if (jsonPayload.product && !Array.isArray(jsonPayload.products)) {
+      const apiRes = await fetch('/admin/catalog/product/api/scrape/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+        body: JSON.stringify({ url: targetUrl, raw_json: JSON.stringify(jsonPayload) }),
+        signal: scrapeAbortController.signal
+      });
+      const apiData = await parseApiResponseSafe(apiRes);
+      if (apiRes.ok && apiData.status === 'ok') {
+        return { product: apiData.product, pagesFetched: 1, cancelled: false };
+      }
+      return null;
+    }
+
+    const rawList = Array.isArray(jsonPayload.products) ? jsonPayload.products : [];
+    if (rawList.length === 0) break;
+
+    // Send in sub-batches of <=50 items so POST body stays well below serverless payload limits
+    const subBatchSize = 50;
+    let newAdded = 0;
+    for (let i = 0; i < rawList.length; i += subBatchSize) {
+      if (scrapeCancelled) break;
+      const chunk = rawList.slice(i, i + subBatchSize);
+      const apiRes = await fetch('/admin/catalog/product/api/scrape/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+        body: JSON.stringify({
+          url: targetUrl,
+          raw_json: JSON.stringify({ products: chunk }),
+          page: page,
+          limit: chunk.length
+        }),
+        signal: scrapeAbortController.signal
+      });
+      const apiData = await parseApiResponseSafe(apiRes);
+      if (!apiRes.ok || apiData.status !== 'ok') {
+        if (accumulatedProducts.length > 0) break;
+        return null;
+      }
+      const prod = apiData.product;
+      if (!firstPayload) firstPayload = { ...prod };
+      for (const item of (prod.collection_products || [])) {
+        const key = item.id != null ? `id:${item.id}` : (item.handle ? `h:${item.handle}` : `t:${item.title}`);
+        if (seenKeys.has(key)) continue;
+        seenKeys.add(key);
+        accumulatedProducts.push(item);
+        newAdded++;
+      }
+    }
+
+    pagesFetched++;
+    setScrapeProgress(
+      true,
+      `Extracted page ${page} (${accumulatedProducts.length.toLocaleString()} total products)`,
+      accumulatedProducts.length
+    );
+
+    if (rawList.length < limit || newAdded === 0 || scrapeCancelled) {
+      break;
+    }
+    page++;
+  }
+
+  if (accumulatedProducts.length > 0 && firstPayload) {
+    const totalVariants = accumulatedProducts.reduce((sum, item) => sum + (item.variants ? item.variants.length : 0), 0);
+    firstPayload.is_collection = true;
+    firstPayload.collection_products = accumulatedProducts;
+    firstPayload.collection_total = accumulatedProducts.length;
+    firstPayload.total_variants_count = totalVariants;
+    firstPayload.source_type = `Shopify Collection (${accumulatedProducts.length} items, ${totalVariants} variants)`;
+    return { product: firstPayload, pagesFetched, cancelled: scrapeCancelled };
+  }
+  return null;
+}
+
 // Handle Scrape Submit (auto-paginates across ALL pages of a collection or store)
 async function handleScrapeSubmit(e) {
   e.preventDefault();
@@ -873,8 +1073,10 @@ async function handleScrapeSubmit(e) {
   const seenKeys = new Set();
   let firstProductPayload = null;
   let page = 1;
+  let pageLimit = 250;
   let pagesFetched = 0;
   let partialError = null;
+  let serverErrorMsg = null;
 
   try {
     while (!scrapeCancelled) {
@@ -894,10 +1096,10 @@ async function handleScrapeSubmit(e) {
             'Content-Type': 'application/json',
             'X-CSRFToken': csrfToken
           },
-          body: JSON.stringify({ url: url, page: page }),
+          body: JSON.stringify({ url: url, page: page, limit: pageLimit }),
           signal: scrapeAbortController.signal
         });
-        data = await res.json();
+        data = await parseApiResponseSafe(res);
       } catch (fetchErr) {
         if (fetchErr.name === 'AbortError' || scrapeCancelled) {
           break;
@@ -906,7 +1108,8 @@ async function handleScrapeSubmit(e) {
           partialError = fetchErr.message;
           break;
         }
-        throw fetchErr;
+        serverErrorMsg = fetchErr.message;
+        break;
       }
 
       if (!res.ok || data.status !== 'ok') {
@@ -914,11 +1117,37 @@ async function handleScrapeSubmit(e) {
           partialError = data.message || `Stopped on page ${page}`;
           break;
         }
-        showFeedback(data.message || 'Scraping failed. Try pasting the page HTML directly in the Advanced tab.', true);
-        return;
+        serverErrorMsg = data.message || 'Scraping failed. Try pasting the page HTML directly in the Advanced tab.';
+        break;
       }
 
       const prod = data.product;
+
+      // On page 1, if server fell back to HTML/OpenGraph instead of full Shopify API JSON, try browser direct CORS fetch first
+      const isWeakFallback = page === 1 && (
+        (!prod.is_collection && isLikelyCollectionOrStoreUrl(url))
+        || (prod.is_collection && String(prod.source_type || '').includes('HTML Collection'))
+      );
+
+      if (isWeakFallback && !scrapeCancelled) {
+        const directRes = await tryBrowserShopifyFallback(url, csrfToken);
+        if (directRes && directRes.product) {
+          const dp = directRes.product;
+          if (dp.is_collection) {
+            const totalVars = dp.total_variants_count || 0;
+            showFeedback(
+              directRes.cancelled
+                ? `Scraping paused at ${dp.collection_total.toLocaleString()} products (${totalVars.toLocaleString()} variants).`
+                : `Extracted all ${dp.collection_total.toLocaleString()} products (${totalVars.toLocaleString()} variants) across ${directRes.pagesFetched} page(s)!`
+            );
+          } else {
+            showFeedback(`Product "${dp.title}" extracted successfully!`);
+          }
+          loadScrapedDataIntoStudio(dp);
+          saveToHistory(dp);
+          return;
+        }
+      }
 
       // Single-product URL: load immediately and finish
       if (!prod.is_collection) {
@@ -926,6 +1155,10 @@ async function handleScrapeSubmit(e) {
         loadScrapedDataIntoStudio(prod);
         saveToHistory(prod);
         return;
+      }
+
+      if (prod.page_limit) {
+        pageLimit = prod.page_limit;
       }
 
       if (!firstProductPayload) {
@@ -959,6 +1192,25 @@ async function handleScrapeSubmit(e) {
       page = prod.next_page || (page + 1);
     }
 
+    // If page 1 server call failed completely, try browser direct Shopify CORS fetch before reporting error
+    if (accumulatedProducts.length === 0 && serverErrorMsg && !scrapeCancelled) {
+      const directRes = await tryBrowserShopifyFallback(url, csrfToken);
+      if (directRes && directRes.product) {
+        const dp = directRes.product;
+        if (dp.is_collection) {
+          const totalVars = dp.total_variants_count || 0;
+          showFeedback(`Extracted all ${dp.collection_total.toLocaleString()} products (${totalVars.toLocaleString()} variants) across ${directRes.pagesFetched} page(s)!`);
+        } else {
+          showFeedback(`Product "${dp.title}" extracted successfully!`);
+        }
+        loadScrapedDataIntoStudio(dp);
+        saveToHistory(dp);
+        return;
+      }
+      showFeedback(serverErrorMsg, true);
+      return;
+    }
+
     if (accumulatedProducts.length > 0 && firstProductPayload) {
       const totalVariants = accumulatedProducts.reduce((sum, item) => sum + (item.variants ? item.variants.length : 0), 0);
       firstProductPayload.is_collection = true;
@@ -977,7 +1229,7 @@ async function handleScrapeSubmit(e) {
 
       loadScrapedDataIntoStudio(firstProductPayload);
       saveToHistory(firstProductPayload);
-    } else {
+    } else if (!scrapeCancelled) {
       showFeedback('No products could be extracted from the provided URL.', true);
     }
   } catch (err) {

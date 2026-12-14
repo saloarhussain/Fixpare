@@ -527,8 +527,16 @@ class ProductAdmin(admin.ModelAdmin):
                 except (TypeError, ValueError):
                     page = None
 
+            raw_limit = data.get('limit')
+            limit = 250
+            if raw_limit is not None and str(raw_limit).strip() != '':
+                try:
+                    limit = max(10, min(250, int(raw_limit)))
+                except (TypeError, ValueError):
+                    limit = 250
+
             from .scraper import scrape_ecommerce_product
-            scraped = scrape_ecommerce_product(url=url, raw_html=raw_html, raw_json=raw_json, raw_csv=raw_csv, page=page)
+            scraped = scrape_ecommerce_product(url=url, raw_html=raw_html, raw_json=raw_json, raw_csv=raw_csv, page=page, limit=limit)
 
             if not scraped or not scraped.get('success'):
                 return JsonResponse({

@@ -237,3 +237,163 @@ class ScraperPaginationTests(SimpleTestCase):
             counts = get_order_counts()
             self.assertEqual(counts['all'], 0)
             self.assertEqual(counts['unfulfilled'], 0)
+
+
+class ScraperFallbackTests(SimpleTestCase):
+    def test_collection_product_url_scrapes_single_product_not_collection(self):
+        from .scraper import scrape_ecommerce_product
+
+        def fake_http_get(url, timeout=12):
+            if url.endswith('/products/solitaire-ring.json'):
+                return json.dumps({
+                    'product': {
+                        'id': 101,
+                        'handle': 'solitaire-ring',
+                        'title': 'Solitaire Ring',
+                        'vendor': 'Atelier',
+                        'variants': [{'title': 'Size 6', 'sku': 'SOL-6', 'price': '199.00', 'available': True}],
+                        'images': [],
+                        'options': [],
+                    }
+                }), 200
+            return '', 404
+
+        with patch('catalog.scraper.http_get', side_effect=fake_http_get):
+            res = scrape_ecommerce_product(url='https://example-store.com/collections/rings/products/solitaire-ring')
+            self.assertTrue(res['success'])
+            self.assertFalse(res.get('is_collection', False))
+            self.assertEqual(res['title'], 'Solitaire Ring')
+
+    def test_html_collection_fallback_extracts_shopify_meta_and_pixels(self):
+        from .scraper import scrape_ecommerce_product
+
+        events_str = json.dumps([
+            ['page_viewed', {}],
+            ['collection_viewed', {
+                'collection': {
+                    'id': '123',
+                    'title': 'All Products',
+                    'productVariants': [
+                        {
+                            'price': {'amount': 610.0, 'currencyCode': 'INR'},
+                            'product': {'title': 'Vivo Y20', 'url': '/products/vivo-y20-mobile-all-parts'},
+                            'image': {'src': '//www.sparelelo.shop/cdn/shop/files/vivo-y20.jpg?v=1'},
+                        }
+                    ]
+                }
+            }]
+        ])
+        meta_obj = {
+            'products': [
+                {
+                    'id': 9687354147091,
+                    'vendor': 'Spare Lelo',
+                    'type': 'Mobile parts',
+                    'handle': 'vivo-y20-mobile-all-parts',
+                    'variants': [
+                        {'id': 1, 'price': 61000, 'name': 'Vivo Y20 - Display / N/A', 'public_title': 'Display / N/A', 'sku': 'Y20/Y21'},
+                        {'id': 2, 'price': 22000, 'name': 'Vivo Y20 - Body / Blue', 'public_title': 'Body / Blue', 'sku': 'Y20/BODY'},
+                    ],
+                }
+            ]
+        }
+        html_doc = f"""<!doctype html><html><head>
+        <meta property="og:title" content="Buy Mobile Repair Products">
+        <link rel="next" href="/collections/all-products?page=2">
+        </head><body>
+        <script>var eventsPayload = {{"events":{json.dumps(events_str)}}};</script>
+        <script>Shopify.currency = {{"active":"INR"}}; var meta = {json.dumps(meta_obj)};</script>
+        </body></html>"""
+
+        def fake_http_get(url, timeout=12):
+            if url.endswith('.json') or '.json?' in url:
+                return '', 403
+            return html_doc, 200
+
+        with patch('catalog.scraper.http_get', side_effect=fake_http_get):
+            res = scrape_ecommerce_product(url='https://www.sparelelo.shop/collections/all-products', page=1)
+            self.assertTrue(res['success'])
+            self.assertTrue(res['is_collection'])
+            self.assertEqual(res['collection_total'], 1)
+            self.assertTrue(res['has_more'])
+            self.assertEqual(res['next_page'], 2)
+            p0 = res['collection_products'][0]
+            self.assertEqual(p0['title'], 'Vivo Y20')
+            self.assertEqual(p0['price'], 610.0)
+            self.assertEqual(p0['currency'], 'INR')
+            self.assertEqual(len(p0['variants']), 2)
+            self.assertEqual(p0['variants'][0]['sku'], 'Y20/Y21')
+            self.assertEqual(p0['images'][0]['src'], 'https://www.sparelelo.shop/cdn/shop/files/vivo-y20.jpg?v=1')
+
+    def test_myshopify_fallback_from_html_when_custom_domain_json_blocked(self):
+        from .scraper import scrape_ecommerce_product
+
+        def fake_http_get(url, timeout=12):
+            if 'www.sparelelo.shop/collections/all-products/products.json' in url or 'www.sparelelo.shop/products.json' in url or 'sparelelo.shop/collections/all-products/products.json' in url:
+                return '', 403
+            if 'c945ab.myshopify.com/collections/all-products/products.json' in url:
+                return json.dumps({'products': _make_shopify_products(1, 5)}), 200
+            if url == 'https://www.sparelelo.shop/collections/all-products':
+                return '<html><script>Shopify.shop = "c945ab.myshopify.com";</script></html>', 200
+            return '', 404
+
+        with patch('catalog.scraper.http_get', side_effect=fake_http_get):
+            res = scrape_ecommerce_product(url='https://www.sparelelo.shop/collections/all-products', page=1)
+            self.assertTrue(res['success'])
+            self.assertTrue(res['is_collection'])
+            self.assertEqual(res['collection_total'], 5)
+            self.assertEqual(res['source_url'], 'https://www.sparelelo.shop/collections/all-products')
+
+    def test_raw_json_with_url_preserves_collection_handle_and_currency(self):
+        from .scraper import scrape_ecommerce_product
+
+        raw = json.dumps({'products': _make_shopify_products(1, 3)})
+        res = scrape_ecommerce_product(
+            url='https://www.sparelelo.shop/collections/all-products',
+            raw_json=raw,
+            page=1,
+            limit=3,
+        )
+        self.assertTrue(res['success'])
+        self.assertTrue(res['is_collection'])
+        self.assertEqual(res['collection_handle'], 'all-products')
+        self.assertEqual(res['collection_products'][0]['currency'], 'INR')
+        self.assertTrue(res['has_more'])
+        self.assertEqual(res['next_page'], 2)
+
+    def test_json_ld_item_list_extracts_collection(self):
+        from .scraper import scrape_ecommerce_product
+
+        ld_json = json.dumps({
+            '@context': 'https://schema.org',
+            '@type': 'ItemList',
+            'itemListElement': [
+                {
+                    '@type': 'ListItem',
+                    'position': 1,
+                    'item': {
+                        '@type': 'Product',
+                        'name': 'iPhone 15 OLED Screen',
+                        'sku': 'FXP-15-OLED',
+                        'offers': {'price': '4500', 'priceCurrency': 'INR', 'availability': 'https://schema.org/InStock'}
+                    }
+                },
+                {
+                    '@type': 'ListItem',
+                    'position': 2,
+                    'item': {
+                        '@type': 'Product',
+                        'name': 'iPhone 14 Battery',
+                        'sku': 'FXP-14-BAT',
+                        'offers': {'price': '1200', 'priceCurrency': 'INR', 'availability': 'https://schema.org/InStock'}
+                    }
+                }
+            ]
+        })
+        html_doc = f'<html><head><script type="application/ld+json">{ld_json}</script></head></html>'
+        res = scrape_ecommerce_product(url='https://example.in/shop', raw_html=html_doc)
+        self.assertTrue(res['success'])
+        self.assertTrue(res['is_collection'])
+        self.assertEqual(res['collection_total'], 2)
+        self.assertEqual(res['collection_products'][0]['title'], 'iPhone 15 OLED Screen')
+        self.assertEqual(res['collection_products'][1]['sku'], 'FXP-14-BAT')

@@ -29,19 +29,30 @@ HEADERS = {
 }
 
 
-def http_get(url, timeout=12):
+JSON_HEADERS = {
+    'User-Agent': HEADERS['User-Agent'],
+    'Accept': 'application/json, text/plain, */*',
+    'Accept-Language': 'en-US,en;q=0.9',
+}
+
+
+def http_get(url, timeout=12, accept_json=False):
     """
     Robust HTTP GET with automatic fallback to Python standard library urllib.
     Ensures zero dependency crashes on Vercel / Serverless environments.
     """
+    is_json_req = accept_json or '.json' in (url or '').lower()
+    req_headers = JSON_HEADERS if is_json_req else HEADERS
+
     if requests is not None:
         try:
             session = requests.Session()
-            resp = session.get(url, headers=HEADERS, timeout=timeout)
+            resp = session.get(url, headers=req_headers, timeout=timeout)
             if resp.status_code == 200:
-                resp.encoding = resp.apparent_encoding or 'utf-8'
+                if not resp.encoding or resp.encoding.lower() == 'iso-8859-1':
+                    resp.encoding = resp.apparent_encoding or 'utf-8'
                 return resp.text, 200
-            elif resp.status_code in (403, 404, 429):
+            elif resp.status_code in (403, 404, 429, 430, 503):
                 # Try urllib fallback before giving up
                 pass
         except Exception:
@@ -51,9 +62,10 @@ def http_get(url, timeout=12):
     import urllib.request
     import ssl
     import gzip
+    import zlib
     import io
 
-    req = urllib.request.Request(url, headers=HEADERS)
+    req = urllib.request.Request(url, headers=req_headers)
     ctx = ssl.create_default_context()
     ctx.check_hostname = False
     ctx.verify_mode = ssl.CERT_NONE
@@ -62,9 +74,15 @@ def http_get(url, timeout=12):
         with urllib.request.urlopen(req, timeout=timeout, context=ctx) as r:
             code = r.status
             raw = r.read()
-            if r.headers.get('Content-Encoding') == 'gzip':
+            enc = (r.headers.get('Content-Encoding') or '').lower()
+            if 'gzip' in enc:
                 try:
                     raw = gzip.GzipFile(fileobj=io.BytesIO(raw)).read()
+                except Exception:
+                    pass
+            elif 'deflate' in enc:
+                try:
+                    raw = zlib.decompress(raw)
                 except Exception:
                     pass
             charset = r.headers.get_content_charset() or 'utf-8'
@@ -384,9 +402,9 @@ def _http_get_json_with_retry(url, timeout=12):
     return None, 500
 
 
-def _fetch_shopify_collection_page(base_json_url, col_handle, target_url, domain, page_num=1):
-    """Fetches a single page (up to 250 items) of a Shopify products/collection JSON endpoint."""
-    paged_url = _build_shopify_paginated_url(base_json_url, page_num=page_num, limit=250)
+def _fetch_shopify_collection_page(base_json_url, col_handle, target_url, domain, page_num=1, limit=250):
+    """Fetches a single page (up to `limit` items) of a Shopify products/collection JSON endpoint."""
+    paged_url = _build_shopify_paginated_url(base_json_url, page_num=page_num, limit=limit)
     data, code = _http_get_json_with_retry(paged_url)
     if code != 200 or not isinstance(data, dict) or 'products' not in data:
         return None
@@ -407,25 +425,27 @@ def _fetch_shopify_collection_page(base_json_url, col_handle, target_url, domain
                 'has_more': False,
                 'next_page': None,
                 'page': page_num,
+                'page_limit': limit,
             }
         return None
 
     res = parse_shopify_collection(prods, col_handle, target_url, domain)
-    has_more = len(prods) >= 250
+    has_more = len(prods) >= limit
     res['has_more'] = has_more
     res['next_page'] = page_num + 1 if has_more else None
     res['page'] = page_num
+    res['page_limit'] = limit
     return res
 
 
-def _fetch_all_shopify_pages(base_json_url, col_handle, target_url, domain, max_pages=100):
+def _fetch_all_shopify_pages(base_json_url, col_handle, target_url, domain, max_pages=100, limit=250):
     """Fetches all available pages from a Shopify collection/store JSON endpoint."""
     all_products = []
     seen_keys = set()
     curr_page = 1
 
     while curr_page <= max_pages:
-        paged_url = _build_shopify_paginated_url(base_json_url, page_num=curr_page, limit=250)
+        paged_url = _build_shopify_paginated_url(base_json_url, page_num=curr_page, limit=limit)
         data, code = _http_get_json_with_retry(paged_url)
         if code != 200 or not isinstance(data, dict):
             break
@@ -443,7 +463,7 @@ def _fetch_all_shopify_pages(base_json_url, col_handle, target_url, domain, max_
             all_products.append(p)
             new_added += 1
 
-        if new_added == 0 or len(prods) < 250:
+        if new_added == 0 or len(prods) < limit:
             break
         curr_page += 1
 
@@ -452,20 +472,49 @@ def _fetch_all_shopify_pages(base_json_url, col_handle, target_url, domain, max_
         res['has_more'] = False
         res['next_page'] = None
         res['page'] = 1
+        res['page_limit'] = limit
         return res
     return None
 
 
-def try_shopify_endpoints(target_url, page=None):
+def _is_collection_url(url):
+    """Returns True if the URL path clearly targets a multi-product collection or catalog listing."""
+    if not url:
+        return False
+    try:
+        path = (urllib.parse.urlparse(url).path or '').rstrip('/').lower()
+    except Exception:
+        return False
+    if re.search(r'/products/[^/?#]+', path):
+        return False
+    return bool(
+        re.search(r'/collections(?:/[^/?#]+)?$', path)
+        or path.endswith('/products')
+        or '/product-category/' in path
+        or path.endswith('/shop')
+    )
+
+
+def _alternate_hosts(netloc):
+    """Returns [netloc] plus non-www/www variant if applicable."""
+    hosts = [netloc]
+    if netloc.startswith('www.'):
+        hosts.append(netloc[4:])
+    elif '.' in netloc and not netloc.endswith('.myshopify.com') and ':' not in netloc:
+        hosts.append(f"www.{netloc}")
+    return hosts
+
+
+def try_shopify_endpoints(target_url, page=None, limit=250):
     """
     Detects and extracts from Shopify store endpoints:
-    1. Collection URLs (/collections/{handle} or /collections) -> {domain}/collections/{handle}/products.json
-    2. Product URLs (/products/{handle}) -> {domain}/products/{handle}.json
+    1. Product URLs (/products/{handle}, including /collections/{col}/products/{handle}) -> /products/{handle}.json
+    2. Collection URLs (/collections/{handle} or /collections) -> {domain}/collections/{handle}/products.json
     3. Direct JSON URLs (/products.json, /collections/.../products.json)
-    4. Storefront catalog/root URLs (/, /products) -> {domain}/products.json
-    5. Shopify Admin URLs (admin.shopify.com/store/{handle} or {handle}.myshopify.com/admin)
+    4. Shopify Admin URLs (admin.shopify.com/store/{handle} or {handle}.myshopify.com/admin)
+    5. Storefront catalog/root URLs (/, /products, /collections) -> {domain}/products.json
 
-    When `page` is an integer (>= 1), fetches only that single 250-item page and returns
+    When `page` is an integer (>= 1), fetches only that single `limit`-item page and returns
     `has_more`/`next_page` metadata so the caller can auto-paginate across all products
     without hitting serverless timeouts or payload size limits.
     """
@@ -475,31 +524,44 @@ def try_shopify_endpoints(target_url, page=None):
         scheme = parsed.scheme or 'https'
         path = parsed.path or ''
         trimmed_path = path.rstrip('/')
+        req_limit = max(10, min(250, int(limit or 250)))
 
         def fetch_collection(base_json_url, col_handle, domain):
             if page is not None:
-                return _fetch_shopify_collection_page(base_json_url, col_handle, target_url, domain, page_num=page)
-            return _fetch_all_shopify_pages(base_json_url, col_handle, target_url, domain)
+                res = _fetch_shopify_collection_page(base_json_url, col_handle, target_url, domain, page_num=page, limit=req_limit)
+                if res:
+                    return res
+                # If large page fetch failed on page 1 (e.g. serverless timeout/rate limit), retry with smaller page size
+                if page == 1 and req_limit > 50:
+                    return _fetch_shopify_collection_page(base_json_url, col_handle, target_url, domain, page_num=1, limit=50)
+                return None
+            return _fetch_all_shopify_pages(base_json_url, col_handle, target_url, domain, limit=req_limit)
 
-        # Case 1: Collection URL (e.g. /collections/samsung-repair or /collections)
-        col_match = re.search(r'/collections/([^/?#]+)', path)
-        if col_match and not path.endswith('.json'):
-            col_handle = col_match.group(1)
-            col_json_url = f"{scheme}://{netloc}/collections/{col_handle}/products.json"
-            res = fetch_collection(col_json_url, col_handle, netloc)
-            if res:
-                return res
-
-        # Case 2: Single Product URL (e.g. /products/ring-name)
+        # Case 1: Single Product URL (e.g. /products/ring-name or /collections/rings/products/ring-name)
         prod_match = re.search(r'/products/([^/?#]+)', path)
         if prod_match and not path.endswith('.json'):
             prod_handle = prod_match.group(1)
-            prod_json_url = f"{scheme}://{netloc}/products/{prod_handle}.json"
-            data, code = _http_get_json_with_retry(prod_json_url)
-            if code == 200 and isinstance(data, dict) and 'product' in data:
-                res = parse_shopify_product_dict(data['product'], target_url)
-                res['has_more'] = False
-                return res
+            for host in _alternate_hosts(netloc):
+                prod_json_url = f"{scheme}://{host}/products/{prod_handle}.json"
+                data, code = _http_get_json_with_retry(prod_json_url)
+                if code == 200 and isinstance(data, dict) and 'product' in data:
+                    res = parse_shopify_product_dict(data['product'], target_url)
+                    res['has_more'] = False
+                    return res
+
+        # Case 2: Collection URL (e.g. /collections/samsung-repair or /collections/all-products)
+        col_match = re.search(r'/collections/([^/?#]+)', path)
+        if col_match and not path.endswith('.json'):
+            col_handle = col_match.group(1)
+            candidates = []
+            for host in _alternate_hosts(netloc):
+                candidates.append((f"{scheme}://{host}/collections/{col_handle}/products.json", col_handle, host))
+            if col_handle in ('all', 'all-products'):
+                candidates.append((f"{scheme}://{netloc}/products.json", col_handle, netloc))
+            for cand_url, handle_val, host in candidates:
+                res = fetch_collection(cand_url, handle_val, host)
+                if res:
+                    return res
 
         # Case 3: Direct JSON URL (e.g. /products.json or /collections/all/products.json)
         if path.endswith('.json'):
@@ -1022,7 +1084,318 @@ def parse_shopify_csv(csv_text, source_name='Shopify Export CSV'):
     return parse_shopify_collection(raw_prods, 'shopify-csv-export', source_name, 'Shopify Admin Export')
 
 
-def scrape_ecommerce_product(url=None, raw_html=None, raw_json=None, raw_csv=None, page=None):
+def _extract_collection_context_from_url(url, default_handle='collection', default_domain='pasted'):
+    """Extracts (collection_handle, domain) from a product/collection URL."""
+    if not url:
+        return default_handle, default_domain
+    try:
+        parsed = urllib.parse.urlparse(url)
+        domain = parsed.netloc or default_domain
+        path = parsed.path or ''
+        m = re.search(r'/collections/([^/?#]+)', path)
+        if m:
+            return m.group(1), domain
+        return default_handle, domain
+    except Exception:
+        return default_handle, default_domain
+
+
+class _ProductLinkCardParser(HTMLParser):
+    """Extracts product anchor cards (/products/<handle>) with images and anchor text from HTML."""
+    def __init__(self):
+        super().__init__()
+        self.cards = {}
+        self.current_handle = None
+        self.current_href = None
+        self.in_anchor = False
+        self.anchor_depth = 0
+        self.current_text = []
+        self.current_imgs = []
+        self.has_next_page = False
+
+    def handle_starttag(self, tag, attrs):
+        attr_dict = {k.lower(): v for k, v in attrs if v is not None}
+        if tag == 'link' and attr_dict.get('rel', '').lower() == 'next':
+            self.has_next_page = True
+        if tag == 'a':
+            href = attr_dict.get('href', '')
+            if attr_dict.get('rel', '').lower() == 'next':
+                self.has_next_page = True
+            m = re.search(r'/products/([^/?#"\']+)', href)
+            if m and not self.in_anchor:
+                self.in_anchor = True
+                self.anchor_depth = 1
+                self.current_handle = m.group(1)
+                self.current_href = href
+                self.current_text = []
+                self.current_imgs = []
+                title_attr = (attr_dict.get('title') or attr_dict.get('aria-label') or '').strip()
+                if title_attr:
+                    self.current_text.append(title_attr)
+                return
+            elif self.in_anchor:
+                self.anchor_depth += 1
+        elif self.in_anchor and tag == 'img':
+            src = (
+                attr_dict.get('data-src')
+                or attr_dict.get('data-zoom-image')
+                or attr_dict.get('src')
+                or ''
+            )
+            srcset = attr_dict.get('srcset')
+            if srcset:
+                candidates = [s.strip().split() for s in srcset.split(',') if s.strip()]
+                if candidates:
+                    src = candidates[-1][0]
+            alt = (attr_dict.get('alt') or '').strip()
+            if src and not src.startswith('data:') and not src.endswith('.svg'):
+                self.current_imgs.append({'src': src, 'alt': alt})
+        elif self.in_anchor:
+            self.anchor_depth += 1
+
+    def handle_endtag(self, tag):
+        if self.in_anchor:
+            if tag == 'a':
+                self.anchor_depth -= 1
+            elif tag not in ('img', 'br', 'hr', 'input', 'meta', 'link'):
+                self.anchor_depth = max(0, self.anchor_depth - 1)
+            if self.anchor_depth <= 0 or tag == 'a':
+                handle = self.current_handle
+                if handle:
+                    text = re.sub(r'\s+', ' ', ' '.join(self.current_text)).strip()
+                    existing = self.cards.setdefault(handle, {'handle': handle, 'href': self.current_href, 'title': '', 'images': []})
+                    if text and (not existing['title'] or len(text) < len(existing['title'])):
+                        # Prefer concise product title over long price/badge dumps
+                        if not re.match(r'^(rs\.?|₹|\$|save|sale|sold out|\d+%)\b', text, re.I):
+                            existing['title'] = text
+                    for im in self.current_imgs:
+                        if im['alt'] and not existing['title']:
+                            existing['title'] = im['alt']
+                        if not any(e['src'] == im['src'] for e in existing['images']):
+                            existing['images'].append(im)
+                self.in_anchor = False
+                self.anchor_depth = 0
+                self.current_handle = None
+
+    def handle_data(self, data):
+        if self.in_anchor and data:
+            cleaned = data.strip()
+            if cleaned:
+                self.current_text.append(cleaned)
+
+
+def _extract_web_pixels_products(html):
+    """Extracts product titles, images, and currency from Shopify Web Pixels collection_viewed JSON."""
+    pixel_map = {}
+    idx = html.find('collection_viewed')
+    if idx == -1:
+        return pixel_map
+    try:
+        window_start = max(0, idx - 120)
+        m = re.search(r'"?events"?\s*:\s*"', html[window_start:idx])
+        if not m:
+            return pixel_map
+        quote_pos = window_start + m.end() - 1
+        events_json_str, _ = json.JSONDecoder().raw_decode(html, quote_pos)
+        events = json.loads(events_json_str)
+        for ev in events:
+            if isinstance(ev, list) and len(ev) >= 2 and ev[0] == 'collection_viewed' and isinstance(ev[1], dict):
+                variants = (ev[1].get('collection') or {}).get('productVariants') or []
+                for pv in variants:
+                    if not isinstance(pv, dict):
+                        continue
+                    prod_info = pv.get('product') or {}
+                    prod_url = prod_info.get('url') or ''
+                    hm = re.search(r'/products/([^/?#]+)', prod_url)
+                    if not hm:
+                        continue
+                    handle = hm.group(1)
+                    img_src = (pv.get('image') or {}).get('src') or ''
+                    curr_code = (pv.get('price') or {}).get('currencyCode') or ''
+                    entry = pixel_map.setdefault(handle, {
+                        'title': (prod_info.get('title') or '').strip(),
+                        'images': [],
+                        'currency': curr_code,
+                    })
+                    if img_src and img_src not in entry['images']:
+                        entry['images'].append(img_src)
+    except Exception:
+        pass
+    return pixel_map
+
+
+def _extract_shopify_html_collection(html, source_url, page=1):
+    """
+    Extracts a Shopify collection from HTML using `var meta = {"products": [...]}`
+    combined with Shopify Web Pixels metadata and product card anchors/images in the DOM.
+    """
+    m_meta = re.search(r'var\s+meta\s*=\s*(\{.*?\});', html, re.S)
+    if not m_meta:
+        return None
+    try:
+        meta_obj = json.loads(m_meta.group(1))
+    except Exception:
+        return None
+
+    meta_products = meta_obj.get('products')
+    if not isinstance(meta_products, list) or not meta_products:
+        return None
+
+    card_parser = _ProductLinkCardParser()
+    try:
+        card_parser.feed(html)
+    except Exception:
+        pass
+
+    pixel_map = _extract_web_pixels_products(html)
+
+    curr_match = (
+        re.search(r'Shopify\.currency\s*=\s*\{[^}]*"active"\s*:\s*"([A-Z]{3})"', html)
+        or re.search(r'window\.ShopifyAnalytics\.meta\.currency\s*=\s*[\'"]([A-Z]{3})[\'"]', html)
+        or re.search(r'"currencyCode"\s*:\s*"([A-Z]{3})"', html)
+    )
+    detected_currency = curr_match.group(1) if curr_match else None
+
+    if not source_url or source_url == 'pasted.html':
+        canon = re.search(r'<link[^>]+rel=["\']canonical["\'][^>]+href=["\']([^"\']+)["\']', html, re.I)
+        if canon:
+            source_url = canon.group(1)
+
+    col_handle, domain = _extract_collection_context_from_url(source_url, 'collection', 'shopify')
+    raw_shopify_prods = []
+
+    for mp in meta_products:
+        handle = (mp.get('handle') or '').strip()
+        if not handle:
+            continue
+        card = card_parser.cards.get(handle, {})
+        pixel = pixel_map.get(handle, {})
+        raw_variants = mp.get('variants') or []
+
+        # Derive clean title from pixel, card, or first variant's name ("<Product Title> - <Option>")
+        title = (pixel.get('title') or card.get('title') or '').strip()
+        if not title and raw_variants:
+            first_v_name = (raw_variants[0].get('name') or '').strip()
+            pub_title = (raw_variants[0].get('public_title') or '').strip()
+            if pub_title and first_v_name.endswith(f" - {pub_title}"):
+                title = first_v_name[:-(len(pub_title) + 3)].strip()
+            elif ' - ' in first_v_name:
+                title = first_v_name.split(' - ', 1)[0].strip()
+            else:
+                title = first_v_name
+        if not title:
+            title = handle.replace('-', ' ').title()
+
+        formatted_vars = []
+        for v in raw_variants:
+            raw_price = v.get('price')
+            # Shopify `var meta` stores variant prices in subunits (paise/cents)
+            price_val = (float(raw_price) / 100.0) if isinstance(raw_price, (int, float)) else clean_price(raw_price)
+            v_title = (v.get('public_title') or v.get('name') or 'Default').strip()
+            formatted_vars.append({
+                'title': v_title,
+                'sku': str(v.get('sku') or '').strip(),
+                'price': f"{price_val:.2f}" if price_val is not None else "0.00",
+                'available': True,
+                'option1': v_title,
+            })
+
+        images = []
+        seen_imgs = set()
+        for src in pixel.get('images', []):
+            abs_src = absolute_url(source_url, src)
+            if abs_src and abs_src not in seen_imgs:
+                seen_imgs.add(abs_src)
+                images.append({'src': abs_src, 'alt': title})
+        for im in card.get('images', []):
+            abs_src = absolute_url(source_url, im['src'])
+            if abs_src and abs_src not in seen_imgs:
+                seen_imgs.add(abs_src)
+                images.append({'src': abs_src, 'alt': im.get('alt') or title})
+
+        raw_shopify_prods.append({
+            'id': mp.get('id'),
+            'handle': handle,
+            'title': title,
+            'body_html': '',
+            'vendor': mp.get('vendor') or '',
+            'product_type': mp.get('type') or '',
+            'tags': [],
+            'variants': formatted_vars,
+            'images': images,
+            'options': [],
+        })
+
+    if not raw_shopify_prods:
+        return None
+
+    res = parse_shopify_collection(raw_shopify_prods, col_handle, source_url, domain)
+    if detected_currency:
+        for p in res.get('collection_products', []):
+            p['currency'] = detected_currency
+        res['currency'] = detected_currency
+
+    curr_page = page or 1
+    has_next = card_parser.has_next_page or bool(re.search(rf'[?&]page={curr_page + 1}\b', html))
+    res['has_more'] = has_next
+    res['next_page'] = (curr_page + 1) if has_next else None
+    res['page'] = curr_page
+    res['source_type'] = f"Shopify HTML Collection ({len(raw_shopify_prods)} items, {res.get('total_variants_count', 0)} variants)"
+    return res
+
+
+def _extract_json_ld_collection(scripts_list, source_url):
+    """Extracts multiple products from Schema.org ItemList or multi-Product JSON-LD blocks."""
+    product_objs = []
+    for raw in scripts_list:
+        try:
+            data = json.loads(raw)
+        except Exception:
+            continue
+
+        items = data if isinstance(data, list) else (data.get('@graph', []) if isinstance(data, dict) and isinstance(data.get('@graph'), list) else [data])
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            itype = item.get('@type')
+            if itype in ('Product', 'IndividualProduct'):
+                product_objs.append(item)
+            elif itype == 'ItemList' and isinstance(item.get('itemListElement'), list):
+                for el in item['itemListElement']:
+                    if isinstance(el, dict):
+                        sub = el.get('item') if isinstance(el.get('item'), dict) else el
+                        if isinstance(sub, dict) and sub.get('@type') in ('Product', 'IndividualProduct'):
+                            product_objs.append(sub)
+
+    if len(product_objs) < 2:
+        return None
+
+    formatted = []
+    total_vars = 0
+    for pobj in product_objs:
+        parsed = parse_json_ld_scripts([json.dumps(pobj)], pobj.get('url') or source_url)
+        if parsed and parsed.get('title'):
+            formatted.append(parsed)
+            total_vars += len(parsed.get('variants', []))
+
+    if not formatted:
+        return None
+
+    col_handle, _ = _extract_collection_context_from_url(source_url, 'collection', 'json-ld')
+    primary = dict(formatted[0])
+    primary['is_collection'] = True
+    primary['collection_title'] = col_handle.replace('-', ' ').title()
+    primary['collection_handle'] = col_handle
+    primary['collection_total'] = len(formatted)
+    primary['total_variants_count'] = total_vars
+    primary['collection_products'] = formatted
+    primary['source_type'] = f"Schema.org Collection ({len(formatted)} items, {total_vars} variants)"
+    primary['has_more'] = False
+    primary['next_page'] = None
+    return primary
+
+
+def scrape_ecommerce_product(url=None, raw_html=None, raw_json=None, raw_csv=None, page=None, limit=250):
     """
     Main entry point for scraping an e-commerce product or collection.
     Accepts:
@@ -1031,6 +1404,7 @@ def scrape_ecommerce_product(url=None, raw_html=None, raw_json=None, raw_csv=Non
     - raw_json: User-pasted JSON (e.g. Shopify .json format or Schema.org)
     - raw_csv: User-pasted or uploaded Shopify products export CSV
     - page: Optional 1-indexed page number for chunked collection pagination
+    - limit: Optional page size (default 250)
     """
     url = (url or '').strip()
 
@@ -1044,9 +1418,36 @@ def scrape_ecommerce_product(url=None, raw_html=None, raw_json=None, raw_csv=Non
         try:
             data = json.loads(raw_json)
             if 'product' in data:
-                return parse_shopify_product_dict(data['product'], url or 'pasted-shopify.json')
-            if 'products' in data and data['products']:
-                return parse_shopify_collection(data['products'], 'pasted-collection', url or 'pasted-collection.json', 'pasted')
+                res = parse_shopify_product_dict(data['product'], url or 'pasted-shopify.json')
+                res['has_more'] = False
+                return res
+            if 'products' in data and isinstance(data['products'], list):
+                col_handle, domain = _extract_collection_context_from_url(url, 'pasted-collection', 'pasted')
+                prods = data['products']
+                if not prods:
+                    if page is not None and page > 1:
+                        return {
+                            'success': True,
+                            'is_collection': True,
+                            'title': col_handle.replace('-', ' ').title(),
+                            'collection_title': col_handle.replace('-', ' ').title(),
+                            'collection_handle': col_handle,
+                            'collection_total': 0,
+                            'total_variants_count': 0,
+                            'collection_products': [],
+                            'has_more': False,
+                            'next_page': None,
+                            'page': page,
+                        }
+                    return {'success': False, 'error': 'The JSON payload contains an empty products list.'}
+                res = parse_shopify_collection(prods, col_handle, url or 'pasted-collection.json', domain)
+                req_limit = int(limit or 250)
+                has_more = bool(page is not None and len(prods) >= req_limit)
+                res['has_more'] = has_more
+                res['next_page'] = (page + 1) if has_more else None
+                res['page'] = page or 1
+                res['page_limit'] = req_limit
+                return res
             if isinstance(data, dict) and data.get('@type') in ('Product', 'IndividualProduct'):
                 return parse_json_ld_scripts([raw_json], url or 'pasted-schema.json')
         except Exception as e:
@@ -1054,29 +1455,23 @@ def scrape_ecommerce_product(url=None, raw_html=None, raw_json=None, raw_csv=Non
 
     # 2. If URL is provided, try direct Shopify endpoints (Product or Collection)
     if url and not raw_html:
-        shopify_res = try_shopify_endpoints(url, page=page)
+        shopify_res = try_shopify_endpoints(url, page=page, limit=limit)
         if shopify_res:
             if shopify_res.get('title') or (shopify_res.get('success') and shopify_res.get('is_collection')):
                 return shopify_res
             if not shopify_res.get('success', True) and shopify_res.get('error'):
                 return shopify_res
-        if page is not None and page > 1:
-            return {
-                'success': True,
-                'is_collection': True,
-                'title': 'Collection Complete',
-                'collection_products': [],
-                'collection_total': 0,
-                'total_variants_count': 0,
-                'has_more': False,
-                'next_page': None,
-                'page': page,
-            }
 
     # 3. Fetch HTML if URL provided, or use raw_html
     html = raw_html or ""
     if url and not html:
-        fetched_text, code = http_get(url)
+        fetch_url = url
+        if page is not None and page > 1 and _is_collection_url(url):
+            parsed = urllib.parse.urlparse(url)
+            qp = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
+            qp['page'] = [str(page)]
+            fetch_url = urllib.parse.urlunparse(parsed._replace(query=urllib.parse.urlencode(qp, doseq=True)))
+        fetched_text, code = http_get(fetch_url)
         if code == 200 and fetched_text:
             html = fetched_text
         else:
@@ -1088,6 +1483,37 @@ def scrape_ecommerce_product(url=None, raw_html=None, raw_json=None, raw_csv=Non
     if not html.strip():
         return {'success': False, 'error': 'No content could be retrieved from the provided URL.'}
 
+    # 3b. If HTML reveals a Shopify `.myshopify.com` domain and JSON endpoints haven't succeeded yet, try it
+    if url and not raw_html:
+        m_shop = re.search(r'Shopify\.shop\s*=\s*"([^"]+\.myshopify\.com)"', html)
+        if m_shop:
+            myshopify_host = m_shop.group(1)
+            parsed = urllib.parse.urlparse(url)
+            if myshopify_host and myshopify_host.lower() != (parsed.netloc or '').lower():
+                alt_url = urllib.parse.urlunparse(parsed._replace(scheme='https', netloc=myshopify_host))
+                alt_res = try_shopify_endpoints(alt_url, page=page, limit=limit)
+                if alt_res and (alt_res.get('title') or (alt_res.get('success') and alt_res.get('is_collection'))):
+                    alt_res['source_url'] = url
+                    return alt_res
+
+    # 3c. Check for Shopify collection embedded in HTML (`var meta = {"products": [...]}`)
+    shopify_html_col = _extract_shopify_html_collection(html, url or 'pasted.html', page=page)
+    if shopify_html_col:
+        return shopify_html_col
+
+    if page is not None and page > 1 and _is_collection_url(url):
+        return {
+            'success': True,
+            'is_collection': True,
+            'title': 'Collection Complete',
+            'collection_products': [],
+            'collection_total': 0,
+            'total_variants_count': 0,
+            'has_more': False,
+            'next_page': None,
+            'page': page,
+        }
+
     # 4. Parse HTML using FastMetaHTMLParser
     parser = FastMetaHTMLParser()
     try:
@@ -1095,8 +1521,12 @@ def scrape_ecommerce_product(url=None, raw_html=None, raw_json=None, raw_csv=Non
     except Exception:
         pass
 
-    # 5. Check JSON-LD in HTML
+    # 5. Check JSON-LD in HTML (Collections first, then single Product)
     if parser.json_ld_scripts:
+        json_ld_col = _extract_json_ld_collection(parser.json_ld_scripts, url)
+        if json_ld_col:
+            return json_ld_col
+
         json_ld_res = parse_json_ld_scripts(parser.json_ld_scripts, url)
         if json_ld_res and json_ld_res.get('title'):
             if not json_ld_res.get('images') and parser.images:
