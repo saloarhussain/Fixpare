@@ -94,12 +94,20 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'fixpare_project.wsgi.application'
 
-# Database Configuration (PostgreSQL when DATABASE_URL is set, SQLite otherwise)
+# Database Configuration (PostgreSQL when DATABASE_URL/POSTGRES_URL is set, SQLite otherwise)
 try:
     import dj_database_url
-    if os.environ.get('DATABASE_URL'):
+    _db_url = (
+        os.environ.get('DATABASE_URL')
+        or os.environ.get('POSTGRES_URL')
+        or os.environ.get('POSTGRES_PRISMA_URL')
+        or os.environ.get('NEON_DATABASE_URL')
+        or ''
+    ).strip()
+    if _db_url:
         DATABASES = {
-            'default': dj_database_url.config(
+            'default': dj_database_url.parse(
+                _db_url,
                 conn_max_age=600,
                 conn_health_checks=True,
                 disable_server_side_cursors=True,

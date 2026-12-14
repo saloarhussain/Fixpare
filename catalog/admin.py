@@ -1441,6 +1441,14 @@ class ProductAdmin(admin.ModelAdmin):
         extra_context['quality_grades_list'] = grades
         return super().changelist_view(request, extra_context=extra_context)
 
+    def changeform_view(self, request, object_id=None, form_url='', extra_context=None):
+        import os
+        from django.conf import settings
+        extra_context = extra_context or {}
+        engine = settings.DATABASES.get('default', {}).get('ENGINE', '')
+        extra_context['is_ephemeral_vercel_sqlite'] = bool(os.environ.get('VERCEL')) and ('sqlite3' in engine)
+        return super().changeform_view(request, object_id=object_id, form_url=form_url, extra_context=extra_context)
+
     @admin.display(description='Preview')
     def thumb_display(self, obj):
         img_url = obj.primary_image or ''

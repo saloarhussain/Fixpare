@@ -349,6 +349,19 @@
         </div>
       </div>
 
+      <!-- Ephemeral SQLite on Vercel Warning Banner -->
+      {% if is_ephemeral_vercel_sqlite %}
+      <div id="ephemeralDbWarning" class="p-4 rounded-xl bg-amber-950/50 border border-amber-500/50 text-amber-200 text-xs flex items-start gap-3">
+        <svg class="w-5 h-5 text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"></path></svg>
+        <div>
+          <strong class="font-semibold text-amber-100">Temporary Storage Active on Vercel (Changes Reset on Refresh):</strong>
+          <p class="mt-1 text-amber-200/90 leading-relaxed">
+            This live deployment has no <code class="font-mono bg-black/40 px-1 py-0.5 rounded">DATABASE_URL</code> / <code class="font-mono bg-black/40 px-1 py-0.5 rounded">POSTGRES_URL</code> configured in Vercel Environment Variables, so Django is using temporary <code class="font-mono bg-black/40 px-1 py-0.5 rounded">/tmp/db.sqlite3</code>. Add your Neon PostgreSQL <code class="font-mono bg-black/40 px-1 py-0.5 rounded">DATABASE_URL</code> in Vercel → Settings → Environment Variables and redeploy so variant saves persist permanently.
+          </p>
+        </div>
+      </div>
+      {% endif %}
+
       <!-- Validation Errors Alert Box (if any) -->
       {% if errors %}
       <div id="formValidationErrors" class="p-4 rounded-xl bg-red-950/40 border border-red-500/40 text-red-300 text-xs flex items-start gap-3">
@@ -1561,10 +1574,17 @@ function initVariationsFromTextarea() {
   if (rawText) {
     const items = rawText.replace(/\n/g, ',').split(',').map(s => s.trim()).filter(Boolean);
     if (items.length > 0) {
+      selectedMatrixParts.clear();
+      selectedMatrixColors.clear();
       items.forEach(item => {
         const parsed = parsePartColorVariant(item);
+        const matchedPart = MOBILE_PART_OPTIONS.find(p => p.toLowerCase() === (parsed.part || '').toLowerCase());
+        if (matchedPart) selectedMatrixParts.add(matchedPart);
+        const matchedColor = MOBILE_COLOR_OPTIONS.find(c => c.toLowerCase() === (parsed.color || '').toLowerCase());
+        if (matchedColor) selectedMatrixColors.add(matchedColor);
         addVariationRow(parsed.part, parsed.color, true);
       });
+      if (selectedMatrixColors.size === 0) selectedMatrixColors.add('N/A');
       handleVariationChange();
       renderOptionMatrix();
       return;
