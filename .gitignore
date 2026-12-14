@@ -13,3 +13,7 @@ venv/
 
 # Staticfiles build cache
 *.tsbuildinfo
+
+# Neon local context & config tooling
+.neon
+node_modules/

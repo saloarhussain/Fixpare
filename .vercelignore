@@ -8,3 +8,5 @@ __pycache__/
 .venv/
 venv/
 *.log
+.neon
+node_modules/

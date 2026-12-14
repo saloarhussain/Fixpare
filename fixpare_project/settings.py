@@ -101,7 +101,9 @@ try:
         DATABASES = {
             'default': dj_database_url.config(
                 conn_max_age=600,
-                ssl_require=True
+                conn_health_checks=True,
+                disable_server_side_cursors=True,
+                ssl_require=True,
             )
         }
     else:
