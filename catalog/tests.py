@@ -237,6 +237,70 @@ class CatalogAndSEOTests(TestCase):
         self.assertIn('₹2,03,724', detail_html)
         self.assertNotIn('$2450.00', detail_html)
 
+    def test_admin_product_save_succeeds_with_legacy_size_category_and_all_parts(self):
+        from accounts.models import CustomUser
+
+        superuser = CustomUser.objects.create_superuser(
+            username='fixpare_save_ops',
+            email='save_ops@fixpare.com',
+            password='OpsPassword123!'
+        )
+        legacy_product = Product.objects.create(
+            title='Legacy BGA Kit',
+            slug='legacy-bga-kit',
+            sku='FXP-TLS-BGA1',
+            category=self.category,
+            price=42.00,
+            compare_at_price=55.00,
+            inventory=7,
+            size_category='bracelet',
+            style='classic',
+            karat_metal='Original Service Pack',
+            description='Test legacy choices'
+        )
+        self.client.force_login(superuser)
+
+        all_parts_csv = ', '.join([
+            'Display / N/A', 'OG Display / N/A', 'Back Panel W/C / N/A', 'Body / N/A',
+            'Finger Sensor / N/A', 'On-Off Flex / N/A', 'LCD Flex / N/A', 'CC Board / N/A',
+            'Ringer Set / N/A', 'Battery / N/A', 'Back Panel / N/A', 'Sim Tray / N/A',
+            'Middle Frame / N/A', 'Camera Glass / N/A',
+        ])
+        post_data = {
+            'title': 'Legacy BGA Kit',
+            'slug': 'legacy-bga-kit',
+            'description': 'Test legacy choices',
+            'size_category': 'bracelet',
+            'style': 'classic',
+            'available_sizes': all_parts_csv,
+            'karat_metal': 'Original Service Pack',
+            'available_metals': 'Original Service Pack',
+            'metal_presets': ['Original Service Pack'],
+            'price': '42.00',
+            'compare_at_price': '55.00',
+            'sku': 'FXP-TLS-BGA1',
+            'inventory': '7',
+            'category': str(self.category.id),
+            'is_available': 'on',
+            'images-TOTAL_FORMS': '0',
+            'images-INITIAL_FORMS': '0',
+            'images-MIN_NUM_FORMS': '0',
+            'images-MAX_NUM_FORMS': '1000',
+            'reviews-TOTAL_FORMS': '0',
+            'reviews-INITIAL_FORMS': '0',
+            'reviews-MIN_NUM_FORMS': '0',
+            'reviews-MAX_NUM_FORMS': '1000',
+            '_save': 'Save',
+        }
+        resp = self.client.post(reverse('admin:catalog_product_change', args=[legacy_product.id]), post_data)
+        self.assertEqual(resp.status_code, 302)
+
+        legacy_product.refresh_from_db()
+        self.assertEqual(legacy_product.size_category, 'custom')
+        self.assertEqual(legacy_product.style, 'display')
+        self.assertEqual(len(legacy_product.size_options), 14)
+        self.assertIn('Camera Glass / N/A', legacy_product.size_options)
+
 
 def _make_shopify_products(start_id, count):
     return [

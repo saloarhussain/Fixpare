@@ -342,7 +342,7 @@
 
       <!-- Validation Errors Alert Box (if any) -->
       {% if errors %}
-      <div class="p-4 rounded-xl bg-red-950/40 border border-red-500/40 text-red-300 text-xs flex items-start gap-3">
+      <div id="formValidationErrors" class="p-4 rounded-xl bg-red-950/40 border border-red-500/40 text-red-300 text-xs flex items-start gap-3">
         <svg class="w-5 h-5 text-red-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
         <div>
           <strong class="font-semibold text-red-200">Please correct the following fields before saving:</strong>
@@ -505,7 +505,12 @@
 
                 <!-- Item Option (Colors) -->
                 <div class="space-y-1.5">
-                  <div class="text-[10px] font-mono uppercase tracking-wider text-neutral-400">Item Option (Colors)</div>
+                  <div class="flex items-center justify-between">
+                    <div class="text-[10px] font-mono uppercase tracking-wider text-neutral-400">Item Option (Colors)</div>
+                    <button type="button" onclick="selectAllMatrixColors()" class="text-[11px] font-mono text-emerald-400 hover:text-emerald-300 px-2 py-0.5 rounded hover:bg-emerald-500/10 transition-colors cursor-pointer" style="text-decoration: none !important;">
+                      Select All Colors
+                    </button>
+                  </div>
                   <div id="colorMatrixChips" class="flex flex-wrap gap-1.5"></div>
                 </div>
 
@@ -1181,7 +1186,7 @@ function renderOptionMatrix() {
     const cCount = selectedMatrixColors.size;
     const total = pCount * cCount;
     hint.textContent = total > 0
-      ? `${pCount} part${pCount === 1 ? '' : 's'} × ${cCount} color${cCount === 1 ? '' : 's'} = ${total} variant${total === 1 ? '' : 's'} ready to add`
+      ? `${pCount} part${pCount === 1 ? '' : 's'} × ${cCount} color${cCount === 1 ? '' : 's'} = ${total} variant${total === 1 ? '' : 's'} (click "+ Add Selected Combinations" or "Save Product")`
       : 'Select part(s) and color(s) to generate variants';
   }
 }
@@ -1189,6 +1194,11 @@ function renderOptionMatrix() {
 function selectAllMatrixParts() {
   MOBILE_PART_OPTIONS.forEach(p => selectedMatrixParts.add(p));
   if (selectedMatrixColors.size === 0) selectedMatrixColors.add('N/A');
+  renderOptionMatrix();
+}
+
+function selectAllMatrixColors() {
+  MOBILE_COLOR_OPTIONS.forEach(c => selectedMatrixColors.add(c));
   renderOptionMatrix();
 }
 
@@ -1963,10 +1973,20 @@ document.addEventListener('DOMContentLoaded', () => {
   updateSeoPreview();
   reindexImageRows();
 
-  // Form submit listener: prune any unsaved empty image rows and sanitize indices
+  const errBox = document.getElementById('formValidationErrors');
+  if (errBox) {
+    errBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  // Form submit listener: auto-apply selected matrix chips, sync variants, and prune empty image rows
   const productForm = document.getElementById('{{ opts.model_name }}_form');
   if (productForm) {
     productForm.addEventListener('submit', function() {
+      if (typeof selectedMatrixParts !== 'undefined' && selectedMatrixParts.size > 0) {
+        addSelectedMatrixCombinations();
+      } else {
+        handleVariationChange();
+      }
       const container = document.getElementById('imagesFormsetList');
       if (container) {
         const rows = container.querySelectorAll('.image-inline-row');

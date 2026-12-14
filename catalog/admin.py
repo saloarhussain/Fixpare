@@ -32,6 +32,8 @@ class ProductAdminForm(forms.ModelForm):
         label="Available Quality Grades",
         help_text="Select quality tiers stocked for this phone part."
     )
+    size_category = forms.CharField(required=False)
+    style = forms.CharField(required=False)
 
     class Meta:
         model = Product
@@ -101,6 +103,16 @@ class ProductAdminForm(forms.ModelForm):
         if 'style' in self.fields:
             self.fields['style'].required = False
             self.fields['style'].initial = 'display'
+
+    def clean_size_category(self):
+        val = (self.cleaned_data.get('size_category') or '').strip()
+        valid = {choice[0] for choice in Product.SIZE_CATEGORY_CHOICES}
+        return val if val in valid else 'custom'
+
+    def clean_style(self):
+        val = (self.cleaned_data.get('style') or '').strip()
+        valid = {choice[0] for choice in Product.STYLE_CHOICES}
+        return val if val in valid else 'display'
 
     def clean(self):
         cleaned_data = super().clean()
@@ -926,7 +938,7 @@ class ProductAdmin(admin.ModelAdmin):
             if not sku:
                 sku = f"LUK-SIL-{uuid.uuid4().hex[:6].upper()}"
 
-            size_category = data.get('size_category') or 'ring'
+            size_category = data.get('size_category') or 'custom'
             gemstone = data.get('gemstone') or '5A Flawless Cubic Zirconia (CZ)'
             description = (data.get('description') or '').strip() or f"Handcrafted {title} in authentic 925 Solid Sterling Silver with conflict-free handset stones and signature Luckjary hallmark guarantee."
 
