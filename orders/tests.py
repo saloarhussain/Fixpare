@@ -44,7 +44,8 @@ class OrderManagementSystemTests(TestCase):
         cart_resp = self.client.get(reverse('orders:cart'))
         self.assertEqual(cart_resp.status_code, 200)
         self.assertContains(cart_resp, 'Lumière Teardrop Diamond Solitaire Pendant')
-        self.assertContains(cart_resp, '$1650.00')
+        self.assertContains(cart_resp, '₹1,37,202')
+        self.assertNotContains(cart_resp, '$1650.00')
 
         # Apply coupon
         coupon_resp = self.client.post(reverse('orders:apply_coupon'), {'coupon_code': 'LUCKJARY10'})
@@ -52,7 +53,7 @@ class OrderManagementSystemTests(TestCase):
 
         cart_resp_after = self.client.get(reverse('orders:cart'))
         self.assertContains(cart_resp_after, 'LUCKJARY10 applied')
-        self.assertContains(cart_resp_after, '-$165.00')
+        self.assertContains(cart_resp_after, '-₹13,720')
 
     def test_real_time_customer_tracking_portal(self):
         order = Order.objects.create(

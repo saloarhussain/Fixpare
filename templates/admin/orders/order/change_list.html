@@ -375,7 +375,6 @@
                   </td>
                   <td class="py-3.5 px-4 text-right whitespace-nowrap">
                     <span class="final-price font-bold text-white font-sans text-sm tracking-tight" data-inr="{{ order.total_inr_num }}" data-usd="{{ order.total_usd }}">₹{{ order.total_inr }}</span>
-                    <span class="text-[10px] text-neutral-400 block font-mono">(${{ order.total_usd }})</span>
                   </td>
                   <td class="py-3.5 px-4 text-center whitespace-nowrap">
                     <a href="{{ order.edit_url }}" class="table-action-link inline-flex items-center justify-center px-4 py-1.5 rounded-lg bg-[#171920] hover:bg-[#21242d] border border-[#21242d] text-xs font-semibold text-[#e5e5e5] hover:text-white transition-all shadow-sm" style="text-decoration: none !important;">
@@ -594,7 +593,7 @@
             <!-- Currency Selector Grid -->
             <div>
               <label class="block text-xs font-mono uppercase tracking-[0.16em] text-[#9ca3af] font-semibold mb-3">SELECT ACTIVE CURRENCY:</label>
-              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3" id="settingsCurrencyGrid">
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="settingsCurrencyGrid">
                 <!-- Option 1: INR (Active State) -->
                 <button class="currency-pick-btn currency-card relative group p-3.5 sm:p-4 rounded-lg bg-[#10241b] border-2 border-emerald-500/80 text-center transition-all shadow-[0_0_15px_rgba(16,185,129,0.18)] cursor-pointer" id="curr-btn-INR" data-currency="INR" onclick="updateCurrency('INR')" type="button">
                   <div class="currency-country text-[10px] font-mono tracking-widest text-emerald-400 font-semibold mb-1">IN</div>
@@ -604,15 +603,7 @@
                   <div class="currency-name text-[10px] sm:text-[11px] text-emerald-300 mt-1 text-center font-normal truncate">Indian Rupee</div>
                   <div class="active-dot absolute top-2 right-2 w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#10B981]"></div>
                 </button>
-                <!-- Option 2: USD -->
-                <button class="currency-pick-btn currency-card relative group p-3.5 sm:p-4 rounded-lg bg-[#171920] border border-[#21242d] hover:border-[rgba(255,255,255,0.15)] hover:bg-[#21242d] transition-all text-center cursor-pointer" id="curr-btn-USD" data-currency="USD" onclick="updateCurrency('USD')" type="button">
-                  <div class="currency-country text-[10px] font-mono tracking-widest text-[#9ca3af] group-hover:text-white font-semibold mb-1">US</div>
-                  <div class="currency-symbol text-base sm:text-lg font-semibold text-[#f3f4f6] font-mono flex items-center justify-center gap-1">
-                    <span>$ USD</span>
-                  </div>
-                  <div class="currency-name text-[10px] sm:text-[11px] text-[#9ca3af] mt-1 font-normal truncate">US Dollar</div>
-                </button>
-                <!-- Option 3: EUR -->
+                <!-- Option 2: EUR -->
                 <button class="currency-pick-btn currency-card relative group p-3.5 sm:p-4 rounded-lg bg-[#171920] border border-[#21242d] hover:border-[rgba(255,255,255,0.15)] hover:bg-[#21242d] transition-all text-center cursor-pointer" id="curr-btn-EUR" data-currency="EUR" onclick="updateCurrency('EUR')" type="button">
                   <div class="currency-country text-[10px] font-mono tracking-widest text-[#9ca3af] group-hover:text-white font-semibold mb-1">EU</div>
                   <div class="currency-symbol text-base sm:text-lg font-semibold text-[#f3f4f6] font-mono flex items-center justify-center gap-1">
@@ -653,7 +644,7 @@
               <div class="bg-[#171920] border border-[#21242d] rounded-lg p-4 flex flex-col justify-between">
                 <span class="text-[10px] font-mono uppercase tracking-[0.16em] text-[#9ca3af] font-semibold">PRICE ROUNDING RULE</span>
                 <div class="text-xs font-medium text-[#f3f4f6] mt-2.5 font-mono" id="rounding-telemetry-text">
-                  Standard Luxury Rounding (e.g. ₹3,450 / $42)
+                  Standard Rupee Rounding (e.g. ₹3,450)
                 </div>
               </div>
             </div>
@@ -2985,7 +2976,6 @@ document.addEventListener('DOMContentLoaded', () => {
             <td class="py-3.5 px-4 whitespace-nowrap">${renderOrderFulfillmentBadge(o)}</td>
             <td class="py-3.5 px-4 text-right whitespace-nowrap">
               <span class="final-price font-bold text-white font-sans text-sm tracking-tight" data-inr="${o.total_inr_num}" data-usd="${escapeOrderHtml(o.total_usd)}">₹${escapeOrderHtml(o.total_inr)}</span>
-              <span class="text-[10px] text-neutral-400 block font-mono">($${escapeOrderHtml(o.total_usd)})</span>
             </td>
             <td class="py-3.5 px-4 text-center whitespace-nowrap">
               <a href="${escapeOrderHtml(o.edit_url)}" class="table-action-link inline-flex items-center justify-center px-4 py-1.5 rounded-lg bg-[#171920] hover:bg-[#21242d] border border-[#21242d] text-xs font-semibold text-[#e5e5e5] hover:text-white transition-all shadow-sm" style="text-decoration: none !important;">Edit</a>

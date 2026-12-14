@@ -244,6 +244,15 @@ class Product(models.Model):
         return round(self.price * (Decimal('1.00') - (pct / Decimal('100.00'))), 2)
 
     @property
+    def wholesale_unit_price_inr_num(self):
+        return int(round(float(self.wholesale_unit_price or 0) * 83.1527))
+
+    @property
+    def wholesale_unit_price_inr_display(self):
+        from core.telemetry import format_indian_number
+        return format_indian_number(self.wholesale_unit_price_inr_num)
+
+    @property
     def price_inr_num(self):
         return int(round(float(self.price or 0) * 83.1527))
 

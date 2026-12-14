@@ -88,7 +88,6 @@ a, a *, a:hover, a:focus, a:active { text-decoration: none !important; }
     <div class="card-surface p-4 rounded-xl">
       <span class="text-[11px] font-mono uppercase tracking-wider text-neutral-400">Gross Revenue</span>
       <div class="text-xl sm:text-2xl font-mono font-semibold text-white mt-2">₹{{ total_revenue_inr|default:"0" }}</div>
-      <div class="text-[11px] font-mono text-emerald-400 mt-1">${{ total_revenue|floatformat:2 }}</div>
     </div>
     <div class="card-surface p-4 rounded-xl">
       <span class="text-[11px] font-mono uppercase tracking-wider text-neutral-400">Total Orders</span>
@@ -180,7 +179,7 @@ a, a *, a:hover, a:focus, a:active { text-decoration: none !important; }
               </form>
             </td>
             <td class="py-3.5 px-4 text-right font-mono font-semibold text-white whitespace-nowrap">
-              ${{ ord.total_amount }}
+              ₹{{ ord.total_inr_display }}
             </td>
           </tr>
           {% empty %}

@@ -1,5 +1,6 @@
 from decimal import Decimal
 from catalog.models import Product
+from core.telemetry import USD_TO_INR, format_indian_number
 
 def cart_context(request):
     cart_session = request.session.get('cart', {})
@@ -27,6 +28,7 @@ def cart_context(request):
                 'size': item_info.get('size', 'Standard'),
                 'material': item_info.get('material', product.karat_metal),
                 'line_total': line_total,
+                'line_total_inr_display': format_indian_number(int(round(float(line_total) * USD_TO_INR))),
             })
 
     discount_amount = Decimal('0.00')
@@ -47,5 +49,8 @@ def cart_context(request):
         'cart_subtotal': subtotal,
         'cart_discount': discount_amount,
         'cart_total': final_total,
+        'cart_subtotal_inr': format_indian_number(int(round(float(subtotal) * USD_TO_INR))),
+        'cart_discount_inr': format_indian_number(int(round(float(discount_amount) * USD_TO_INR))),
+        'cart_total_inr': format_indian_number(int(round(float(final_total) * USD_TO_INR))),
         'active_coupon': coupon_code,
     }

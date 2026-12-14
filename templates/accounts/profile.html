@@ -33,7 +33,7 @@
                         <td class="py-3 px-3 font-mono font-bold text-light-primary">#{{ ord.order_number }}</td>
                         <td class="py-3 px-3 font-mono text-light-on-surface-variant">{{ ord.created_at|date:"M d, Y" }}</td>
                         <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface">{{ ord.get_status_display }}</span></td>
-                        <td class="py-3 px-3 text-right font-mono text-light-on-surface" data-usd-price="{{ ord.total_amount }}">${{ ord.total_amount }}</td>
+                        <td class="py-3 px-3 text-right font-mono text-light-on-surface">₹{{ ord.total_inr_display }}</td>
                         <td class="py-3 px-3 text-right"><a href="{% url 'orders:order_detail' ord.order_number %}" class="text-light-primary hover:underline">View →</a></td>
                     </tr>
                     {% empty %}

@@ -869,7 +869,7 @@
                   <label class="block text-xs font-medium text-neutral-300" for="id_price">
                     Client Price (INR ₹) <span class="text-emerald-400">*</span>
                   </label>
-                  <span class="text-[10px] font-mono text-neutral-400" id="usdEquivalent">≈ $0.00 USD</span>
+                  <span class="text-[10px] font-mono text-emerald-400" id="inrStorefrontPreview">Storefront: ₹0</span>
                 </div>
                 <div class="relative flex items-center">
                   <span class="absolute left-3.5 text-neutral-400 font-mono text-sm">₹</span>
@@ -1546,29 +1546,28 @@ function updateSeoPreview() {
 function calculateValuation() {
   const price = parseFloat(document.getElementById('id_price')?.value || 0) || 0;
   const compare = parseFloat(document.getElementById('id_compare_at_price')?.value || 0) || 0;
-  
+  const INR_RATE = 83.1527;
+  const priceInr = Math.round(price * INR_RATE);
+  const compareInr = Math.round(compare * INR_RATE);
+
   // Update KPI displays
   const priceDisplay = document.getElementById('kpi_price_display');
-  const usdDisplay = document.getElementById('kpi_usd_display');
   const compareDisplay = document.getElementById('kpi_compare_display');
-  const usdEquiv = document.getElementById('usdEquivalent');
-  
-  if (priceDisplay) priceDisplay.textContent = Math.round(price).toLocaleString('en-IN');
-  if (compareDisplay) compareDisplay.textContent = Math.round(compare).toLocaleString('en-IN');
-  
-  const usd = (price / 83.5).toFixed(2);
-  if (usdDisplay) usdDisplay.textContent = usd;
-  if (usdEquiv) usdEquiv.textContent = '≈ $' + usd + ' USD';
-  
+  const inrPreview = document.getElementById('inrStorefrontPreview');
+
+  if (priceDisplay) priceDisplay.textContent = priceInr.toLocaleString('en-IN');
+  if (compareDisplay) compareDisplay.textContent = compareInr.toLocaleString('en-IN');
+  if (inrPreview) inrPreview.textContent = 'Storefront: ₹' + priceInr.toLocaleString('en-IN');
+
   const badgeContainer = document.getElementById('savingsBadgeContainer');
   const savingsText = document.getElementById('savingsText');
   const kpiSavingsBadge = document.getElementById('kpi_savings_badge');
-  
+
   if (compare > price && price > 0) {
-    const diff = compare - price;
-    const pct = Math.round((diff / compare) * 100);
+    const diffInr = Math.max(0, compareInr - priceInr);
+    const pct = Math.round(((compare - price) / compare) * 100);
     if (badgeContainer) badgeContainer.style.display = 'flex';
-    if (savingsText) savingsText.textContent = `Client Savings: ₹${Math.round(diff).toLocaleString('en-IN')} (${pct}% OFF Retail)`;
+    if (savingsText) savingsText.textContent = `Client Savings: ₹${diffInr.toLocaleString('en-IN')} (${pct}% OFF Retail)`;
     if (kpiSavingsBadge) {
       kpiSavingsBadge.textContent = `${pct}% OFF RETAIL`;
       kpiSavingsBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 whitespace-nowrap';

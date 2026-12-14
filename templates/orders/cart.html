@@ -32,8 +32,8 @@
                         <button type="submit" name="action" value="increase" class="w-7 h-7 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container cursor-pointer">+</button>
                     </form>
                     <div class="text-right min-w-[80px]">
-                        <div class="font-mono font-bold text-light-on-surface text-sm" data-usd-price="{{ item.line_total }}">${{ item.line_total }}</div>
-                        <div class="text-[10px] font-mono text-light-on-surface-variant" data-usd-price="{{ item.product.price }}">${{ item.product.price }} ea</div>
+                        <div class="font-mono font-bold text-light-on-surface text-sm">₹{{ item.line_total_inr_display }}</div>
+                        <div class="text-[10px] font-mono text-light-on-surface-variant">₹{{ item.product.price_inr_display }} ea</div>
                     </div>
                     <a href="{% url 'orders:remove_from_cart' item.product_id %}" class="text-xs text-light-error hover:underline px-2">Remove</a>
                 </div>
@@ -61,12 +61,12 @@
                 <div class="space-y-2 text-xs pt-2 border-t border-light-outline-variant">
                     <div class="flex justify-between">
                         <span class="text-light-on-surface-variant">Subtotal</span>
-                        <span class="font-mono text-light-on-surface" data-usd-price="{{ cart_subtotal }}">${{ cart_subtotal }}</span>
+                        <span class="font-mono text-light-on-surface">₹{{ cart_subtotal_inr }}</span>
                     </div>
                     {% if cart_discount > 0 %}
                     <div class="flex justify-between text-light-primary">
                         <span>Wholesale Discount</span>
-                        <span class="font-mono">-<span data-usd-price="{{ cart_discount }}">${{ cart_discount }}</span></span>
+                        <span class="font-mono">-₹{{ cart_discount_inr }}</span>
                     </div>
                     {% endif %}
                     <div class="flex justify-between">
@@ -75,7 +75,7 @@
                     </div>
                     <div class="flex justify-between pt-3 border-t border-light-outline-variant text-sm font-bold">
                         <span class="text-light-on-surface">Total Payable</span>
-                        <span class="font-mono text-light-primary text-base" data-usd-price="{{ cart_total }}">${{ cart_total }}</span>
+                        <span class="font-mono text-light-primary text-base">₹{{ cart_total_inr }}</span>
                     </div>
                 </div>
 

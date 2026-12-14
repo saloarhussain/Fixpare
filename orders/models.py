@@ -139,9 +139,29 @@ class Order(models.Model):
     def has_shiprocket_shipment(self):
         return bool(self.shiprocket_shipment_id or self.shiprocket_order_id)
 
+    @property
+    def subtotal_inr_display(self):
+        from core.telemetry import USD_TO_INR, format_indian_number
+        return format_indian_number(int(round(float(self.subtotal or 0) * USD_TO_INR)))
+
+    @property
+    def discount_amount_inr_display(self):
+        from core.telemetry import USD_TO_INR, format_indian_number
+        return format_indian_number(int(round(float(self.discount_amount or 0) * USD_TO_INR)))
+
+    @property
+    def shipping_cost_inr_display(self):
+        from core.telemetry import USD_TO_INR, format_indian_number
+        return format_indian_number(int(round(float(self.shipping_cost or 0) * USD_TO_INR)))
+
+    @property
+    def total_inr_display(self):
+        from core.telemetry import USD_TO_INR, format_indian_number
+        return format_indian_number(int(round(float(self.total_amount or 0) * USD_TO_INR)))
+
     def __str__(self):
         label = self.shop_name or self.full_name
-        return f"{self.order_number} - {label} (${self.total_amount})"
+        return f"{self.order_number} - {label} (₹{self.total_inr_display})"
 
 
 class OrderItem(models.Model):
@@ -160,6 +180,11 @@ class OrderItem(models.Model):
         if self.unit_price is None:
             return Decimal('0.00')
         return self.unit_price * (self.quantity or 1)
+
+    @property
+    def line_total_inr_display(self):
+        from core.telemetry import USD_TO_INR, format_indian_number
+        return format_indian_number(int(round(float(self.line_total or 0) * USD_TO_INR)))
 
     def __str__(self):
         return f"{self.quantity}x {self.product_name} in {self.order.order_number}"

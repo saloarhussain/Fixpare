@@ -168,14 +168,74 @@ class CatalogAndSEOTests(TestCase):
         self.product.refresh_from_db()
         self.assertTrue(self.product.is_featured)
 
-        # 5. Export CSV
+        # 5. Export CSV (INR only, no USD column)
         csv_resp = self.client.get(reverse('admin:catalog_product_export_csv') + f'?ids={self.product.id}')
         self.assertEqual(csv_resp.status_code, 200)
         self.assertEqual(csv_resp['Content-Type'], 'text/csv; charset=utf-8')
         csv_body = csv_resp.content.decode('utf-8-sig')
         self.assertIn('SKU,Title,Category', csv_body)
+        self.assertIn('Unit Price (INR),Compare At (INR)', csv_body)
+        self.assertNotIn('USD', csv_body)
         self.assertIn(self.product.sku, csv_body)
-        self.assertIn('2280.00', csv_body)
+        self.assertIn('189588', csv_body)
+
+    def test_no_dollar_prices_rendered_in_admin_oms_or_storefront(self):
+        from accounts.models import CustomUser
+        from orders.models import Order, OrderItem
+
+        superuser = CustomUser.objects.create_superuser(
+            username='fixpare_inr_ops',
+            email='inr_ops@fixpare.com',
+            password='OpsPassword123!'
+        )
+        order = Order.objects.create(
+            order_number='FXP-202612-INRTEST',
+            email='shop@fixpare.com',
+            full_name='Rajesh Verma',
+            shipping_street='10 Lamington Rd',
+            shipping_city='Mumbai',
+            shipping_state='Maharashtra',
+            shipping_zip='400007',
+            subtotal=100.00,
+            total_amount=100.00,
+        )
+        OrderItem.objects.create(
+            order=order,
+            product=self.product,
+            product_name=self.product.title,
+            product_sku=self.product.sku,
+            unit_price=100.00,
+            quantity=1,
+        )
+
+        self.client.force_login(superuser)
+
+        prod_change = self.client.get(reverse('admin:catalog_product_change', args=[self.product.id])).content.decode('utf-8')
+        self.assertNotIn('USD', prod_change)
+        self.assertIn('inrStorefrontPreview', prod_change)
+
+        prod_list = self.client.get(reverse('admin:catalog_product_changelist')).content.decode('utf-8')
+        self.assertNotIn('Unit Price ($ USD)', prod_list)
+        self.assertIn('Unit Price (INR ₹)', prod_list)
+
+        admin_home = self.client.get(reverse('admin:index')).content.decode('utf-8')
+        self.assertNotIn('dashTotalSalesUsd', admin_home)
+        self.assertNotIn('dashAovUsd', admin_home)
+
+        order_list = self.client.get(reverse('admin:orders_order_changelist')).content.decode('utf-8')
+        self.assertNotIn('$ USD', order_list)
+
+        order_change = self.client.get(reverse('admin:orders_order_change', args=[order.id])).content.decode('utf-8')
+        self.assertIn('₹8,315', order_change)
+        self.assertNotIn('$100.00', order_change)
+
+        oms_dash = self.client.get(reverse('orders:oms_dashboard')).content.decode('utf-8')
+        self.assertIn('₹8,315', oms_dash)
+        self.assertNotIn('$100.00', oms_dash)
+
+        detail_html = self.client.get(reverse('catalog:product_detail', kwargs={'slug': self.product.slug})).content.decode('utf-8')
+        self.assertIn('₹2,03,724', detail_html)
+        self.assertNotIn('$2450.00', detail_html)
 
 
 def _make_shopify_products(start_id, count):

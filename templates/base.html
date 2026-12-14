@@ -378,7 +378,7 @@
         <div class="min-w-0 flex-1">
           <div class="font-title text-body-md font-semibold text-light-on-surface truncate">{{ item.product.title }}</div>
           <div class="font-mono text-mono-sm text-light-on-surface-variant">{{ item.material }} • Qty {{ item.quantity }}</div>
-          <div class="font-mono text-body-sm font-semibold text-light-primary mt-1" data-usd-price="{{ item.line_total }}">${{ item.line_total }}</div>
+          <div class="font-mono text-body-sm font-semibold text-light-primary mt-1">₹{{ item.line_total_inr_display }}</div>
         </div>
       </div>
       {% empty %}
@@ -388,7 +388,7 @@
     <div class="pt-4 border-t border-light-surface-container space-y-3">
       <div class="flex justify-between font-mono text-mono-md">
         <span class="text-light-on-surface-variant">Subtotal</span>
-        <span class="text-light-on-surface font-semibold tabular-nums" data-usd-price="{{ cart_subtotal|default:0 }}">${{ cart_subtotal|default:"0.00" }}</span>
+        <span class="text-light-on-surface font-semibold tabular-nums">₹{{ cart_subtotal_inr|default:"0" }}</span>
       </div>
       <a href="{% url 'orders:cart' %}" class="block w-full text-center py-2.5 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-md hover:border-light-primary">View Full Cart</a>
       <a href="{% url 'orders:checkout' %}" class="block w-full text-center py-2.5 rounded bg-light-primary hover:bg-light-primary-container text-light-on-primary font-label text-label-md">Proceed to Checkout →</a>

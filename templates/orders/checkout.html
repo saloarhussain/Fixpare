@@ -96,19 +96,19 @@
                             <div class="font-semibold text-light-on-surface truncate">{{ item.quantity }}× {{ item.product.title }}</div>
                             <div class="text-[10px] font-mono text-light-on-surface-variant">{{ item.material }}</div>
                         </div>
-                        <span class="font-mono text-light-on-surface shrink-0" data-usd-price="{{ item.line_total }}">${{ item.line_total }}</span>
+                        <span class="font-mono text-light-on-surface shrink-0">₹{{ item.line_total_inr_display }}</span>
                     </div>
                     {% endfor %}
                 </div>
                 <div class="pt-3 border-t border-light-outline-variant space-y-2 text-xs">
-                    <div class="flex justify-between"><span class="text-light-on-surface-variant">Subtotal</span><span class="font-mono text-light-on-surface" data-usd-price="{{ cart_subtotal }}">${{ cart_subtotal }}</span></div>
+                    <div class="flex justify-between"><span class="text-light-on-surface-variant">Subtotal</span><span class="font-mono text-light-on-surface">₹{{ cart_subtotal_inr }}</span></div>
                     {% if cart_discount > 0 %}
-                    <div class="flex justify-between text-light-primary"><span>Discount</span><span class="font-mono">-<span data-usd-price="{{ cart_discount }}">${{ cart_discount }}</span></span></div>
+                    <div class="flex justify-between text-light-primary"><span>Discount</span><span class="font-mono">-₹{{ cart_discount_inr }}</span></div>
                     {% endif %}
                     <div class="flex justify-between"><span class="text-light-on-surface-variant">Express Courier</span><span class="font-mono text-light-primary">Free</span></div>
                     <div class="flex justify-between pt-2 border-t border-light-outline-variant text-base font-bold">
                         <span class="text-light-on-surface">Total</span>
-                        <span class="font-mono text-light-primary" data-usd-price="{{ cart_total }}">${{ cart_total }}</span>
+                        <span class="font-mono text-light-primary">₹{{ cart_total_inr }}</span>
                     </div>
                 </div>
                 <button type="submit" class="w-full py-3.5 rounded-xl bg-light-primary hover:bg-light-primary-container text-light-on-primary font-semibold text-sm  transition cursor-pointer" >

@@ -15,7 +15,7 @@
             <div><span class="text-light-on-surface-variant block">Status</span><span class="text-light-on-surface font-semibold">{{ order.get_status_display }}</span></div>
             <div><span class="text-light-on-surface-variant block">Payment</span><span class="text-light-primary font-mono">{{ order.get_payment_status_display }}</span></div>
             <div><span class="text-light-on-surface-variant block">Shop</span><span class="text-light-on-surface">{{ order.shop_name|default:order.full_name }}</span></div>
-            <div><span class="text-light-on-surface-variant block">Total</span><span class="font-mono text-light-on-surface font-bold" data-usd-price="{{ order.total_amount }}">${{ order.total_amount }}</span></div>
+            <div><span class="text-light-on-surface-variant block">Total</span><span class="font-mono text-light-on-surface font-bold">₹{{ order.total_inr_display }}</span></div>
         </div>
         <div class="pt-4 border-t border-light-outline-variant space-y-2.5">
             {% for it in order.items.all %}
@@ -24,7 +24,7 @@
                     <div class="font-semibold text-light-on-surface">{{ it.quantity }}× {{ it.product_name }}</div>
                     <div class="text-[10px] font-mono text-light-on-surface-variant">{{ it.product_sku }} • {{ it.selected_material }}</div>
                 </div>
-                <span class="font-mono text-light-on-surface" data-usd-price="{{ it.line_total }}">${{ it.line_total }}</span>
+                <span class="font-mono text-light-on-surface">₹{{ it.line_total_inr_display }}</span>
             </div>
             {% endfor %}
         </div>

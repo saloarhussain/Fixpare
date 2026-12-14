@@ -900,6 +900,8 @@ class ProductAdmin(admin.ModelAdmin):
             price = data.get('price')
             if not price:
                 return JsonResponse({'status': 'error', 'message': 'Price is required.'}, status=400)
+            if (data.get('price_currency') or '').upper() == 'INR':
+                price = round(float(price) / 83.1527, 2)
             
             category_id = data.get('category')
             category = None
@@ -912,6 +914,8 @@ class ProductAdmin(admin.ModelAdmin):
             if compare_price and str(compare_price).strip():
                 try:
                     compare_price = float(compare_price)
+                    if (data.get('price_currency') or '').upper() == 'INR':
+                        compare_price = round(compare_price / 83.1527, 2)
                 except ValueError:
                     compare_price = None
             else:
@@ -1069,8 +1073,8 @@ class ProductAdmin(admin.ModelAdmin):
         writer = csv.writer(response)
         writer.writerow([
             'ID', 'SKU', 'Title', 'Category', 'Device Brand', 'Quality Grade',
-            'Part & Color Variants', 'Unit Price (USD)', 'Unit Price (INR)',
-            'Compare At (USD)', 'Inventory', 'Active', 'Featured',
+            'Part & Color Variants', 'Unit Price (INR)', 'Compare At (INR)',
+            'Inventory', 'Active', 'Featured',
         ])
         for p in qs:
             writer.writerow([
@@ -1081,9 +1085,8 @@ class ProductAdmin(admin.ModelAdmin):
                 p.collection.name if p.collection else '',
                 p.karat_metal,
                 p.available_sizes,
-                f'{p.price:.2f}',
                 p.price_inr_num,
-                f'{p.compare_at_price:.2f}' if p.compare_at_price else '',
+                p.compare_at_price_inr_num if p.compare_at_price else '',
                 p.inventory,
                 'Yes' if p.is_available else 'No',
                 'Yes' if p.is_featured else 'No',
@@ -1213,8 +1216,8 @@ class ProductAdmin(admin.ModelAdmin):
         writer = csv.writer(response)
         writer.writerow([
             'ID', 'SKU', 'Title', 'Category', 'Device Brand', 'Quality Grade',
-            'Part & Color Variants', 'Unit Price (USD)', 'Unit Price (INR)',
-            'Compare At (USD)', 'Inventory', 'Active', 'Featured',
+            'Part & Color Variants', 'Unit Price (INR)', 'Compare At (INR)',
+            'Inventory', 'Active', 'Featured',
         ])
         for p in qs:
             writer.writerow([
@@ -1225,9 +1228,8 @@ class ProductAdmin(admin.ModelAdmin):
                 p.collection.name if p.collection else '',
                 p.karat_metal,
                 p.available_sizes,
-                f'{p.price:.2f}',
                 p.price_inr_num,
-                f'{p.compare_at_price:.2f}' if p.compare_at_price else '',
+                p.compare_at_price_inr_num if p.compare_at_price else '',
                 p.inventory,
                 'Yes' if p.is_available else 'No',
                 'Yes' if p.is_featured else 'No',
@@ -1350,8 +1352,8 @@ class ProductAdmin(admin.ModelAdmin):
         writer = csv.writer(response)
         writer.writerow([
             'ID', 'SKU', 'Title', 'Category', 'Device Brand', 'Quality Grade',
-            'Part & Color Variants', 'Unit Price (USD)', 'Unit Price (INR)',
-            'Compare At (USD)', 'Inventory', 'Active', 'Featured',
+            'Part & Color Variants', 'Unit Price (INR)', 'Compare At (INR)',
+            'Inventory', 'Active', 'Featured',
         ])
         for p in qs:
             writer.writerow([
@@ -1362,9 +1364,8 @@ class ProductAdmin(admin.ModelAdmin):
                 p.collection.name if p.collection else '',
                 p.karat_metal,
                 p.available_sizes,
-                f'{p.price:.2f}',
                 p.price_inr_num,
-                f'{p.compare_at_price:.2f}' if p.compare_at_price else '',
+                p.compare_at_price_inr_num if p.compare_at_price else '',
                 p.inventory,
                 'Yes' if p.is_available else 'No',
                 'Yes' if p.is_featured else 'No',

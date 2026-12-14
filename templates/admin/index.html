@@ -197,7 +197,7 @@
 </div>
 <div class="mt-3 sm:mt-4 mb-3">
 <div class="text-2xl sm:text-3xl font-mono font-semibold text-white tracking-tight break-words">
-              ₹<span id="dashTotalSalesInr">{{ total_revenue_inr|default:"0" }}</span> <span class="text-xs sm:text-sm font-sans font-normal text-neutral-400">($<span id="dashTotalSalesUsd">{{ total_revenue|default:"0.00" }}</span>)</span>
+              ₹<span id="dashTotalSalesInr">{{ total_revenue_inr|default:"0" }}</span>
 </div>
 </div>
 <div class="flex items-center gap-1.5 text-[11px] text-emerald-400/90 font-medium pt-2 border-t border-obsidian-700/50">
@@ -245,7 +245,7 @@
 </div>
 <div class="mt-3 sm:mt-4 mb-3">
 <div class="text-2xl sm:text-3xl font-mono font-semibold text-white tracking-tight break-words">
-              ₹<span id="dashAovInr">{{ avg_aov_inr|default:"0" }}</span> <span class="text-xs font-sans text-neutral-400">($<span id="dashAovUsd">{{ avg_aov|default:"0.00" }}</span>)</span>
+              ₹<span id="dashAovInr">{{ avg_aov_inr|default:"0" }}</span>
 </div>
 </div>
 <div class="pt-2 border-t border-obsidian-700/50 text-[11px] text-neutral-400">
@@ -437,7 +437,6 @@
 </td>
 <td class="py-3.5 px-4 text-right whitespace-nowrap">
 <span class="font-bold text-white font-sans text-sm tracking-tight">₹{{ order.total_inr }}</span>
-<span class="text-[10px] text-neutral-400 block font-mono">(${{ order.total_usd }})</span>
 </td>
 </tr>
 {% empty %}
@@ -682,11 +681,9 @@ Edit <span>→</span>
       };
 
       setTxt('dashTotalSalesInr', d.total_revenue_inr);
-      setTxt('dashTotalSalesUsd', d.total_revenue);
       setTxt('dashTotalOrders', d.total_orders);
       setTxt('dashOrdersToFulfill', d.unfulfilled_count);
       setTxt('dashAovInr', d.avg_aov_inr);
-      setTxt('dashAovUsd', d.avg_aov);
       setTxt('dashPendingPillCount', d.unfulfilled_count);
       setTxt('dashUnfulfilledHeadingCount', d.unfulfilled_count);
       setTxt('quicklinkProductsCount', d.total_products);
@@ -721,7 +718,6 @@ Edit <span>→</span>
               <td class="py-3.5 px-4 whitespace-nowrap">${statusBadgeHtml(o)}</td>
               <td class="py-3.5 px-4 text-right whitespace-nowrap">
                 <span class="font-bold text-white font-sans text-sm tracking-tight">₹${escapeDashboardHtml(o.total_inr)}</span>
-                <span class="text-[10px] text-neutral-400 block font-mono">($${escapeDashboardHtml(o.total_usd)})</span>
               </td>
             </tr>
           `).join('');

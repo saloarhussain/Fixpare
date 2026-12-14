@@ -767,20 +767,20 @@
             <div class="nested-surface p-3.5 rounded-lg space-y-2 font-mono text-xs border border-obsidian-700/60 bg-obsidian-850/90">
               <div class="flex items-center justify-between text-neutral-400">
                 <span>Subtotal</span>
-                <span class="text-neutral-200">${{ original.subtotal|floatformat:2|default:"0.00" }}</span>
+                <span class="text-neutral-200">₹{{ original.subtotal_inr_display|default:"0" }}</span>
               </div>
               <div class="flex items-center justify-between text-neutral-400">
                 <span>Discount</span>
-                <span class="text-emerald-400">-${{ original.discount_amount|floatformat:2|default:"0.00" }}</span>
+                <span class="text-emerald-400">-₹{{ original.discount_amount_inr_display|default:"0" }}</span>
               </div>
               <div class="flex items-center justify-between text-neutral-400">
                 <span>Shipping</span>
-                <span class="text-emerald-400 font-medium">${{ original.shipping_cost|floatformat:2|default:"0.00" }}</span>
+                <span class="text-emerald-400 font-medium">₹{{ original.shipping_cost_inr_display|default:"0" }}</span>
               </div>
               <div class="flex items-center justify-between pt-2.5 border-t border-obsidian-700/60 text-sm font-semibold">
                 <span class="text-white">Total Paid</span>
                 <div class="text-right">
-                  <span class="text-white">${{ original.total_amount|floatformat:2|default:"0.00" }}</span>
+                  <span class="text-white">₹{{ original.total_inr_display|default:"0" }}</span>
                 </div>
               </div>
             </div>

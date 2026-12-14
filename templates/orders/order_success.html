@@ -16,7 +16,7 @@
 
         <div class="p-4 rounded-xl bg-light-surface-container-low border border-light-outline-variant text-left text-xs space-y-2">
             <div class="flex justify-between"><span class="text-light-on-surface-variant">Repair Shop / Buyer</span><span class="text-light-on-surface font-semibold">{{ order.shop_name|default:order.full_name }}</span></div>
-            <div class="flex justify-between"><span class="text-light-on-surface-variant">Total Settled</span><span class="font-mono text-light-primary font-bold" data-usd-price="{{ order.total_amount }}">${{ order.total_amount }}</span></div>
+            <div class="flex justify-between"><span class="text-light-on-surface-variant">Total Settled</span><span class="font-mono text-light-primary font-bold">₹{{ order.total_inr_display }}</span></div>
             <div class="flex justify-between"><span class="text-light-on-surface-variant">Dispatch Address</span><span class="text-light-on-surface text-right max-w-xs">{{ order.formatted_shipping_address }}</span></div>
         </div>
 

@@ -678,12 +678,12 @@ button, button *, button:hover, button:focus {
 
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
               <div>
-                <label class="block font-medium text-neutral-200 mb-1.5">Unit Price ($ USD) <span class="text-emerald-400">*</span></label>
-                <input type="number" id="quickAddPrice" name="price" required min="1" step="0.01" placeholder="89.00" class="w-full bg-obsidian-900 border border-obsidian-700 rounded-xl px-3 py-2.5 text-white font-mono focus:border-emerald-500 focus:outline-none transition-colors">
+                <label class="block font-medium text-neutral-200 mb-1.5">Unit Price (INR ₹) <span class="text-emerald-400">*</span></label>
+                <input type="number" id="quickAddPrice" name="price" required min="1" step="0.01" placeholder="2499" class="w-full bg-obsidian-900 border border-obsidian-700 rounded-xl px-3 py-2.5 text-white font-mono focus:border-emerald-500 focus:outline-none transition-colors">
               </div>
               <div>
-                <label class="block font-medium text-neutral-200 mb-1.5">Compare At ($)</label>
-                <input type="number" id="quickAddComparePrice" name="compare_at_price" min="1" step="0.01" placeholder="112.00" class="w-full bg-obsidian-900 border border-obsidian-700 rounded-xl px-3 py-2.5 text-white font-mono focus:border-emerald-500 focus:outline-none transition-colors">
+                <label class="block font-medium text-neutral-200 mb-1.5">Compare At (INR ₹)</label>
+                <input type="number" id="quickAddComparePrice" name="compare_at_price" min="1" step="0.01" placeholder="3199" class="w-full bg-obsidian-900 border border-obsidian-700 rounded-xl px-3 py-2.5 text-white font-mono focus:border-emerald-500 focus:outline-none transition-colors">
               </div>
               <div class="col-span-2 sm:col-span-1">
                 <label class="block font-medium text-neutral-200 mb-1.5">Initial Stock</label>
@@ -1266,7 +1266,7 @@ button, button *, button:hover, button:focus {
       }
 
       const formData = new FormData(form);
-      const payload = {};
+      const payload = { price_currency: 'INR' };
       formData.forEach((val, key) => { payload[key] = val; });
 
       try {

@@ -56,9 +56,9 @@
   <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-surface-container">
     <div class="flex items-baseline justify-between gap-2">
       <div class="flex items-baseline gap-2">
-        <span class="font-mono text-title-lg text-light-on-surface font-semibold tabular-nums" data-usd-price="{{ prod.price }}">${{ prod.price }}</span>
+        <span class="font-mono text-title-lg text-light-on-surface font-semibold tabular-nums">₹{{ prod.price_inr_display }}</span>
         {% if prod.compare_at_price %}
-        <span class="font-mono text-mono-sm text-light-on-surface-variant line-through tabular-nums" data-usd-price="{{ prod.compare_at_price }}">${{ prod.compare_at_price }}</span>
+        <span class="font-mono text-mono-sm text-light-on-surface-variant line-through tabular-nums">₹{{ prod.compare_at_price_inr_display }}</span>
         {% endif %}
       </div>
       <span class="px-2 py-0.5 rounded bg-light-tertiary-container text-light-on-tertiary-container font-mono text-mono-sm tabular-nums">{{ prod.wholesale_min_qty }}+ pcs: -{{ prod.wholesale_discount_pct }}%</span>
