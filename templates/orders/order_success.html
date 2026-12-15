@@ -15,6 +15,9 @@
         </div>
 
         <div class="p-4 rounded-xl bg-light-surface-container-low border border-light-outline-variant text-left text-xs space-y-2">
+            {% if order.invoice_number %}
+            <div class="flex justify-between"><span class="text-light-on-surface-variant">Tax Invoice No.</span><span class="font-mono text-light-primary font-bold">{{ order.invoice_number }}</span></div>
+            {% endif %}
             <div class="flex justify-between"><span class="text-light-on-surface-variant">Repair Shop / Buyer</span><span class="text-light-on-surface font-semibold">{{ order.shop_name|default:order.full_name }}</span></div>
             <div class="flex justify-between"><span class="text-light-on-surface-variant">Total Settled</span><span class="font-mono text-light-primary font-bold">₹{{ order.total_inr_display }}</span></div>
             <div class="flex justify-between"><span class="text-light-on-surface-variant">Dispatch Address</span><span class="text-light-on-surface text-right max-w-xs">{{ order.formatted_shipping_address }}</span></div>
@@ -22,6 +25,7 @@
 
         <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
             <a href="{% url 'orders:order_tracking_direct' order.order_number %}" class="px-5 py-2.5 rounded-xl bg-light-primary text-light-on-primary font-semibold text-xs " >Track Shipment Live →</a>
+            <a href="{% url 'orders:order_invoice' order.order_number %}" class="px-5 py-2.5 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface text-xs font-semibold hover:border-light-primary">Print Tax Invoice</a>
             <a href="{% url 'catalog:product_list' %}" class="px-5 py-2.5 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface text-xs font-medium">Order More Parts</a>
         </div>
     </div>

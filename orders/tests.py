@@ -413,3 +413,40 @@ class ShiprocketAutomationTests(TestCase):
         self.assertEqual(staff_resp.status_code, 200)
         self.assertEqual(staff_resp.json()['status'], 'ok')
         mock_exec.assert_called_once_with(order, 'dispatch')
+
+
+class SequentialInvoiceSeriesTests(TestCase):
+    def test_sequential_order_and_invoice_series_and_view(self):
+        from orders.models import Order, get_indian_financial_year_code
+        import datetime
+
+        fy = get_indian_financial_year_code(datetime.date.today())
+        ym = datetime.datetime.now().strftime('%Y%m')
+
+        o1 = Order.objects.create(
+            email='shop1@example.com',
+            full_name='Shop One',
+            shipping_street='Main Rd',
+            shipping_city='Mumbai',
+            shipping_state='Maharashtra',
+            shipping_zip='400001',
+            total_amount='50.00',
+        )
+        o2 = Order.objects.create(
+            email='shop2@example.com',
+            full_name='Shop Two',
+            shipping_street='Link Rd',
+            shipping_city='Delhi',
+            shipping_state='Delhi',
+            shipping_zip='110005',
+            total_amount='75.00',
+        )
+        self.assertEqual(o1.order_number, f"FXP-{ym}-0001")
+        self.assertEqual(o2.order_number, f"FXP-{ym}-0002")
+        self.assertEqual(o1.invoice_number, f"FXP/{fy}/0001")
+        self.assertEqual(o2.invoice_number, f"FXP/{fy}/0002")
+
+        resp = self.client.get(reverse('orders:order_invoice', kwargs={'order_number': o1.order_number}))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, o1.invoice_number)
+        self.assertContains(resp, o1.order_number)

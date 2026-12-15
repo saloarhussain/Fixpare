@@ -94,7 +94,7 @@ class OrderAdmin(admin.ModelAdmin):
         'created_display'
     )
     list_filter = ('status', 'payment_status', 'warehouse', 'carrier', 'gift_wrapping', 'created_at')
-    search_fields = ('order_number', 'full_name', 'email', 'tracking_number', 'shipping_street', 'shipping_city')
+    search_fields = ('order_number', 'invoice_number', 'full_name', 'email', 'tracking_number', 'shipping_street', 'shipping_city')
     inlines = [OrderItemInline, OrderStatusUpdateInline]
     actions = [
         'dispatch_via_shiprocket',
@@ -266,6 +266,8 @@ class OrderAdmin(admin.ModelAdmin):
     def get_readonly_fields(self, request, obj=None):
         base_readonly = [
             'order_number',
+            'invoice_number',
+            'invoice_date',
             'customer_profile_card',
             'subtotal',
             'shipping_cost',
@@ -311,16 +313,28 @@ class OrderAdmin(admin.ModelAdmin):
                 obj.order_number
             )
 
+        invoice_html = ""
+        if getattr(obj, 'invoice_number', None):
+            invoice_html = format_html(
+                '<div style="font-family:monospace; font-size:0.75rem; color:#34d399; margin-top:4px;">'
+                'TAX INVOICE: <strong>{}</strong> &nbsp;|&nbsp; '
+                '<a href="/order/invoice/{}/" target="_blank" style="color:#10b981; text-decoration:none; font-weight:600;">Print GST Invoice ↗</a>'
+                '</div>',
+                obj.invoice_number,
+                obj.order_number
+            )
+
         return format_html(
             '<div class="lux-order-banner-widget">'
                 '<div class="lux-banner-top">'
                     '<div class="lux-banner-ref-wrap">'
                         '<span class="lux-banner-tag">FIXPARE B2B PARTS ORDER</span>'
                         '<div class="lux-banner-ordernum">{}</div>'
+                        '{}'
                     '</div>'
                     '<div class="lux-banner-amount-wrap">'
                         '<span class="lux-banner-tag">SETTLED AMOUNT</span>'
-                        '<div class="lux-banner-amount">${:,.2f}</div>'
+                        '<div class="lux-banner-amount">₹{}</div>'
                     '</div>'
                 '</div>'
                 '<div class="lux-banner-meta">'
@@ -333,7 +347,8 @@ class OrderAdmin(admin.ModelAdmin):
                 '{}'
             '</div>',
             obj.order_number,
-            obj.total_amount,
+            mark_safe(invoice_html),
+            obj.total_inr_display,
             badge_cls,
             status_label,
             mark_safe(pay_html),

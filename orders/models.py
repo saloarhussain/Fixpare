@@ -1,9 +1,47 @@
-from django.db import models
+from django.db import IntegrityError, models, transaction
 from django.conf import settings
 from decimal import Decimal
 from catalog.models import Product
-import uuid
+import re
 import datetime
+
+
+def get_indian_financial_year_code(dt=None):
+    """Return Indian Financial Year short code (e.g. '26-27' for Apr 2026 - Mar 2027)."""
+    target = dt or datetime.date.today()
+    start_year = target.year if target.month >= 4 else (target.year - 1)
+    end_year = (start_year + 1) % 100
+    return f"{start_year % 100:02d}-{end_year:02d}"
+
+
+def _next_sequential_code(field_name, prefix):
+    """Scan existing sequential numeric suffixes for `prefix` and return max + 1."""
+    max_seq = 0
+    existing_vals = Order.objects.filter(**{f"{field_name}__startswith": prefix}).values_list(field_name, flat=True)
+    for val in existing_vals:
+        suffix = (val or '')[len(prefix):]
+        if suffix and re.fullmatch(r'\d+', suffix):
+            num = int(suffix)
+            if num > max_seq:
+                max_seq = num
+    return max_seq + 1
+
+
+def generate_next_order_number(dt=None, offset=0):
+    """Generate sequential monthly order reference: FXP-YYYYMM-0001."""
+    now = dt or datetime.datetime.now()
+    prefix = f"FXP-{now.strftime('%Y%m')}-"
+    seq = _next_sequential_code('order_number', prefix) + offset
+    return f"{prefix}{seq:04d}"
+
+
+def generate_next_invoice_number(dt=None, offset=0):
+    """Generate sequential GST-compliant financial-year tax invoice: FXP/26-27/0001."""
+    now = dt or datetime.datetime.now()
+    fy_code = get_indian_financial_year_code(now)
+    prefix = f"FXP/{fy_code}/"
+    seq = _next_sequential_code('invoice_number', prefix) + offset
+    return f"{prefix}{seq:04d}"
 
 
 def ensure_orders_migrated():
@@ -48,6 +86,8 @@ class Order(models.Model):
     ]
 
     order_number = models.CharField(max_length=32, unique=True, editable=False)
+    invoice_number = models.CharField(max_length=32, unique=True, null=True, blank=True, editable=False, verbose_name="Invoice Number")
+    invoice_date = models.DateField(null=True, blank=True, verbose_name="Invoice Date")
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='orders')
 
     # Repair shop & contact information
@@ -115,13 +155,31 @@ class Order(models.Model):
         ordering = ['-created_at']
 
     def save(self, *args, **kwargs):
-        if not self.order_number:
-            now = datetime.datetime.now()
-            rand_code = uuid.uuid4().hex[:6].upper()
-            self.order_number = f"FXP-{now.strftime('%Y%m')}-{rand_code}"
+        now = datetime.datetime.now()
         if not self.estimated_delivery and self.status in ['PENDING', 'PROCESSING', 'SHIPPED']:
             self.estimated_delivery = datetime.date.today() + datetime.timedelta(days=2)
-        super().save(*args, **kwargs)
+        if not self.invoice_date:
+            self.invoice_date = self.created_at.date() if self.created_at else datetime.date.today()
+
+        auto_order = not self.order_number
+        auto_invoice = not self.invoice_number
+
+        for attempt in range(5):
+            if auto_order:
+                self.order_number = generate_next_order_number(now, offset=attempt)
+            if auto_invoice:
+                self.invoice_number = generate_next_invoice_number(now, offset=attempt)
+            try:
+                with transaction.atomic():
+                    super().save(*args, **kwargs)
+                return
+            except IntegrityError:
+                if (not auto_order and not auto_invoice) or attempt == 4:
+                    raise
+                if auto_order:
+                    self.order_number = ''
+                if auto_invoice:
+                    self.invoice_number = ''
 
     @property
     def status_step_index(self):

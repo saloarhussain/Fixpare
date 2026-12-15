@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+  @media print {
+    header, footer, nav.breadcrumb-nav, .no-print { display: none !important; }
+    body { background: #ffffff !important; color: #111827 !important; }
+    .invoice-sheet { border: none !important; box-shadow: none !important; margin: 0 !important; padding: 0 !important; }
+  }
+</style>
+
+<div class="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-5">
+  <div class="no-print flex flex-wrap items-center justify-between gap-3">
+    <a href="{% url 'orders:order_detail' order.order_number %}" class="text-xs font-mono text-light-on-surface-variant hover:text-light-primary">← Back to Order #{{ order.order_number }}</a>
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="window.print()" class="px-4 py-2 rounded-lg bg-light-primary text-light-on-primary text-xs font-semibold cursor-pointer hover:bg-light-primary-container transition-colors">
+        Print / Save Tax Invoice PDF
+      </button>
+    </div>
+  </div>
+
+  <section class="invoice-sheet bg-white border border-light-outline-variant rounded-2xl p-6 sm:p-10 space-y-8 shadow-sm text-light-on-surface">
+    <!-- Top Header -->
+    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-6 pb-6 border-b border-light-outline-variant">
+      <div class="space-y-1.5">
+        <span class="font-mono text-[11px] uppercase tracking-widest text-light-primary font-semibold">Tax Invoice • B2B Wholesale</span>
+        <h1 class="font-headline text-2xl sm:text-3xl text-light-on-surface tracking-tight">FIXPARE B2B PARTS SUPPLY</h1>
+        {% if order.warehouse %}
+        <p class="text-xs text-light-on-surface-variant">
+          Dispatch Hub: <strong class="text-light-on-surface">{{ order.warehouse.name }}</strong> ({{ order.warehouse.code }})<br>
+          {{ order.warehouse.address }}, {{ order.warehouse.city }}, {{ order.warehouse.state }} - {{ order.warehouse.pincode }}
+          {% if order.warehouse.gst_number %}<br><span class="font-mono">Supplier GSTIN: {{ order.warehouse.gst_number }}</span>{% endif %}
+        </p>
+        {% else %}
+        <p class="text-xs text-light-on-surface-variant">
+          Fixpare Central Fulfillment Hub • India
+        </p>
+        {% endif %}
+      </div>
+
+      <div class="sm:text-right space-y-1.5 font-mono text-xs bg-light-surface-container-low border border-light-outline-variant rounded-xl p-4">
+        <div>
+          <span class="text-[10px] uppercase text-light-on-surface-variant block">Invoice Number</span>
+          <strong class="text-base text-light-primary font-bold">{{ order.invoice_number }}</strong>
+        </div>
+        <div>
+          <span class="text-[10px] uppercase text-light-on-surface-variant block">Order Reference</span>
+          <span class="text-light-on-surface font-semibold">#{{ order.order_number }}</span>
+        </div>
+        <div class="flex sm:justify-end gap-4 pt-1 border-t border-light-outline-variant text-[11px]">
+          <span>Date: <strong>{{ order.invoice_date|date:"d M Y"|default:order.created_at|date:"d M Y" }}</strong></span>
+          <span>Status: <strong>{{ order.get_payment_status_display }}</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bill To / Ship To -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
+      <div class="p-4 rounded-xl bg-light-surface-container-low border border-light-outline-variant space-y-1">
+        <span class="font-mono text-[10px] uppercase tracking-wider text-light-on-surface-variant block">Billed &amp; Shipped To</span>
+        <div class="text-sm font-bold text-light-on-surface">{{ order.shop_name|default:order.full_name }}</div>
+        {% if order.shop_name %}<div class="text-light-on-surface-variant">Attn: {{ order.full_name }}</div>{% endif %}
+        <div class="text-light-on-surface-variant">{{ order.formatted_shipping_address }}</div>
+        {% if order.phone %}<div class="font-mono text-light-on-surface-variant">Phone: {{ order.phone }}</div>{% endif %}
+        {% if order.email %}<div class="text-light-on-surface-variant">Email: {{ order.email }}</div>{% endif %}
+        {% if order.gst_number %}<div class="font-mono font-semibold text-light-primary pt-1">Buyer GSTIN: {{ order.gst_number }}</div>{% endif %}
+      </div>
+
+      <div class="p-4 rounded-xl bg-light-surface-container-low border border-light-outline-variant space-y-1">
+        <span class="font-mono text-[10px] uppercase tracking-wider text-light-on-surface-variant block">Dispatch &amp; Settlement</span>
+        <div><span class="text-light-on-surface-variant">Payment Method:</span> <strong>{{ order.payment_method }}</strong></div>
+        <div><span class="text-light-on-surface-variant">Fulfillment:</span> <strong>{{ order.get_status_display }}</strong></div>
+        <div><span class="text-light-on-surface-variant">Carrier:</span> <strong>{{ order.carrier }}</strong></div>
+        {% if order.tracking_number %}
+        <div><span class="text-light-on-surface-variant">AWB / Tracking:</span> <strong class="font-mono">{{ order.tracking_number }}</strong></div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Line Items Table -->
+    <div class="overflow-x-auto border border-light-outline-variant rounded-xl">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-light-surface-container-low border-b border-light-outline-variant font-mono text-[10px] uppercase text-light-on-surface-variant">
+          <tr>
+            <th class="py-3 px-4">#</th>
+            <th class="py-3 px-4">Part Description &amp; SKU</th>
+            <th class="py-3 px-4">Variant / Grade</th>
+            <th class="py-3 px-4 text-right">Qty</th>
+            <th class="py-3 px-4 text-right">Unit Rate</th>
+            <th class="py-3 px-4 text-right">Line Total</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-light-surface-container">
+          {% for it in order.items.all %}
+          <tr>
+            <td class="py-3 px-4 font-mono text-light-on-surface-variant">{{ forloop.counter }}</td>
+            <td class="py-3 px-4">
+              <div class="font-semibold text-light-on-surface">{{ it.product_name }}</div>
+              {% if it.product_sku %}<div class="font-mono text-[10px] text-light-on-surface-variant">SKU: {{ it.product_sku }}</div>{% endif %}
+            </td>
+            <td class="py-3 px-4 text-light-on-surface-variant">{{ it.selected_size }} • {{ it.selected_material }}</td>
+            <td class="py-3 px-4 text-right font-mono">{{ it.quantity }}</td>
+            <td class="py-3 px-4 text-right font-mono">₹{{ it.unit_price_inr_display }}</td>
+            <td class="py-3 px-4 text-right font-mono font-semibold">₹{{ it.line_total_inr_display }}</td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" class="py-6 text-center text-light-on-surface-variant">No line items recorded.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Totals Summary -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-6 pt-2">
+      <div class="text-[11px] text-light-on-surface-variant max-w-md space-y-1">
+        <p><strong class="text-light-on-surface">Warranty &amp; QC Declaration:</strong> Bench-fixture &amp; ESD tested parts supplied under Fixpare 6-Month DOA warranty on pre-installation test terms.</p>
+        <p class="font-mono">Computer-generated tax invoice for sequential series {{ order.invoice_number }}.</p>
+      </div>
+
+      <div class="w-full sm:w-72 space-y-2 text-xs font-mono bg-light-surface-container-low border border-light-outline-variant rounded-xl p-4">
+        <div class="flex justify-between"><span class="text-light-on-surface-variant">Subtotal</span><span>₹{{ order.subtotal_inr_display }}</span></div>
+        {% if order.discount_amount > 0 %}
+        <div class="flex justify-between text-success"><span>Discount</span><span>-₹{{ order.discount_amount_inr_display }}</span></div>
+        {% endif %}
+        <div class="flex justify-between"><span class="text-light-on-surface-variant">Shipping</span><span>₹{{ order.shipping_cost_inr_display }}</span></div>
+        <div class="flex justify-between pt-2 border-t border-light-outline-variant text-sm font-bold text-light-on-surface">
+          <span>Grand Total</span>
+          <span class="text-light-primary">₹{{ order.total_inr_display }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

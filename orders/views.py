@@ -372,6 +372,21 @@ def order_detail(request, order_number):
     })
 
 
+def order_invoice(request, order_number):
+    """Render printable B2B Tax Invoice for any real order with sequential invoice series."""
+    order = get_object_or_404(Order.objects.select_related('warehouse', 'user'), order_number=order_number)
+    if order.user:
+        if not request.user.is_authenticated or (order.user != request.user and not request.user.is_staff):
+            messages.error(request, "Please sign in as the order owner or staff to view this Tax Invoice.")
+            return redirect('accounts:login')
+    if not order.invoice_number:
+        order.save()
+    return render(request, 'orders/order_invoice.html', {
+        'order': order,
+        'meta_title': f"Tax Invoice {order.invoice_number} | Fixpare",
+    })
+
+
 # --- Customer Real-Time Order Tracking Portal ---
 
 def order_tracking(request, order_number=None):

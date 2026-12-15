@@ -10,7 +10,14 @@ from core.models import ContactInquiry, StorefrontThemeSettings
 
 
 class Command(BaseCommand):
-    help = 'Seed Fixpare B2B phone parts catalog, repair shop partners, and sample wholesale orders.'
+    help = 'Seed Fixpare B2B phone parts catalog and repair shop partners.'
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            '--with-demo-orders',
+            action='store_true',
+            help='Also seed sample demo orders (disabled by default so only real orders use invoice series).',
+        )
 
     def handle(self, *args, **options):
         self.stdout.write("Seeding Fixpare B2B Phone Parts Supply database...")
@@ -436,8 +443,8 @@ class Command(BaseCommand):
             defaults={'discount_percent': 15, 'is_percent': True, 'min_spend': Decimal('200.00'), 'active': True, 'description': '15% Off Wholesale Orders $200+'}
         )
 
-        # 7. Sample Wholesale Orders (only if empty so repeated runs don't duplicate)
-        if Order.objects.count() == 0:
+        # 7. Sample Wholesale Orders (only when explicitly requested via --with-demo-orders)
+        if options.get('with_demo_orders') and Order.objects.count() == 0:
             sample_orders = [
                 ('FXP-202612-884102', shop_users[0], 'PENDING', 'PAID', 'B2B UPI / NetBanking / Card', 'Mumbai', 'Maharashtra', '400004', 'Shop 14, Lamington Road Electronics Market', [(created_products[0], 3), (created_products[5], 5)]),
                 ('FXP-202612-884103', shop_users[1], 'PROCESSING', 'PAID', 'Net-15 Partner Credit', 'New Delhi', 'Delhi', '110005', 'Gaffar Market, Karol Bagh, Shop 42B', [(created_products[1], 2), (created_products[7], 6)]),

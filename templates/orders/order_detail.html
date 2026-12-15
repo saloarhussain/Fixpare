@@ -2,12 +2,18 @@
 
 {% block content %}
 <div class="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-6">
-    <div class="flex items-center justify-between border-b border-light-outline-variant pb-4">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-light-outline-variant pb-4">
         <div>
-            <span class="text-[11px] font-mono uppercase text-light-primary">Order #{{ order.order_number }}</span>
+            <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono uppercase">
+                <span class="text-light-primary font-bold">Order #{{ order.order_number }}</span>
+                {% if order.invoice_number %}<span class="px-2 py-0.5 rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface">Invoice: {{ order.invoice_number }}</span>{% endif %}
+            </div>
             <h1 class="font-serif text-3xl text-light-on-surface mt-1">Wholesale Dispatch Details</h1>
         </div>
-        <a href="{% url 'orders:order_tracking_direct' order.order_number %}" class="px-4 py-2 rounded-lg bg-light-primary text-light-on-primary text-xs font-semibold" >Live Tracking →</a>
+        <div class="flex items-center gap-2">
+            <a href="{% url 'orders:order_invoice' order.order_number %}" class="px-4 py-2 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface text-xs font-semibold hover:border-light-primary">Tax Invoice ↗</a>
+            <a href="{% url 'orders:order_tracking_direct' order.order_number %}" class="px-4 py-2 rounded-lg bg-light-primary text-light-on-primary text-xs font-semibold" >Live Tracking →</a>
+        </div>
     </div>
 
     <div class="card-surface rounded-2xl p-6 space-y-4">

@@ -74,6 +74,8 @@ def serialize_order_summary(order):
     return {
         'id': order.id,
         'order_number': order.order_number,
+        'invoice_number': getattr(order, 'invoice_number', '') or '',
+        'invoice_url': f"/order/invoice/{order.order_number}/",
         'date_display': date_display,
         'time_display': time_display,
         'full_name': display_name or order.full_name,
@@ -95,7 +97,7 @@ def serialize_order_summary(order):
         'primary_item_title': primary_item_title,
         'item_count': item_count,
         'edit_url': f"/admin/orders/order/{order.id}/change/",
-        'search_blob': f"{order.full_name} {getattr(order, 'shop_name', '')} {order.email} {order.order_number} {primary_item_title} {order.tracking_number or ''}".lower(),
+        'search_blob': f"{order.full_name} {getattr(order, 'shop_name', '')} {order.email} {order.order_number} {getattr(order, 'invoice_number', '') or ''} {primary_item_title} {order.tracking_number or ''}".lower(),
     }
 
 

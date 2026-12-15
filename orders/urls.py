@@ -17,6 +17,7 @@ urlpatterns = [
     path('checkout/resolve-warehouse/', views.resolve_checkout_warehouse, name='resolve_checkout_warehouse'),
     path('order/confirmed/<str:order_number>/', views.order_success, name='order_success'),
     path('order/view/<str:order_number>/', views.order_detail, name='order_detail'),
+    path('order/invoice/<str:order_number>/', views.order_invoice, name='order_invoice'),
 
     # Real-Time Customer Tracking Portal
     path('track/', views.order_tracking, name='order_tracking'),
