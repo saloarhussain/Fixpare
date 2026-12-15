@@ -51,15 +51,15 @@
                     </div>
                     <div>
                         <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">City *</label>
-                        <input type="text" name="city" required value="{{ default_address.city|default:'' }}" class="w-full glass-input rounded-lg px-3 py-2 text-xs">
+                        <input id="checkoutCityInput" type="text" name="city" required value="{{ default_address.city|default:'' }}" class="w-full glass-input rounded-lg px-3 py-2 text-xs">
                     </div>
                     <div>
                         <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">State *</label>
-                        <input type="text" name="state_province" required value="{{ default_address.state_province|default:'' }}" class="w-full glass-input rounded-lg px-3 py-2 text-xs">
+                        <input id="checkoutStateInput" type="text" name="state_province" required value="{{ default_address.state_province|default:'' }}" class="w-full glass-input rounded-lg px-3 py-2 text-xs">
                     </div>
                     <div>
                         <label class="block text-[11px] font-mono uppercase text-light-on-surface-variant mb-1">PIN / Postal Code *</label>
-                        <input type="text" name="postal_code" required value="{{ default_address.postal_code|default:'' }}" class="w-full glass-input rounded-lg px-3 py-2 text-xs font-mono">
+                        <input id="checkoutPostalInput" type="text" name="postal_code" required value="{{ default_address.postal_code|default:'' }}" class="w-full glass-input rounded-lg px-3 py-2 text-xs font-mono">
                     </div>
                     <input type="hidden" name="country" value="{{ default_address.country|default:'India' }}">
                 </div>
@@ -111,6 +111,28 @@
                         <span class="font-mono text-light-primary">₹{{ cart_total_inr }}</span>
                     </div>
                 </div>
+                <div id="checkoutWarehouseCard" class="rounded-xl p-3.5 bg-light-surface-container-low border border-light-outline-variant space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-mono uppercase tracking-wider text-light-on-surface-variant">Assigned Dispatch Hub</span>
+                        <span id="checkoutEtaBadge" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold {% if initial_is_rapid %}bg-success-container text-on-success-container{% else %}bg-light-secondary-container text-light-on-secondary-container{% endif %}">
+                            {% if initial_is_rapid %}60-Min Rapid Local{% else %}Same-Day Air Dispatch{% endif %}
+                        </span>
+                    </div>
+                    <div id="checkoutWarehouseName" class="font-semibold text-xs text-light-on-surface">
+                        {% if initial_warehouse %}{{ initial_warehouse.name }} <span class="font-mono text-light-primary">({{ initial_warehouse.code }})</span>{% else %}Fixpare Central Parts Hub{% endif %}
+                    </div>
+                    <div id="checkoutWarehouseMeta" class="text-[11px] text-light-on-surface-variant">
+                        {% if initial_warehouse %}
+                            {% if initial_is_rapid %}
+                                Rapid local runner dispatch from {{ initial_warehouse.city }} ({{ initial_warehouse.pincode }}) for urgent repairs.
+                            {% else %}
+                                Dispatches from {{ initial_warehouse.city }} ({{ initial_warehouse.pincode }}) · Cutoff {{ initial_warehouse.cutoff_time|default:"5:00 PM IST" }}.
+                            {% endif %}
+                        {% else %}
+                            Enter your PIN code to match the nearest warehouse hub.
+                        {% endif %}
+                    </div>
+                </div>
                 <button type="submit" class="w-full py-3.5 rounded-xl bg-light-primary hover:bg-light-primary-container text-light-on-primary font-semibold text-sm  transition cursor-pointer" >
                     Place Wholesale Order →
                 </button>
@@ -118,4 +140,65 @@
         </aside>
     </form>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+    const pinInput = document.getElementById('checkoutPostalInput');
+    const cityInput = document.getElementById('checkoutCityInput');
+    const stateInput = document.getElementById('checkoutStateInput');
+    const etaBadge = document.getElementById('checkoutEtaBadge');
+    const whName = document.getElementById('checkoutWarehouseName');
+    const whMeta = document.getElementById('checkoutWarehouseMeta');
+    const endpoint = "{% url 'orders:resolve_checkout_warehouse' %}";
+
+    if (!pinInput || !whName) return;
+
+    if (!pinInput.value.trim()) {
+        const savedPin = localStorage.getItem('fixpare_pincode');
+        const savedCity = localStorage.getItem('fixpare_city');
+        if (savedPin) pinInput.value = savedPin;
+        if (cityInput && !cityInput.value.trim() && savedCity) cityInput.value = savedCity;
+    }
+
+    let timer = null;
+    async function refreshHub() {
+        const params = new URLSearchParams({
+            pincode: pinInput.value.trim(),
+            city: cityInput ? cityInput.value.trim() : '',
+            state: stateInput ? stateInput.value.trim() : '',
+        });
+        try {
+            const resp = await fetch(endpoint + '?' + params.toString());
+            const data = await resp.json();
+            if (!data || data.status !== 'ok' || !data.warehouse) return;
+            const wh = data.warehouse;
+            whName.innerHTML = `${wh.name} <span class="font-mono text-light-primary">(${wh.code})</span>`;
+            if (data.is_rapid_60_min) {
+                etaBadge.textContent = '60-Min Rapid Local';
+                etaBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-success-container text-on-success-container';
+                whMeta.textContent = `Rapid local runner dispatch from ${wh.city} (${wh.pincode}) for urgent repairs.`;
+            } else {
+                etaBadge.textContent = 'Same-Day Air Dispatch';
+                etaBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-light-secondary-container text-light-on-secondary-container';
+                whMeta.textContent = `Dispatches from ${wh.city} (${wh.pincode}) · Cutoff ${wh.cutoff_time}.`;
+            }
+        } catch (e) {}
+    }
+
+    function scheduleRefresh() {
+        clearTimeout(timer);
+        timer = setTimeout(refreshHub, 220);
+    }
+
+    pinInput.addEventListener('input', scheduleRefresh);
+    if (cityInput) cityInput.addEventListener('input', scheduleRefresh);
+    if (stateInput) stateInput.addEventListener('input', scheduleRefresh);
+
+    if (pinInput.value.trim() || (cityInput && cityInput.value.trim())) {
+        refreshHub();
+    }
+})();
+</script>
 {% endblock %}

@@ -99,25 +99,88 @@ class Warehouse(models.Model):
         return tokens
 
     def matches_pincode(self, raw_pincode):
+        return self._pincode_match_score(raw_pincode) > 0
+
+    def _pincode_match_score(self, raw_pincode):
         pin = re.sub(r'\s+', '', str(raw_pincode or ''))
         if not pin:
-            return False
+            return 0
+        best = 0
         for token in self.get_serviceable_tokens():
             if len(token) <= 4:
                 if pin.startswith(token):
-                    return True
+                    best = max(best, 300 + len(token))
             elif pin == token:
-                return True
-        return False
+                best = max(best, 400 + len(token))
+        return best
+
+    def routing_score(self, raw_pincode='', city='', state=''):
+        """Score warehouse fit: exact pin (400+) > prefix pin (300+) > city (200) > state (100)."""
+        pin_score = self._pincode_match_score(raw_pincode)
+        if pin_score:
+            return pin_score, 'pincode'
+        c = (city or '').strip().lower()
+        if c and self.city and c == self.city.strip().lower():
+            return 200, 'city'
+        s = (state or '').strip().lower()
+        if s and self.state and s == self.state.strip().lower():
+            return 100, 'state'
+        return 0, ''
 
     @classmethod
-    def match_for_pincode(cls, raw_pincode):
-        """Return the best active warehouse matching the given pincode (or None)."""
+    def match_for_pincode(cls, raw_pincode, city='', state=''):
+        """Return the highest-specificity active warehouse matching pincode, city, or state (or None)."""
         active = list(cls.objects.filter(is_active=True))
+        best_wh = None
+        best_key = None
         for wh in active:
-            if wh.matches_pincode(raw_pincode):
-                return wh
-        return None
+            score, _ = wh.routing_score(raw_pincode, city=city, state=state)
+            if score <= 0:
+                continue
+            rank_key = (
+                score,
+                1 if wh.supports_60_min_dispatch else 0,
+                1 if wh.is_primary else 0,
+                -int(wh.display_order or 0),
+            )
+            if best_key is None or rank_key > best_key:
+                best_key = rank_key
+                best_wh = wh
+        return best_wh
+
+    @classmethod
+    def resolve_for_order(cls, raw_pincode='', city='', state=''):
+        """Return (warehouse, match_reason, is_rapid_60_min) with primary/active fallback."""
+        active = list(cls.objects.filter(is_active=True))
+        if not active:
+            return None, 'none', False
+
+        best_wh = None
+        best_reason = ''
+        best_score = 0
+        best_key = None
+        for wh in active:
+            score, reason = wh.routing_score(raw_pincode, city=city, state=state)
+            if score <= 0:
+                continue
+            rank_key = (
+                score,
+                1 if wh.supports_60_min_dispatch else 0,
+                1 if wh.is_primary else 0,
+                -int(wh.display_order or 0),
+            )
+            if best_key is None or rank_key > best_key:
+                best_key = rank_key
+                best_wh = wh
+                best_reason = reason
+                best_score = score
+
+        if best_wh:
+            is_rapid = bool(best_wh.supports_60_min_dispatch and best_score >= 200)
+            return best_wh, best_reason, is_rapid
+
+        primary = next((w for w in active if w.is_primary), None) or active[0]
+        return primary, 'primary_fallback', False
 
     def __str__(self):
         return f"{self.name} ({self.code})"

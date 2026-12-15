@@ -220,10 +220,8 @@ def checkout(request):
         matched_warehouse = None
         try:
             from core.models import Warehouse
-            matched_warehouse = (
-                Warehouse.match_for_pincode(zip_code)
-                or Warehouse.objects.filter(is_active=True, is_primary=True).first()
-                or Warehouse.objects.filter(is_active=True).first()
+            matched_warehouse, _, _ = Warehouse.resolve_for_order(
+                zip_code, city=city, state=state
             )
         except Exception:
             matched_warehouse = None
@@ -297,10 +295,58 @@ def checkout(request):
 
         return redirect('orders:order_success', order_number=order.order_number)
 
+    initial_warehouse = None
+    initial_reason = 'none'
+    initial_is_rapid = False
+    try:
+        from core.models import Warehouse
+        init_pin = getattr(default_address, 'postal_code', '') or ''
+        init_city = getattr(default_address, 'city', '') or ''
+        init_state = getattr(default_address, 'state_province', '') or ''
+        initial_warehouse, initial_reason, initial_is_rapid = Warehouse.resolve_for_order(
+            init_pin, city=init_city, state=init_state
+        )
+    except Exception:
+        pass
+
     return render(request, 'orders/checkout.html', {
         'saved_addresses': saved_addresses,
         'default_address': default_address,
+        'initial_warehouse': initial_warehouse,
+        'initial_reason': initial_reason,
+        'initial_is_rapid': initial_is_rapid,
         'meta_title': 'B2B Express Checkout | Fixpare',
+    })
+
+
+def resolve_checkout_warehouse(request):
+    """JSON endpoint returning the assigned warehouse and 60-min dispatch eligibility."""
+    pin = (request.GET.get('pincode') or '').strip()
+    city = (request.GET.get('city') or '').strip()
+    state = (request.GET.get('state') or '').strip()
+    try:
+        from core.models import Warehouse
+        wh, reason, is_rapid = Warehouse.resolve_for_order(pin, city=city, state=state)
+    except Exception:
+        wh, reason, is_rapid = None, 'none', False
+
+    if not wh:
+        return JsonResponse({'status': 'ok', 'warehouse': None, 'reason': reason, 'is_rapid_60_min': False})
+
+    return JsonResponse({
+        'status': 'ok',
+        'reason': reason,
+        'is_rapid_60_min': is_rapid,
+        'warehouse': {
+            'id': wh.pk,
+            'name': wh.name,
+            'code': wh.code,
+            'city': wh.city,
+            'state': wh.state,
+            'pincode': wh.pincode,
+            'cutoff_time': wh.cutoff_time or '5:00 PM IST',
+            'supports_60_min_dispatch': wh.supports_60_min_dispatch,
+        },
     })
 
 def order_success(request, order_number):

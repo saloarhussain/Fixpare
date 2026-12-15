@@ -777,3 +777,65 @@ class WarehouseManagementTests(TestCase):
         self.assertTrue(wh.is_primary)
         self.assertTrue(wh.is_active)
         self.assertEqual(Warehouse.objects.filter(is_primary=True).count(), 1)
+
+    def test_specificity_ranked_routing_and_checkout_resolve_endpoint(self):
+        from core.models import Warehouse
+
+        mumbai = Warehouse.objects.filter(pincode='400001').first()
+        self.assertIsNotNone(mumbai)
+
+        thane = Warehouse.objects.create(
+            name='Thane Ghodbunder Hub',
+            city='Thane',
+            state='Maharashtra',
+            pincode='400601',
+            serviceable_pincodes='400601, 4006',
+            supports_60_min_dispatch=True,
+            is_active=True,
+            is_primary=False,
+        )
+        pune = Warehouse.objects.create(
+            name='Pune Pimpri Hub',
+            city='Pune',
+            state='Maharashtra',
+            pincode='411018',
+            serviceable_pincodes='411018',
+            supports_60_min_dispatch=True,
+            is_active=True,
+            is_primary=False,
+        )
+
+        # Exact pincode 400601 and 4-digit prefix 4006 must beat Mumbai's 3-digit prefix 400
+        wh_exact, reason_exact, rapid_exact = Warehouse.resolve_for_order('400601', city='Thane', state='Maharashtra')
+        self.assertEqual(wh_exact.pk, thane.pk)
+        self.assertEqual(reason_exact, 'pincode')
+        self.assertTrue(rapid_exact)
+
+        wh_prefix4, reason_p4, rapid_p4 = Warehouse.resolve_for_order('400607', city='Thane', state='Maharashtra')
+        self.assertEqual(wh_prefix4.pk, thane.pk)
+        self.assertEqual(reason_p4, 'pincode')
+        self.assertTrue(rapid_p4)
+
+        # City fallback matches Pune even if pincode isn't listed
+        wh_city, reason_city, rapid_city = Warehouse.resolve_for_order('411001', city='Pune', state='Maharashtra')
+        self.assertEqual(wh_city.pk, pune.pk)
+        self.assertEqual(reason_city, 'city')
+        self.assertTrue(rapid_city)
+
+        # State fallback matches Maharashtra before non-Maharashtra, and is not 60-min rapid
+        wh_state, reason_state, rapid_state = Warehouse.resolve_for_order('431001', city='Aurangabad', state='Maharashtra')
+        self.assertEqual(wh_state.state, 'Maharashtra')
+        self.assertEqual(reason_state, 'state')
+        self.assertFalse(rapid_state)
+
+        # Checkout JSON endpoint returns matched hub & rapid flag
+        resp = self.client.get(reverse('orders:resolve_checkout_warehouse'), {
+            'pincode': '400601',
+            'city': 'Thane',
+            'state': 'Maharashtra',
+        })
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(data['status'], 'ok')
+        self.assertTrue(data['is_rapid_60_min'])
+        self.assertEqual(data['warehouse']['id'], thane.pk)

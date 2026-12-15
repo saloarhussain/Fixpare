@@ -14,6 +14,7 @@ urlpatterns = [
 
     # Checkout & Success
     path('checkout/', views.checkout, name='checkout'),
+    path('checkout/resolve-warehouse/', views.resolve_checkout_warehouse, name='resolve_checkout_warehouse'),
     path('order/confirmed/<str:order_number>/', views.order_success, name='order_success'),
     path('order/view/<str:order_number>/', views.order_detail, name='order_detail'),
 
