@@ -890,3 +890,59 @@ class WarehouseManagementTests(TestCase):
         self.assertEqual(api_resp.status_code, 200)
         api_data = api_resp.json()
         self.assertEqual(api_data['sales_series']['daily']['total_orders'], 1)
+
+    def test_dashboard_warehouse_earnings_and_performance(self):
+        from core.models import Warehouse
+
+        self.client.force_login(self.superuser)
+        mumbai = Warehouse.objects.filter(pincode='400001').first()
+        delhi = Warehouse.objects.filter(pincode='110005').first()
+
+        Order.objects.create(
+            order_number='FXP-WH-1',
+            email='a@shop.in',
+            full_name='Shop A',
+            shipping_street='1 St',
+            shipping_city='Mumbai',
+            shipping_state='Maharashtra',
+            shipping_zip='400001',
+            warehouse=mumbai,
+            status='DELIVERED',
+            payment_status='PAID',
+            subtotal=300.00,
+            total_amount=300.00,
+        )
+        Order.objects.create(
+            order_number='FXP-WH-2',
+            email='b@shop.in',
+            full_name='Shop B',
+            shipping_street='2 St',
+            shipping_city='New Delhi',
+            shipping_state='Delhi',
+            shipping_zip='110005',
+            warehouse=delhi,
+            status='PENDING',
+            payment_status='PAID',
+            subtotal=100.00,
+            total_amount=100.00,
+        )
+
+        telemetry = get_atelier_live_telemetry(summary_only=False)
+        wp = telemetry['warehouse_performance']
+        by_id = {row['id']: row for row in wp['warehouses']}
+        self.assertEqual(by_id[mumbai.pk]['orders_count'], 1)
+        self.assertEqual(by_id[mumbai.pk]['fulfillment_rate'], 100)
+        self.assertEqual(by_id[mumbai.pk]['share_pct'], 75)
+        self.assertEqual(by_id[delhi.pk]['orders_count'], 1)
+        self.assertEqual(by_id[delhi.pk]['fulfillment_rate'], 0)
+        self.assertEqual(by_id[delhi.pk]['share_pct'], 25)
+
+        dash_resp = self.client.get(reverse('admin:index'))
+        self.assertEqual(dash_resp.status_code, 200)
+        self.assertContains(dash_resp, 'Warehouse Earnings &amp; Performance')
+        self.assertContains(dash_resp, 'Mumbai Central Hub')
+        self.assertContains(dash_resp, '75% share')
+
+        api_resp = self.client.get(reverse('admin_live_telemetry'))
+        self.assertEqual(api_resp.status_code, 200)
+        self.assertIn('warehouse_performance', api_resp.json())

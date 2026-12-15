@@ -235,6 +235,83 @@ def get_sales_series():
     }
 
 
+def get_warehouse_performance():
+    """Return earnings, order counts, and fulfillment performance per warehouse."""
+    from core.models import Warehouse
+    from orders.models import Order
+
+    valid_paid_q = Q(orders__payment_status='PAID') & ~Q(orders__status='CANCELLED')
+    non_cancelled_q = ~Q(orders__status='CANCELLED')
+    fulfilled_q = Q(orders__status__in=['SHIPPED', 'DELIVERED'])
+    pending_q = Q(orders__status__in=['PENDING', 'PROCESSING'])
+
+    warehouses = Warehouse.objects.annotate(
+        earnings_usd=Sum('orders__total_amount', filter=valid_paid_q),
+        orders_count=Count('orders', filter=non_cancelled_q),
+        fulfilled_count=Count('orders', filter=fulfilled_q),
+        pending_count=Count('orders', filter=pending_q),
+    )
+
+    items = []
+    total_wh_earnings = 0
+    for wh in warehouses:
+        earnings_inr_num = int(round(float(wh.earnings_usd or 0) * USD_TO_INR))
+        orders_cnt = int(wh.orders_count or 0)
+        fulfilled_cnt = int(wh.fulfilled_count or 0)
+        pending_cnt = int(wh.pending_count or 0)
+        fulfillment_rate = int(round((fulfilled_cnt / orders_cnt) * 100)) if orders_cnt > 0 else 0
+        total_wh_earnings += earnings_inr_num
+        items.append({
+            'id': wh.pk,
+            'name': wh.name,
+            'code': wh.code,
+            'city': wh.city,
+            'pincode': wh.pincode,
+            'is_active': wh.is_active,
+            'is_primary': wh.is_primary,
+            'supports_60_min': wh.supports_60_min_dispatch,
+            'earnings_inr_num': earnings_inr_num,
+            'earnings_inr': format_indian_number(earnings_inr_num),
+            'orders_count': orders_cnt,
+            'fulfilled_count': fulfilled_cnt,
+            'pending_count': pending_cnt,
+            'fulfillment_rate': fulfillment_rate,
+            'edit_url': f"/admin/core/warehouse/{wh.pk}/change/",
+            'orders_url': f"/admin/orders/order/?warehouse__id__exact={wh.pk}",
+        })
+
+    items.sort(
+        key=lambda x: (
+            -x['earnings_inr_num'],
+            -x['orders_count'],
+            -(1 if x['is_primary'] else 0),
+            x['name'],
+        )
+    )
+
+    max_earning = max((it['earnings_inr_num'] for it in items), default=0)
+    for it in items:
+        it['share_pct'] = int(round((it['earnings_inr_num'] / total_wh_earnings) * 100)) if total_wh_earnings > 0 else 0
+        it['bar_pct'] = int(round((it['earnings_inr_num'] / max_earning) * 100)) if max_earning > 0 else 0
+
+    unassigned_agg = Order.objects.filter(warehouse__isnull=True).aggregate(
+        rev=Sum('total_amount', filter=Q(payment_status='PAID') & ~Q(status='CANCELLED')),
+        cnt=Count('id', filter=~Q(status='CANCELLED')),
+    )
+    unassigned_inr = int(round(float(unassigned_agg['rev'] or 0) * USD_TO_INR))
+    unassigned_cnt = int(unassigned_agg['cnt'] or 0)
+
+    return {
+        'warehouses': items,
+        'active_count': sum(1 for it in items if it['is_active']),
+        'total_count': len(items),
+        'total_earnings_inr': format_indian_number(total_wh_earnings),
+        'total_earnings_inr_num': total_wh_earnings,
+        'unassigned_orders_count': unassigned_cnt,
+        'unassigned_earnings_inr': format_indian_number(unassigned_inr),
+    }
+
+
 def get_atelier_live_telemetry(summary_only=False):
     """Queries live database metrics, recent orders, and recent admin activity."""
     from accounts.models import CustomUser
@@ -314,4 +391,5 @@ def get_atelier_live_telemetry(summary_only=False):
         'recent_orders': recent_orders,
         'recent_activity': recent_activity,
         'sales_series': get_sales_series(),
+        'warehouse_performance': get_warehouse_performance(),
     }
