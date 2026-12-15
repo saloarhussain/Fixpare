@@ -1309,7 +1309,53 @@ function saveScrapeCheckpoint(url, perPage, { addScrapedPages = [], addImportedP
     localStorage.setItem(cpKey, JSON.stringify({ scrapedPages: mergedScraped, importedPages: mergedImported, updatedAt: Date.now() }));
     localStorage.setItem(seenKey, JSON.stringify(mergedSeen));
   } catch (e) {}
+  try { renderHistoryGrid(); } catch (e) {}
   return { scrapedPages: mergedScraped, importedPages: mergedImported, seenKeys: mergedSeen };
+}
+
+function getAllLinkCheckpoints() {
+  const results = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith(SCRAPE_CP_PREFIX)) continue;
+      const suffix = k.slice(SCRAPE_CP_PREFIX.length);
+      const lastColon = suffix.lastIndexOf(':');
+      if (lastColon === -1) continue;
+      const normUrl = suffix.slice(0, lastColon);
+      const perPage = parseInt(suffix.slice(lastColon + 1), 10) || 250;
+      const cp = JSON.parse(localStorage.getItem(k) || '{}');
+      const meta = getSavedLinkMeta(normUrl);
+      let seenCount = 0;
+      try {
+        const seenArr = JSON.parse(localStorage.getItem(`${SCRAPE_SEEN_PREFIX}${normUrl}`) || '[]');
+        if (Array.isArray(seenArr)) seenCount = seenArr.length;
+      } catch (e) {}
+      if (Array.isArray(cp.scrapedPages) && cp.scrapedPages.length > 0) {
+        results.push({
+          url: normUrl,
+          perPage,
+          scrapedPages: cp.scrapedPages,
+          importedPages: Array.isArray(cp.importedPages) ? cp.importedPages : [],
+          totalProducts: meta.totalProducts || 0,
+          collectionTitle: meta.collectionTitle || normUrl,
+          seenCount,
+          updatedAt: cp.updatedAt || meta.updatedAt || 0,
+        });
+      }
+    }
+  } catch (e) {}
+  results.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  return results;
+}
+
+function resumeLinkFromCache(url, perPage) {
+  const input = document.getElementById('targetUrlInput');
+  if (input) input.value = url;
+  const perSel = document.getElementById('inspectPerPageSelect');
+  if (perSel && [250, 150, 100, 50].includes(perPage)) perSel.value = String(perPage);
+  analyzeTargetLink();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function getSavedLinkMeta(url) {
@@ -2913,18 +2959,49 @@ function saveToHistory(product) {
 function renderHistoryGrid() {
   const grid = document.getElementById('scrapeHistoryGrid');
   const count = document.getElementById('historyCountPill');
-  count.textContent = `${scrapeHistory.length} SAVED`;
+  const linkCheckpoints = getAllLinkCheckpoints();
+  const totalSavedEntries = linkCheckpoints.length + scrapeHistory.length;
+  count.textContent = `${totalSavedEntries} SAVED`;
 
-  if (scrapeHistory.length === 0) {
+  if (totalSavedEntries === 0) {
     grid.innerHTML = `
       <div class="p-4 rounded-xl bg-[#0c0d10] border border-[#21242d] text-neutral-500 text-xs text-center py-6 col-span-full font-sans">
-        No scraped products in local history yet. Enter a product URL above to begin.
+        No scraped products or page checkpoints in local history yet. Enter a product or collection URL above to begin.
       </div>
     `;
     return;
   }
 
   grid.innerHTML = '';
+
+  // 1. Render Saved Collection/Link Page Checkpoints first
+  linkCheckpoints.forEach(cp => {
+    const totalPages = cp.totalProducts > 0 ? Math.max(1, Math.ceil(cp.totalProducts / cp.perPage)) : 0;
+    const nextPg = computeNextUnscrapedPage(cp.scrapedPages, totalPages);
+    const scrapedTxt = formatPageRanges(cp.scrapedPages);
+    const savedTxt = cp.importedPages.length > 0 ? `Saved Pg ${formatPageRanges(cp.importedPages)}` : 'Not saved yet';
+    const pgProgress = totalPages > 0 ? `${cp.scrapedPages.length}/${totalPages} pg` : `${cp.scrapedPages.length} pg`;
+    const card = document.createElement('div');
+    card.className = 'p-3.5 rounded-xl bg-[#111317] border border-emerald-500/25 hover:border-emerald-400/60 transition-colors flex flex-col gap-2 cursor-pointer group';
+    card.onclick = () => resumeLinkFromCache(cp.url, cp.perPage);
+    card.innerHTML = `
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <span class="text-[10px] font-mono uppercase text-emerald-400 font-semibold block">LINK CHECKPOINT • ${pgProgress}</span>
+          <h4 class="text-xs font-semibold text-white group-hover:text-emerald-400 truncate font-sans mt-0.5">${escapeHtml(cp.collectionTitle)}</h4>
+        </div>
+        <span class="px-2 py-0.5 rounded bg-[#171920] border border-[#21242d] text-[10px] font-mono text-amber-300 shrink-0">Pg ${escapeHtml(scrapedTxt)}</span>
+      </div>
+      <div class="text-[10px] font-mono text-neutral-400 truncate">${escapeHtml(cp.url)}</div>
+      <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/[0.05] text-[10px] font-mono">
+        <span class="text-neutral-300">${cp.seenCount.toLocaleString()} items • ${savedTxt}</span>
+        <span class="text-emerald-400 font-bold">Resume Pg ${nextPg} →</span>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+
+  // 2. Render Recent Scraped Item Previews
   scrapeHistory.forEach((item, idx) => {
     const thumb = item.images && item.images.length > 0 ? (item.images[0].src || item.images[0]) : 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=400&q=80';
     const card = document.createElement('div');
@@ -2949,6 +3026,14 @@ function clearScrapeHistory() {
   scrapeHistory = [];
   try {
     localStorage.removeItem('luckjary_scrape_history');
+    const keysToDelete = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith(SCRAPE_CP_PREFIX) || k.startsWith(SCRAPE_SEEN_PREFIX) || k.startsWith('fixpare_scrape_meta_v1:'))) {
+        keysToDelete.push(k);
+      }
+    }
+    keysToDelete.forEach(k => localStorage.removeItem(k));
   } catch (e) {}
   renderHistoryGrid();
 }
