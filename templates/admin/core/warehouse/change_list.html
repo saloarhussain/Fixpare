@@ -2,6 +2,7 @@
 <html class="dark h-full bg-[#07080a]" lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="dark">
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport">
 <title>Warehouses &amp; Dispatch Hubs | Fixpare B2B Hub</title>
 
@@ -54,12 +55,33 @@ tailwind.config = {
 html, body {
   background-color: #07080a !important;
   color: #e5e5e5 !important;
+  color-scheme: dark !important;
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
   margin: 0 !important;
   padding: 0 !important;
   min-height: 100vh !important;
   width: 100% !important;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Clean Dark Luxury Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0d0e10;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a2b2f;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #10b981;
+}
+html, * {
+  scrollbar-color: #2a2b2f #0d0e10;
+  scrollbar-width: thin;
 }
 
 .card-surface {
@@ -200,49 +222,49 @@ button, button *, button:hover, button:focus {
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse font-sans text-xs">
             <thead>
-              <tr class="border-b border-white/[0.06] bg-obsidian-850/80 text-[11px] font-bold tracking-[0.08em] text-neutral-400 uppercase font-mono">
-                <th class="py-3.5 px-4">WAREHOUSE / HUB</th>
-                <th class="py-3.5 px-4">CODE</th>
-                <th class="py-3.5 px-4">CITY &amp; PINCODE</th>
-                <th class="py-3.5 px-4">60-MIN DISPATCH ZONES</th>
-                <th class="py-3.5 px-4">MANAGER &amp; PHONE</th>
-                <th class="py-3.5 px-4 text-center">STATUS</th>
-                <th class="py-3.5 px-4 text-right">ACTIONS</th>
+              <tr class="border-b border-white/[0.06] bg-obsidian-850/80 text-[10px] font-bold tracking-[0.08em] text-neutral-400 uppercase font-mono">
+                <th class="py-3.5 px-3">WAREHOUSE / HUB</th>
+                <th class="py-3.5 px-3">CODE</th>
+                <th class="py-3.5 px-3">CITY &amp; PINCODE</th>
+                <th class="py-3.5 px-3">60-MIN DISPATCH ZONES</th>
+                <th class="py-3.5 px-3">MANAGER &amp; PHONE</th>
+                <th class="py-3.5 px-3 text-center">STATUS</th>
+                <th class="py-3.5 px-3 text-right">ACTIONS</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-white/[0.04] text-zinc-200">
               {% for wh in cl.result_list %}
               <tr class="hover:bg-white/[0.025] transition-colors">
-                <td class="py-3.5 px-4">
-                  <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-lg bg-obsidian-800 border border-obsidian-700 flex items-center justify-center text-emerald-400 shrink-0">
-                      <span class="material-symbols-outlined text-[20px]">warehouse</span>
+                <td class="py-3.5 px-3">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-lg bg-obsidian-800 border border-obsidian-700 flex items-center justify-center text-emerald-400 shrink-0">
+                      <span class="material-symbols-outlined text-[18px]">warehouse</span>
                     </div>
-                    <div>
-                      <div class="flex items-center gap-2">
-                        <a href="{% url 'admin:core_warehouse_change' wh.pk %}" class="font-semibold text-white text-sm hover:text-emerald-400 transition" style="text-decoration: none !important;">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <a href="{% url 'admin:core_warehouse_change' wh.pk %}" class="font-semibold text-white text-xs sm:text-sm hover:text-emerald-400 transition" style="text-decoration: none !important;">
                           {{ wh.name }}
                         </a>
                         {% if wh.is_primary %}
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30">PRIMARY</span>
+                        <span class="px-1.5 py-0.5 rounded-full text-[9px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30">PRIMARY</span>
                         {% endif %}
                       </div>
-                      <span class="block text-[11px] text-neutral-400 truncate max-w-xs mt-0.5">
-                        {{ wh.address|default:"Address not specified"|truncatewords:10 }}
+                      <span class="block text-[11px] text-neutral-400 truncate max-w-[200px] mt-0.5">
+                        {{ wh.address|default:"Address not specified"|truncatewords:8 }}
                       </span>
                     </div>
                   </div>
                 </td>
-                <td class="py-3.5 px-4 whitespace-nowrap">
-                  <span class="px-2.5 py-1 rounded bg-obsidian-800 border border-obsidian-700 font-mono text-[11px] text-emerald-300 font-semibold">
+                <td class="py-3.5 px-3 whitespace-nowrap">
+                  <span class="px-2 py-1 rounded bg-obsidian-800 border border-obsidian-700 font-mono text-[10px] text-emerald-300 font-semibold">
                     {{ wh.code }}
                   </span>
                 </td>
-                <td class="py-3.5 px-4 whitespace-nowrap">
+                <td class="py-3.5 px-3 whitespace-nowrap">
                   <div class="font-medium text-white">{{ wh.city }}{% if wh.state %}, {{ wh.state }}{% endif %}</div>
                   <div class="font-mono text-[11px] text-neutral-400">PIN {{ wh.pincode }}</div>
                 </td>
-                <td class="py-3.5 px-4">
+                <td class="py-3.5 px-3">
                   {% if wh.supports_60_min_dispatch %}
                   <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-950/50 text-emerald-300 border border-emerald-500/30 mb-1">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>60-MIN RAPID
@@ -252,20 +274,20 @@ button, button *, button:hover, button:focus {
                     STANDARD HUB
                   </span>
                   {% endif %}
-                  <div class="font-mono text-[11px] text-neutral-400 truncate max-w-[200px]" title="{{ wh.serviceable_pincodes }}">
+                  <div class="font-mono text-[11px] text-neutral-400 truncate max-w-[155px]" title="{{ wh.serviceable_pincodes }}">
                     {{ wh.serviceable_pincodes|default:wh.pincode }}
                   </div>
                 </td>
-                <td class="py-3.5 px-4 whitespace-nowrap">
+                <td class="py-3.5 px-3 whitespace-nowrap">
                   <div class="text-neutral-200">{{ wh.manager_name|default:"—" }}</div>
                   <div class="font-mono text-[11px] text-neutral-400">{{ wh.phone|default:"—" }}</div>
                 </td>
-                <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                <td class="py-3.5 px-3 text-center whitespace-nowrap">
                   <button type="button" onclick="toggleWarehouseActive({{ wh.pk }}, this)" class="px-2.5 py-1 rounded-full text-[10px] font-mono font-semibold cursor-pointer transition {% if wh.is_active %}bg-[#0d2822] text-[#34d399] border border-[#10b981]/35{% else %}bg-obsidian-800 text-neutral-400 border border-obsidian-700{% endif %}">
                     {% if wh.is_active %}ACTIVE{% else %}PAUSED{% endif %}
                   </button>
                 </td>
-                <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                <td class="py-3.5 px-3 text-right whitespace-nowrap">
                   <div class="inline-flex items-center gap-1.5">
                     <a href="{% url 'admin:core_warehouse_change' wh.pk %}" class="bg-obsidian-800 hover:bg-obsidian-750 border border-obsidian-700 text-neutral-200 hover:text-white px-2.5 py-1 rounded-lg text-xs font-medium transition inline-flex items-center gap-1" style="text-decoration: none !important;">
                       <span class="material-symbols-outlined text-[13px] text-emerald-400">edit</span>

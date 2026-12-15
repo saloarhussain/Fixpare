@@ -2,6 +2,7 @@
 <html class="dark h-full bg-[#07080a]" lang="en">
 <head>
 <meta charset="utf-8"/>
+<meta name="color-scheme" content="dark"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
 <title>{% if add %}Add Warehouse{% else %}{{ original.name }}{% endif %} | Fixpare B2B Hub</title>
 
@@ -51,12 +52,33 @@
 html, body {
   background-color: #07080a !important;
   color: #e5e5e5 !important;
+  color-scheme: dark !important;
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
   margin: 0 !important;
   padding: 0 !important;
   min-height: 100vh !important;
   width: 100% !important;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Clean Dark Luxury Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0d0e10;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a2b2f;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #10b981;
+}
+html, * {
+  scrollbar-color: #2a2b2f #0d0e10;
+  scrollbar-width: thin;
 }
 
 .card-surface {
