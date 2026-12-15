@@ -2958,11 +2958,112 @@ function resetScraperWorkspace() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+// IndexedDB storage for full multi-hundred product batches (no 5MB localStorage limit, instant reload without re-scraping)
+const SCRAPE_IDB_NAME = 'fixpare_scrape_cache_db';
+const SCRAPE_IDB_STORE = 'batches';
+
+function openScrapeIdb() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) {
+      reject(new Error('IndexedDB unavailable'));
+      return;
+    }
+    const req = indexedDB.open(SCRAPE_IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(SCRAPE_IDB_STORE)) {
+        db.createObjectStore(SCRAPE_IDB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function saveBatchToIdb(key, products) {
+  if (!key || !Array.isArray(products) || products.length === 0) return;
+  try {
+    const db = await openScrapeIdb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(SCRAPE_IDB_STORE, 'readwrite');
+      tx.objectStore(SCRAPE_IDB_STORE).put(products, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch (e) {}
+}
+
+async function loadBatchFromIdb(key) {
+  if (!key) return null;
+  try {
+    const db = await openScrapeIdb();
+    const res = await new Promise((resolve, reject) => {
+      const tx = db.transaction(SCRAPE_IDB_STORE, 'readonly');
+      const req = tx.objectStore(SCRAPE_IDB_STORE).get(key);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return Array.isArray(res) && res.length > 0 ? res : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function clearScrapeIdb() {
+  try {
+    const db = await openScrapeIdb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(SCRAPE_IDB_STORE, 'readwrite');
+      tx.objectStore(SCRAPE_IDB_STORE).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch (e) {}
+}
+
+function parseBatchPagesFromText(text) {
+  const m = String(text || '').match(/Pages?\s+([0-9,\s–-]+)/i);
+  if (!m) return [];
+  const nums = [];
+  m[1].split(',').forEach(part => {
+    const clean = part.trim();
+    const rangeMatch = clean.match(/^(\d+)\s*[–-]\s*(\d+)$/);
+    if (rangeMatch) {
+      const a = parseInt(rangeMatch[1], 10);
+      const b = parseInt(rangeMatch[2], 10);
+      for (let p = Math.min(a, b); p <= Math.max(a, b) && nums.length < 100; p++) nums.push(p);
+    } else if (/^\d+$/.test(clean)) {
+      nums.push(parseInt(clean, 10));
+    }
+  });
+  return nums;
+}
+
+function resolveCollectionUrlForCachedItem(item) {
+  const candidate = item.scraped_source_url || '';
+  if (candidate && !candidate.includes('/products/')) return candidate;
+  const src = String(item.source_url || '');
+  if (src && !src.includes('/products/') && src.includes('/collections/')) return src;
+  // Match domain against saved link checkpoints (legacy items stored product URL in source_url)
+  const checkpoints = getAllLinkCheckpoints();
+  if (src) {
+    try {
+      const host = new URL(src).hostname.toLowerCase();
+      const matched = checkpoints.find(cp => cp.url.toLowerCase().includes(host));
+      if (matched) return matched.url;
+    } catch (e) {}
+  }
+  return checkpoints.length === 1 ? checkpoints[0].url : '';
+}
+
 function persistHistoryToStorage() {
   try {
-    // Keep localStorage under quota by omitting heavy collection_products arrays while preserving batch counts & page labels
+    // Keep localStorage under quota by omitting heavy collection_products arrays (stored in IndexedDB instead)
     const compactHistory = scrapeHistory.map(item => {
-      if (item && Array.isArray(item.collection_products) && item.collection_products.length > 50) {
+      if (item && Array.isArray(item.collection_products) && item.collection_products.length > 0) {
         const { collection_products, ...rest } = item;
         return { ...rest, collection_products: [], _trimmed_collection: true };
       }
@@ -2975,6 +3076,14 @@ function persistHistoryToStorage() {
 // History Handling
 function saveToHistory(product) {
   const isBatch = Boolean(product.is_collection || product.scraped_pages_label);
+  if (isBatch && !product.cache_batch_key) {
+    const urlPart = normalizeScrapeUrl(product.scraped_source_url || product.source_url || product.collection_title || 'col');
+    product.cache_batch_key = `${urlPart}::${product.scraped_pages_label || Date.now()}`;
+  }
+  if (isBatch && Array.isArray(product.collection_products) && product.collection_products.length > 0) {
+    saveBatchToIdb(product.cache_batch_key, product.collection_products);
+  }
+
   const existingIdx = scrapeHistory.findIndex(h => {
     if (isBatch && (h.is_collection || h.scraped_pages_label)) {
       return normalizeScrapeUrl(h.scraped_source_url || h.source_url || '') === normalizeScrapeUrl(product.scraped_source_url || product.source_url || '')
@@ -2991,19 +3100,45 @@ function saveToHistory(product) {
   renderHistoryGrid();
 }
 
-function reloadCachedBatchItem(idx) {
+async function reloadCachedBatchItem(idx) {
   const item = scrapeHistory[idx];
   if (!item) return;
+
+  // 1. In-memory collection products available right now
   if (Array.isArray(item.collection_products) && item.collection_products.length > 0) {
-    loadScrapedDataIntoStudio(item);
+    loadScrapedDataIntoStudio({ ...item, is_collection: true });
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
-  const srcUrl = item.scraped_source_url || item.source_url;
-  const pgs = Array.isArray(item.scraped_pages) ? item.scraped_pages : [];
-  if (srcUrl && pgs.length > 0) {
+
+  // 2. Restore full product list from IndexedDB (works after page reloads!)
+  if (item.cache_batch_key) {
+    const idbProducts = await loadBatchFromIdb(item.cache_batch_key);
+    if (idbProducts && idbProducts.length > 0) {
+      const restored = {
+        ...item,
+        is_collection: true,
+        collection_products: idbProducts,
+        collection_total: idbProducts.length,
+        total_variants_count: idbProducts.reduce((s, p) => s + (p.variants ? p.variants.length : 0), 0),
+      };
+      scrapeHistory[idx] = restored;
+      loadScrapedDataIntoStudio(restored);
+      showFeedback(`Loaded ${idbProducts.length.toLocaleString()} cached products (${item.scraped_pages_label ? `Pg ${item.scraped_pages_label}` : 'Saved batch'}) from local cache!`);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+  }
+
+  // 3. Fallback: Re-fetch that exact page range from the collection URL (never a single /products/ URL!)
+  const colUrl = resolveCollectionUrlForCachedItem(item);
+  const pgs = (Array.isArray(item.scraped_pages) && item.scraped_pages.length > 0)
+    ? item.scraped_pages
+    : parseBatchPagesFromText(item.source_type);
+
+  if (colUrl && pgs.length > 0) {
     const input = document.getElementById('targetUrlInput');
-    if (input) input.value = srcUrl;
+    if (input) input.value = colUrl;
     const perSel = document.getElementById('inspectPerPageSelect');
     if (perSel && item.scraped_per_page) perSel.value = String(item.scraped_per_page);
     const fromEl = document.getElementById('scrapeFromPage');
@@ -3015,6 +3150,14 @@ function reloadCachedBatchItem(idx) {
     document.getElementById('scrapeUrlForm')?.requestSubmit();
     return;
   }
+
+  // Only open Single Piece Studio if this actually is a single product (not a trimmed collection summary)
+  const isCollectionEntry = Boolean(item.is_collection || item.scraped_pages_label || (item.collection_total || 0) > 1 || String(item.source_type || '').includes('Collection'));
+  if (isCollectionEntry) {
+    showFeedback(`Could not restore full item list for this older cached batch. Click the Link Checkpoint card or Re-scrape its pages to cache all items.`, true);
+    return;
+  }
+
   loadScrapedDataIntoStudio(item);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -3129,6 +3272,7 @@ function clearScrapeHistory() {
     }
     keysToDelete.forEach(k => localStorage.removeItem(k));
   } catch (e) {}
+  clearScrapeIdb();
   renderHistoryGrid();
 }
 
