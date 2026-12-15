@@ -376,7 +376,7 @@ a, a *, a:hover, a:hover *, a:focus, a:active, button, button * {
           <div id="bulkProgressContainer" class="hidden flex-col gap-2 p-3.5 rounded-xl bg-[#0c0d10] border border-emerald-500/30">
             <div class="flex items-center justify-between text-xs font-mono">
               <span class="text-neutral-300 flex items-center gap-2">
-                <span class="inline-block animate-spin text-emerald-400">↻</span>
+                <span id="bulkProgressSpinner" class="inline-block animate-spin text-emerald-400">↻</span>
                 <span id="bulkProgressTitle">Importing pieces into Atelier Vault...</span>
               </span>
               <span id="bulkProgressCount" class="text-emerald-400 font-bold">0 / 0</span>
@@ -1743,11 +1743,18 @@ async function executeBulkImport() {
   const progressBar = document.getElementById('bulkProgressBar');
   const progressCount = document.getElementById('bulkProgressCount');
   const progressTitle = document.getElementById('bulkProgressTitle');
+  const progressSpinner = document.getElementById('bulkProgressSpinner');
   const bulkBtn = document.getElementById('bulkImportBtn');
   const bulkBtnText = document.getElementById('bulkImportBtnText');
 
   progressContainer.classList.remove('hidden');
   progressContainer.classList.add('flex');
+  progressBar.style.width = '0%';
+  progressCount.textContent = `0 / ${selected.length}`;
+  if (progressSpinner) {
+    progressSpinner.textContent = '↻';
+    progressSpinner.className = 'inline-block animate-spin text-emerald-400';
+  }
   bulkBtn.disabled = true;
   bulkBtnText.innerHTML = '<span class="inline-block animate-spin mr-1">↻</span> Importing to Vault...';
 
@@ -1772,19 +1779,34 @@ async function executeBulkImport() {
         })
       });
 
-      const data = await res.json();
+      const data = await parseApiResponseSafe(res);
       if (res.ok && data.status === 'ok') {
         importedTotal += data.imported_count || batch.length;
         const pct = Math.round((importedTotal / selected.length) * 100);
         progressBar.style.width = `${pct}%`;
         progressCount.textContent = `${importedTotal} / ${selected.length}`;
+        if (typeof data.total_products === 'number') {
+          document.querySelectorAll('.sidebar-products-count').forEach(el => {
+            el.textContent = data.total_products;
+          });
+        }
       } else {
-        throw new Error(data.message || 'Batch import failed');
+        throw new Error((data && data.message) || 'Batch import failed');
       }
     }
 
+    if (progressSpinner) {
+      progressSpinner.textContent = '✓';
+      progressSpinner.className = 'inline-block text-emerald-400 font-bold';
+    }
+    progressTitle.textContent = `Import complete: ${importedTotal.toLocaleString()} pieces added to catalog.`;
     showFeedback(`Bulk Import Complete: ${importedTotal} pieces successfully imported into the Atelier Vault!`);
   } catch (err) {
+    if (progressSpinner) {
+      progressSpinner.textContent = '✕';
+      progressSpinner.className = 'inline-block text-rose-400 font-bold';
+    }
+    progressTitle.textContent = `Import paused after ${importedTotal.toLocaleString()} pieces: ${err.message}`;
     showFeedback(`Bulk import error: ${err.message}`, true);
   } finally {
     bulkBtn.disabled = false;

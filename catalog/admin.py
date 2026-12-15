@@ -929,6 +929,7 @@ class ProductAdmin(admin.ModelAdmin):
             return JsonResponse({
                 'status': 'ok',
                 'imported_count': len(created_products),
+                'total_products': Product.objects.count(),
                 'message': f"Successfully imported {len(created_products)} pieces into the Atelier Vault.",
                 'products': created_products
             })
