@@ -946,3 +946,58 @@ class WarehouseManagementTests(TestCase):
         api_resp = self.client.get(reverse('admin_live_telemetry'))
         self.assertEqual(api_resp.status_code, 200)
         self.assertIn('warehouse_performance', api_resp.json())
+
+    def test_warehouse_stock_allocation_and_changelist_telemetry(self):
+        from core.models import Warehouse
+        from catalog.models import Category, Product, WarehouseStock
+
+        self.client.force_login(self.superuser)
+        cat = Category.objects.create(name='Test Screens', slug='test-screens')
+        prod = Product.objects.create(
+            title='iPhone 15 OLED',
+            sku='FXP-TEST-OLED',
+            category=cat,
+            price=100.00,
+            inventory=20,
+            description='Test OLED assembly',
+        )
+
+        mumbai = Warehouse.objects.filter(pincode='400001').first()
+        delhi = Warehouse.objects.filter(pincode='110005').first()
+
+        # Mumbai has 0 stock (low-stock alert), Delhi has 12 stock
+        WarehouseStock.objects.create(
+            warehouse=mumbai,
+            product=prod,
+            quantity=0,
+            low_stock_threshold=5,
+            bin_location='RACK-M1-02',
+        )
+        WarehouseStock.objects.create(
+            warehouse=delhi,
+            product=prod,
+            quantity=12,
+            low_stock_threshold=5,
+            bin_location='RACK-D2-08',
+        )
+
+        # Even for Mumbai pincode, stock-aware routing picks Delhi since Mumbai has 0 pcs of this tracked SKU
+        chosen, _, _ = Warehouse.resolve_for_order(
+            '400001',
+            city='Mumbai',
+            state='Maharashtra',
+            required_items=[(prod.pk, 2)],
+        )
+        self.assertEqual(chosen.pk, delhi.pk)
+
+        cl_resp = self.client.get(reverse('admin:core_warehouse_changelist'))
+        self.assertEqual(cl_resp.status_code, 200)
+        self.assertContains(cl_resp, 'Pending Dispatch Queue')
+        self.assertContains(cl_resp, 'Low Stock Alerts')
+        self.assertContains(cl_resp, '1 low stock')
+        self.assertContains(cl_resp, 'SR Ready')
+
+        edit_resp = self.client.get(reverse('admin:core_warehouse_change', args=[mumbai.pk]))
+        self.assertEqual(edit_resp.status_code, 200)
+        self.assertContains(edit_resp, 'Warehouse Stock &amp; Bin Allocation')
+        self.assertContains(edit_resp, 'RACK-M1-02')

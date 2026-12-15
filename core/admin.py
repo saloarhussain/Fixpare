@@ -1,9 +1,10 @@
 from django.contrib import admin
-from django.db.models import Q
+from django.db.models import Count, F, Q, Sum
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.urls import path
 from .models import ContactInquiry, NewsletterSubscriber, StorefrontThemeSettings, Warehouse
+from catalog.models import WarehouseStock
 
 
 @admin.register(ContactInquiry)
@@ -86,13 +87,20 @@ class StorefrontThemeSettingsAdmin(admin.ModelAdmin):
     list_display = ('__str__', 'hero_video_enabled', 'hero_video_mode', 'hero_scroll_height_vh', 'updated_at')
 
 
+class WarehouseStockInline(admin.TabularInline):
+    model = WarehouseStock
+    extra = 1
+    fields = ('product', 'quantity', 'low_stock_threshold', 'bin_location')
+
+
 @admin.register(Warehouse)
 class WarehouseAdmin(admin.ModelAdmin):
     change_list_template = 'admin/core/warehouse/change_list.html'
     change_form_template = 'admin/core/warehouse/change_form.html'
     list_display = ('name', 'code', 'city', 'pincode', 'supports_60_min_dispatch', 'is_primary', 'is_active', 'display_order')
     list_filter = ('is_active', 'supports_60_min_dispatch', 'is_primary', 'city')
-    search_fields = ('name', 'code', 'city', 'state', 'pincode', 'serviceable_pincodes', 'manager_name')
+    search_fields = ('name', 'code', 'city', 'state', 'pincode', 'serviceable_pincodes', 'manager_name', 'gst_number')
+    inlines = [WarehouseStockInline]
     actions = ['activate_warehouses', 'deactivate_warehouses', 'enable_60_min_dispatch']
 
     @admin.action(description="Activate selected warehouses")
@@ -206,6 +214,8 @@ class WarehouseAdmin(admin.ModelAdmin):
             supports_60_min_dispatch=_as_bool(payload.get('supports_60_min_dispatch'), True),
             serviceable_pincodes=(payload.get('serviceable_pincodes') or pincode).strip(),
             cutoff_time=(payload.get('cutoff_time') or '5:00 PM IST').strip(),
+            operating_hours=(payload.get('operating_hours') or '9:30 AM – 8:30 PM IST').strip(),
+            gst_number=(payload.get('gst_number') or '').strip().upper(),
             is_primary=_as_bool(payload.get('is_primary'), False),
             is_active=_as_bool(payload.get('is_active'), True),
         )
@@ -227,6 +237,8 @@ class WarehouseAdmin(admin.ModelAdmin):
         })
 
     def changelist_view(self, request, extra_context=None):
+        from core.telemetry import USD_TO_INR, format_indian_number
+
         extra_context = extra_context or {}
         qs = Warehouse.objects.all()
         extra_context['active_nav'] = 'warehouses'
@@ -234,7 +246,76 @@ class WarehouseAdmin(admin.ModelAdmin):
         extra_context['active_warehouses_count'] = qs.filter(is_active=True).count()
         extra_context['rapid_dispatch_count'] = qs.filter(is_active=True, supports_60_min_dispatch=True).count()
         extra_context['primary_warehouse'] = qs.filter(is_primary=True).first()
-        return super().changelist_view(request, extra_context=extra_context)
+
+        order_stats_qs = qs.annotate(
+            orders_cnt=Count('orders', filter=~Q(orders__status='CANCELLED')),
+            pending_cnt=Count('orders', filter=Q(orders__status__in=['PENDING', 'PROCESSING'])),
+            fulfilled_cnt=Count('orders', filter=Q(orders__status__in=['SHIPPED', 'DELIVERED'])),
+            earnings_usd=Sum('orders__total_amount', filter=Q(orders__payment_status='PAID') & ~Q(orders__status='CANCELLED')),
+        )
+        stock_stats_qs = qs.annotate(
+            sku_cnt=Count('stock_items', distinct=True),
+            total_units=Sum('stock_items__quantity'),
+            low_stock_cnt=Count(
+                'stock_items',
+                filter=Q(stock_items__quantity__lte=F('stock_items__low_stock_threshold')),
+                distinct=True,
+            ),
+        )
+        stock_map = {
+            w.pk: {
+                'sku_count': int(w.sku_cnt or 0),
+                'total_units': int(w.total_units or 0),
+                'low_stock_count': int(w.low_stock_cnt or 0),
+            }
+            for w in stock_stats_qs
+        }
+
+        wh_metrics = {}
+        total_pending_queue = 0
+        total_low_stock = 0
+        total_earnings_inr_num = 0
+        for w in order_stats_qs:
+            orders_cnt = int(w.orders_cnt or 0)
+            pending_cnt = int(w.pending_cnt or 0)
+            fulfilled_cnt = int(w.fulfilled_cnt or 0)
+            earnings_inr_num = int(round(float(w.earnings_usd or 0) * USD_TO_INR))
+            fulfillment_rate = int(round((fulfilled_cnt / orders_cnt) * 100)) if orders_cnt > 0 else 0
+            st = stock_map.get(w.pk, {'sku_count': 0, 'total_units': 0, 'low_stock_count': 0})
+
+            total_pending_queue += pending_cnt
+            total_low_stock += st['low_stock_count']
+            total_earnings_inr_num += earnings_inr_num
+
+            wh_metrics[w.pk] = {
+                'orders_count': orders_cnt,
+                'pending_count': pending_cnt,
+                'fulfilled_count': fulfilled_cnt,
+                'fulfillment_rate': fulfillment_rate,
+                'earnings_inr_num': earnings_inr_num,
+                'earnings_inr': format_indian_number(earnings_inr_num),
+                **st,
+            }
+
+        extra_context['warehouse_metrics'] = wh_metrics
+        extra_context['total_pending_queue'] = total_pending_queue
+        extra_context['total_low_stock_alerts'] = total_low_stock
+        extra_context['total_hub_earnings_inr'] = format_indian_number(total_earnings_inr_num)
+
+        response = super().changelist_view(request, extra_context=extra_context)
+        if hasattr(response, 'context_data') and response.context_data and 'cl' in response.context_data:
+            cl = response.context_data['cl']
+            for wh in cl.result_list:
+                m = wh_metrics.get(wh.pk, {})
+                wh.metric_orders_count = m.get('orders_count', 0)
+                wh.metric_pending_count = m.get('pending_count', 0)
+                wh.metric_fulfilled_count = m.get('fulfilled_count', 0)
+                wh.metric_fulfillment_rate = m.get('fulfillment_rate', 0)
+                wh.metric_earnings_inr = m.get('earnings_inr', '0')
+                wh.metric_sku_count = m.get('sku_count', 0)
+                wh.metric_total_units = m.get('total_units', 0)
+                wh.metric_low_stock_count = m.get('low_stock_count', 0)
+        return response
 
     def changeform_view(self, request, object_id=None, form_url='', extra_context=None):
         extra_context = extra_context or {}

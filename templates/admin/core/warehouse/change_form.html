@@ -317,8 +317,88 @@ button, button *, button:hover, button:focus {
                        placeholder="Shiprocket pickup nickname"
                        class="glass-input w-full px-3.5 py-2.5 text-sm font-sans">
               </div>
+
+              <div>
+                <label for="id_operating_hours" class="block text-[11px] font-mono uppercase tracking-wider text-[#9ca3af] mb-1.5">Operating Hours</label>
+                <input type="text" id="id_operating_hours" name="operating_hours" maxlength="80"
+                       value="{{ adminform.form.operating_hours.value|default:'9:30 AM – 8:30 PM IST' }}"
+                       placeholder="9:30 AM – 8:30 PM IST"
+                       class="glass-input w-full px-3.5 py-2.5 text-sm font-mono">
+              </div>
+
+              <div>
+                <label for="id_gst_number" class="block text-[11px] font-mono uppercase tracking-wider text-[#9ca3af] mb-1.5">Hub GSTIN (State Tax ID)</label>
+                <input type="text" id="id_gst_number" name="gst_number" maxlength="32"
+                       value="{{ adminform.form.gst_number.value|default:'' }}"
+                       placeholder="e.g. 27AABCA1234F1Z5"
+                       class="glass-input w-full px-3.5 py-2.5 text-sm font-mono uppercase">
+              </div>
             </div>
           </section>
+
+          {% for inline_admin_formset in inline_admin_formsets %}
+          <section id="warehouse-stock-section" class="card-surface rounded-2xl p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
+              <div>
+                <h2 class="text-xl font-serif text-white font-normal tracking-wide">Warehouse Stock &amp; Bin Allocation</h2>
+                <p class="text-xs text-[#9ca3af] font-sans mt-0.5">Track SKU quantities, low-stock alerts, and ESD rack bins stored at this hub.</p>
+              </div>
+              <button type="button" onclick="addWarehouseStockRow('{{ inline_admin_formset.formset.prefix }}')" class="px-3 py-1.5 rounded-lg bg-[#171920] hover:bg-[#21242d] border border-[#21242d] text-xs font-medium text-emerald-400 cursor-pointer transition inline-flex items-center gap-1">
+                <span class="material-symbols-outlined text-[15px]">add</span>
+                <span>Add SKU Row</span>
+              </button>
+            </div>
+
+            {{ inline_admin_formset.formset.management_form }}
+            {{ inline_admin_formset.formset.non_form_errors }}
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs" id="stock-inline-table-{{ inline_admin_formset.formset.prefix }}">
+                <thead>
+                  <tr class="border-b border-white/[0.06] text-[10px] font-mono uppercase tracking-wider text-neutral-400">
+                    <th class="py-2 pr-2">Part / SKU</th>
+                    <th class="py-2 px-2 w-24">Qty</th>
+                    <th class="py-2 px-2 w-24">Low Alert</th>
+                    <th class="py-2 px-2 w-32">ESD Bin Code</th>
+                    {% if inline_admin_formset.formset.can_delete %}
+                    <th class="py-2 pl-2 w-14 text-center">Del</th>
+                    {% endif %}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-white/[0.04]">
+                  {% for inline_form in inline_admin_formset %}
+                  <tr class="stock-inline-row">
+                    {% for hidden in inline_form.form.hidden_fields %}{{ hidden }}{% endfor %}
+                    <td class="py-2 pr-2 min-w-[200px]">
+                      {{ inline_form.form.product }}
+                      {% if inline_form.form.product.errors %}<p class="text-[10px] text-red-400 mt-0.5">{{ inline_form.form.product.errors.0 }}</p>{% endif %}
+                    </td>
+                    <td class="py-2 px-2">{{ inline_form.form.quantity }}</td>
+                    <td class="py-2 px-2">{{ inline_form.form.low_stock_threshold }}</td>
+                    <td class="py-2 px-2">{{ inline_form.form.bin_location }}</td>
+                    {% if inline_admin_formset.formset.can_delete %}
+                    <td class="py-2 pl-2 text-center">{{ inline_form.form.DELETE }}</td>
+                    {% endif %}
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+
+            <template id="empty-row-tmpl-{{ inline_admin_formset.formset.prefix }}">
+              <tr class="stock-inline-row">
+                {% for hidden in inline_admin_formset.formset.empty_form.hidden_fields %}{{ hidden }}{% endfor %}
+                <td class="py-2 pr-2 min-w-[200px]">{{ inline_admin_formset.formset.empty_form.product }}</td>
+                <td class="py-2 px-2">{{ inline_admin_formset.formset.empty_form.quantity }}</td>
+                <td class="py-2 px-2">{{ inline_admin_formset.formset.empty_form.low_stock_threshold }}</td>
+                <td class="py-2 px-2">{{ inline_admin_formset.formset.empty_form.bin_location }}</td>
+                {% if inline_admin_formset.formset.can_delete %}
+                <td class="py-2 pl-2 text-center">{{ inline_admin_formset.formset.empty_form.DELETE }}</td>
+                {% endif %}
+              </tr>
+            </template>
+          </section>
+          {% endfor %}
         </div>
 
         <!-- Right 4 cols: Hub Status & Actions -->
@@ -397,6 +477,35 @@ button, button *, button:hover, button:focus {
 </div>
 
 {% include "admin/includes/atelier_nav_scripts.html" %}
+
+<style>
+  .stock-inline-row select,
+  .stock-inline-row input[type="text"],
+  .stock-inline-row input[type="number"] {
+    width: 100%;
+    padding: 0.4rem 0.6rem;
+    font-size: 0.75rem;
+  }
+  .stock-inline-row input[type="checkbox"] {
+    width: 1rem;
+    height: 1rem;
+    accent-color: #10b981;
+    cursor: pointer;
+  }
+</style>
+
+<script>
+function addWarehouseStockRow(prefix) {
+  const totalInput = document.getElementById('id_' + prefix + '-TOTAL_FORMS');
+  const tmpl = document.getElementById('empty-row-tmpl-' + prefix);
+  const tableBody = document.querySelector('#stock-inline-table-' + prefix + ' tbody');
+  if (!totalInput || !tmpl || !tableBody) return;
+  const idx = parseInt(totalInput.value || '0', 10);
+  const html = tmpl.innerHTML.replace(/__prefix__/g, String(idx));
+  tableBody.insertAdjacentHTML('beforeend', html);
+  totalInput.value = String(idx + 1);
+}
+</script>
 
 </body>
 </html>

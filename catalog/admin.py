@@ -13,7 +13,7 @@ import json
 import re
 import time
 import uuid
-from .models import Category, CategoryThumbnail, Material, Collection, Product, ProductImage, ProductReview, ensure_catalog_migrated
+from .models import Category, CategoryThumbnail, Material, Collection, Product, ProductImage, ProductReview, WarehouseStock, ensure_catalog_migrated
 
 class ProductAdminForm(forms.ModelForm):
     STANDARD_METALS = [
@@ -152,6 +152,12 @@ class ProductReviewInline(admin.StackedInline):
     model = ProductReview
     extra = 0
     readonly_fields = ('created_at',)
+
+
+class WarehouseStockInline(admin.TabularInline):
+    model = WarehouseStock
+    extra = 0
+    fields = ('warehouse', 'quantity', 'low_stock_threshold', 'bin_location')
 
 def _process_category_thumbnail(category, uploaded_file):
     """Optimize and store a Category thumbnail in DB (works on local & Vercel)."""
@@ -444,7 +450,7 @@ class ProductAdmin(admin.ModelAdmin):
     list_per_page = 25
     actions_on_top = True
     actions_on_bottom = False
-    inlines = [ProductImageInline, ProductReviewInline]
+    inlines = [ProductImageInline, ProductReviewInline, WarehouseStockInline]
     filter_horizontal = ()
     actions = ['make_available', 'make_unavailable', 'make_featured', 'remove_featured']
 

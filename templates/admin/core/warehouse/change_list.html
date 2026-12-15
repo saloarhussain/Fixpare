@@ -179,24 +179,24 @@ button, button *, button:hover, button:focus {
       <!-- KPI Telemetry Strip -->
       <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="card-surface rounded-2xl p-4 sm:p-5">
-          <span class="text-[10px] font-mono uppercase tracking-[0.16em] text-[#9ca3af]">Total Warehouses</span>
-          <div id="kpi-total-wh" class="text-2xl sm:text-3xl font-mono font-bold text-white mt-1.5">{{ total_warehouses_count|default:0 }}</div>
-          <span class="text-[11px] text-neutral-400 font-sans">Unlimited hubs supported</span>
-        </div>
-        <div class="card-surface rounded-2xl p-4 sm:p-5">
           <span class="text-[10px] font-mono uppercase tracking-[0.16em] text-[#9ca3af]">Active Dispatch Hubs</span>
-          <div id="kpi-active-wh" class="text-2xl sm:text-3xl font-mono font-bold text-emerald-400 mt-1.5">{{ active_warehouses_count|default:0 }}</div>
-          <span class="text-[11px] text-neutral-400 font-sans">Live on storefront &amp; checkout</span>
+          <div id="kpi-active-wh" class="text-2xl sm:text-3xl font-mono font-bold text-emerald-400 mt-1.5">{{ active_warehouses_count|default:0 }} <span class="text-sm font-normal text-neutral-400">/ <span id="kpi-total-wh">{{ total_warehouses_count|default:0 }}</span></span></div>
+          <span class="text-[11px] text-neutral-400 font-sans">{{ rapid_dispatch_count|default:0 }} with 60-min rapid local</span>
         </div>
         <div class="card-surface rounded-2xl p-4 sm:p-5">
-          <span class="text-[10px] font-mono uppercase tracking-[0.16em] text-[#9ca3af]">60-Min Rapid Local</span>
-          <div class="text-2xl sm:text-3xl font-mono font-bold text-champagne-400 mt-1.5">{{ rapid_dispatch_count|default:0 }}</div>
-          <span class="text-[11px] text-neutral-400 font-sans">Urgent local repair enabled</span>
+          <span class="text-[10px] font-mono uppercase tracking-[0.16em] text-[#9ca3af]">Warehouse Earnings</span>
+          <div class="text-2xl sm:text-3xl font-mono font-bold text-white mt-1.5 tabular-nums">₹{{ total_hub_earnings_inr|default:"0" }}</div>
+          <span class="text-[11px] text-neutral-400 font-sans">Primary: {{ primary_warehouse.name|default:"Not Set" }}</span>
         </div>
         <div class="card-surface rounded-2xl p-4 sm:p-5">
-          <span class="text-[10px] font-mono uppercase tracking-[0.16em] text-[#9ca3af]">Primary Hub</span>
-          <div class="text-base sm:text-lg font-serif text-white mt-1.5 truncate">{{ primary_warehouse.name|default:"Not Set" }}</div>
-          <span class="text-[11px] font-mono text-emerald-400">{{ primary_warehouse.pincode|default:"—" }}</span>
+          <span class="text-[10px] font-mono uppercase tracking-[0.16em] text-[#9ca3af]">Pending Dispatch Queue</span>
+          <div class="text-2xl sm:text-3xl font-mono font-bold {% if total_pending_queue %}text-amber-300{% else %}text-emerald-400{% endif %} mt-1.5 tabular-nums">{{ total_pending_queue|default:0 }}</div>
+          <span class="text-[11px] text-neutral-400 font-sans">Orders awaiting QC &amp; handoff</span>
+        </div>
+        <div class="card-surface rounded-2xl p-4 sm:p-5">
+          <span class="text-[10px] font-mono uppercase tracking-[0.16em] text-[#9ca3af]">Low Stock Alerts</span>
+          <div class="text-2xl sm:text-3xl font-mono font-bold {% if total_low_stock_alerts %}text-rose-400{% else %}text-emerald-400{% endif %} mt-1.5 tabular-nums">{{ total_low_stock_alerts|default:0 }}</div>
+          <span class="text-[11px] text-neutral-400 font-sans">SKUs below hub threshold</span>
         </div>
       </section>
 
@@ -224,11 +224,10 @@ button, button *, button:hover, button:focus {
             <thead>
               <tr class="border-b border-white/[0.06] bg-obsidian-850/80 text-[10px] font-bold tracking-[0.08em] text-neutral-400 uppercase font-mono">
                 <th class="py-3.5 px-3">WAREHOUSE / HUB</th>
-                <th class="py-3.5 px-3">CODE</th>
-                <th class="py-3.5 px-3">CITY &amp; PINCODE</th>
-                <th class="py-3.5 px-3">60-MIN DISPATCH ZONES</th>
-                <th class="py-3.5 px-3">MANAGER &amp; PHONE</th>
-                <th class="py-3.5 px-3 text-center">STATUS</th>
+                <th class="py-3.5 px-3">DISPATCH &amp; CUTOFF</th>
+                <th class="py-3.5 px-3">QUEUE &amp; EARNINGS</th>
+                <th class="py-3.5 px-3">INVENTORY</th>
+                <th class="py-3.5 px-3">MANAGER &amp; STATUS</th>
                 <th class="py-3.5 px-3 text-right">ACTIONS</th>
               </tr>
             </thead>
@@ -236,8 +235,8 @@ button, button *, button:hover, button:focus {
               {% for wh in cl.result_list %}
               <tr class="hover:bg-white/[0.025] transition-colors">
                 <td class="py-3.5 px-3">
-                  <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-lg bg-obsidian-800 border border-obsidian-700 flex items-center justify-center text-emerald-400 shrink-0">
+                  <div class="flex items-start gap-2.5">
+                    <div class="w-9 h-9 rounded-lg bg-obsidian-800 border border-obsidian-700 flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
                       <span class="material-symbols-outlined text-[18px]">warehouse</span>
                     </div>
                     <div class="min-w-0">
@@ -245,47 +244,82 @@ button, button *, button:hover, button:focus {
                         <a href="{% url 'admin:core_warehouse_change' wh.pk %}" class="font-semibold text-white text-xs sm:text-sm hover:text-emerald-400 transition" style="text-decoration: none !important;">
                           {{ wh.name }}
                         </a>
+                        <span class="px-1.5 py-0.5 rounded bg-obsidian-800 border border-obsidian-700 font-mono text-[9px] text-emerald-300 font-semibold">{{ wh.code }}</span>
                         {% if wh.is_primary %}
                         <span class="px-1.5 py-0.5 rounded-full text-[9px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30">PRIMARY</span>
                         {% endif %}
                       </div>
-                      <span class="block text-[11px] text-neutral-400 truncate max-w-[200px] mt-0.5">
-                        {{ wh.address|default:"Address not specified"|truncatewords:8 }}
+                      <div class="text-[11px] text-neutral-300 mt-0.5">{{ wh.city }}{% if wh.state %}, {{ wh.state }}{% endif %} · <span class="font-mono">PIN {{ wh.pincode }}</span></div>
+                      <span class="block text-[10px] text-neutral-500 truncate max-w-[230px]">
+                        {{ wh.address|default:"Address not specified"|truncatewords:8 }}{% if wh.gst_number %} · GST {{ wh.gst_number }}{% endif %}
                       </span>
                     </div>
                   </div>
                 </td>
-                <td class="py-3.5 px-3 whitespace-nowrap">
-                  <span class="px-2 py-1 rounded bg-obsidian-800 border border-obsidian-700 font-mono text-[10px] text-emerald-300 font-semibold">
-                    {{ wh.code }}
-                  </span>
-                </td>
-                <td class="py-3.5 px-3 whitespace-nowrap">
-                  <div class="font-medium text-white">{{ wh.city }}{% if wh.state %}, {{ wh.state }}{% endif %}</div>
-                  <div class="font-mono text-[11px] text-neutral-400">PIN {{ wh.pincode }}</div>
-                </td>
                 <td class="py-3.5 px-3">
-                  {% if wh.supports_60_min_dispatch %}
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-950/50 text-emerald-300 border border-emerald-500/30 mb-1">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>60-MIN RAPID
-                  </span>
-                  {% else %}
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono bg-obsidian-800 text-neutral-400 border border-obsidian-700 mb-1">
-                    STANDARD HUB
-                  </span>
-                  {% endif %}
-                  <div class="font-mono text-[11px] text-neutral-400 truncate max-w-[155px]" title="{{ wh.serviceable_pincodes }}">
-                    {{ wh.serviceable_pincodes|default:wh.pincode }}
+                  <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                    {% if wh.supports_60_min_dispatch %}
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono bg-emerald-950/50 text-emerald-300 border border-emerald-500/30">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>60m RAPID
+                    </span>
+                    {% else %}
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-mono bg-obsidian-800 text-neutral-400 border border-obsidian-700">
+                      STANDARD
+                    </span>
+                    {% endif %}
+                    {% if wh.shiprocket_pickup_location %}
+                    <span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-obsidian-800 text-neutral-300 border border-obsidian-700" title="Shiprocket Pickup: {{ wh.shiprocket_pickup_location }}">SR Ready</span>
+                    {% else %}
+                    <span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30" title="Set Shiprocket Pickup Location">SR Unset</span>
+                    {% endif %}
+                  </div>
+                  <div class="font-mono text-[10px] text-neutral-400 truncate max-w-[175px]" title="{{ wh.serviceable_pincodes }}">
+                    Zones: {{ wh.serviceable_pincodes|default:wh.pincode }}
+                  </div>
+                  <div class="font-mono text-[10px] text-neutral-500 mt-0.5">
+                    Cutoff {{ wh.cutoff_time|default:"5:00 PM" }}{% if wh.operating_hours %} · {{ wh.operating_hours }}{% endif %}
                   </div>
                 </td>
                 <td class="py-3.5 px-3 whitespace-nowrap">
-                  <div class="text-neutral-200">{{ wh.manager_name|default:"—" }}</div>
-                  <div class="font-mono text-[11px] text-neutral-400">{{ wh.phone|default:"—" }}</div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-mono text-xs font-bold text-white tabular-nums">₹{{ wh.metric_earnings_inr|default:"0" }}</span>
+                    {% if wh.metric_pending_count %}
+                    <a href="{% url 'admin:orders_order_changelist' %}?warehouse__id__exact={{ wh.pk }}&status__in=PENDING,PROCESSING" class="px-2 py-0.5 rounded-full text-[9px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 transition" style="text-decoration: none !important;">
+                      {{ wh.metric_pending_count }} pending
+                    </a>
+                    {% else %}
+                    <span class="px-2 py-0.5 rounded-full text-[9px] font-mono bg-obsidian-800 text-neutral-400 border border-obsidian-700">0 pending</span>
+                    {% endif %}
+                  </div>
+                  <div class="font-mono text-[10px] text-neutral-400 mt-1 tabular-nums">
+                    <a href="{% url 'admin:orders_order_changelist' %}?warehouse__id__exact={{ wh.pk }}" class="hover:text-emerald-400 transition" style="text-decoration: none !important;">
+                      {{ wh.metric_orders_count|default:0 }} order{{ wh.metric_orders_count|pluralize }}
+                    </a>
+                    · {% if wh.metric_orders_count %}{{ wh.metric_fulfillment_rate }}% fulfilled{% else %}No orders{% endif %}
+                  </div>
                 </td>
-                <td class="py-3.5 px-3 text-center whitespace-nowrap">
-                  <button type="button" onclick="toggleWarehouseActive({{ wh.pk }}, this)" class="px-2.5 py-1 rounded-full text-[10px] font-mono font-semibold cursor-pointer transition {% if wh.is_active %}bg-[#0d2822] text-[#34d399] border border-[#10b981]/35{% else %}bg-obsidian-800 text-neutral-400 border border-obsidian-700{% endif %}">
-                    {% if wh.is_active %}ACTIVE{% else %}PAUSED{% endif %}
-                  </button>
+                <td class="py-3.5 px-3 whitespace-nowrap">
+                  <div class="font-mono text-xs text-neutral-200 tabular-nums">
+                    {{ wh.metric_sku_count|default:0 }} SKU{{ wh.metric_sku_count|pluralize }} · {{ wh.metric_total_units|default:0 }} pcs
+                  </div>
+                  {% if wh.metric_low_stock_count %}
+                  <a href="{% url 'admin:core_warehouse_change' wh.pk %}#warehouse-stock-section" class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[9px] font-mono bg-rose-500/15 text-rose-300 border border-rose-500/30" style="text-decoration: none !important;">
+                    {{ wh.metric_low_stock_count }} low stock
+                  </a>
+                  {% else %}
+                  <span class="block font-mono text-[10px] text-neutral-500 mt-1">{% if wh.metric_sku_count %}Stock healthy{% else %}Unallocated{% endif %}</span>
+                  {% endif %}
+                </td>
+                <td class="py-3.5 px-3 whitespace-nowrap">
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <div class="text-neutral-200">{{ wh.manager_name|default:"—" }}</div>
+                      <div class="font-mono text-[10px] text-neutral-400">{{ wh.phone|default:"—" }}</div>
+                    </div>
+                    <button type="button" onclick="toggleWarehouseActive({{ wh.pk }}, this)" class="px-2.5 py-1 rounded-full text-[10px] font-mono font-semibold cursor-pointer transition {% if wh.is_active %}bg-[#0d2822] text-[#34d399] border border-[#10b981]/35{% else %}bg-obsidian-800 text-neutral-400 border border-obsidian-700{% endif %}">
+                      {% if wh.is_active %}ACTIVE{% else %}PAUSED{% endif %}
+                    </button>
+                  </div>
                 </td>
                 <td class="py-3.5 px-3 text-right whitespace-nowrap">
                   <div class="inline-flex items-center gap-1.5">
@@ -303,7 +337,7 @@ button, button *, button:hover, button:focus {
               </tr>
               {% empty %}
               <tr>
-                <td colspan="7" class="py-12 text-center text-neutral-400 text-sm">
+                <td colspan="6" class="py-12 text-center text-neutral-400 text-sm">
                   No warehouses found. Click <strong class="text-white">Quick Add Warehouse</strong> to create your first dispatch hub.
                 </td>
               </tr>
@@ -331,11 +365,22 @@ button, button *, button:hover, button:focus {
               {% if wh.is_active %}ACTIVE{% else %}PAUSED{% endif %}
             </button>
           </div>
-          {% if wh.address %}
-          <p class="text-xs text-neutral-400">{{ wh.address }}</p>
-          {% endif %}
+          <div class="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-obsidian-900/80 border border-white/[0.05] text-[11px] font-mono">
+            <div>
+              <span class="text-neutral-500 block text-[9px] uppercase">Earnings</span>
+              <span class="text-white font-semibold">₹{{ wh.metric_earnings_inr|default:"0" }}</span>
+            </div>
+            <div>
+              <span class="text-neutral-500 block text-[9px] uppercase">Queue</span>
+              <span class="{% if wh.metric_pending_count %}text-amber-300{% else %}text-neutral-300{% endif %}">{{ wh.metric_pending_count|default:0 }} pending</span>
+            </div>
+            <div>
+              <span class="text-neutral-500 block text-[9px] uppercase">Stock</span>
+              <span class="text-neutral-300">{{ wh.metric_sku_count|default:0 }} SKUs</span>
+            </div>
+          </div>
           <div class="flex items-center justify-between pt-2 border-t border-white/[0.06] text-xs">
-            <span class="font-mono text-[11px] text-neutral-400">{% if wh.supports_60_min_dispatch %}60-Min Rapid Local{% else %}Standard Dispatch{% endif %}</span>
+            <span class="font-mono text-[11px] text-neutral-400">{% if wh.supports_60_min_dispatch %}60m Rapid · {{ wh.cutoff_time }}{% else %}Standard · {{ wh.cutoff_time }}{% endif %}</span>
             <a href="{% url 'admin:core_warehouse_change' wh.pk %}" class="px-3 py-1 rounded-lg bg-[#171920] border border-[#21242d] text-neutral-200">Edit</a>
           </div>
         </div>
@@ -398,6 +443,14 @@ button, button *, button:hover, button:focus {
         <div>
           <label class="block text-[10px] font-mono uppercase tracking-wider text-neutral-400 mb-1">Shiprocket Pickup Name</label>
           <input type="text" name="shiprocket_pickup_location" placeholder="Defaults to Warehouse Name" class="glass-input w-full px-3 py-2 text-xs">
+        </div>
+        <div>
+          <label class="block text-[10px] font-mono uppercase tracking-wider text-neutral-400 mb-1">Operating Hours</label>
+          <input type="text" name="operating_hours" value="9:30 AM – 8:30 PM IST" class="glass-input w-full px-3 py-2 text-xs font-mono">
+        </div>
+        <div>
+          <label class="block text-[10px] font-mono uppercase tracking-wider text-neutral-400 mb-1">Hub GSTIN</label>
+          <input type="text" name="gst_number" placeholder="Optional state GSTIN" class="glass-input w-full px-3 py-2 text-xs font-mono uppercase">
         </div>
       </div>
 
@@ -465,6 +518,8 @@ async function submitQuickAddWarehouse(e) {
     phone: form.phone.value.trim(),
     manager_name: form.manager_name.value.trim(),
     shiprocket_pickup_location: form.shiprocket_pickup_location.value.trim(),
+    operating_hours: form.operating_hours ? form.operating_hours.value.trim() : '9:30 AM – 8:30 PM IST',
+    gst_number: form.gst_number ? form.gst_number.value.trim() : '',
     address: form.address.value.trim(),
     serviceable_pincodes: form.serviceable_pincodes.value.trim(),
     supports_60_min_dispatch: form.supports_60_min_dispatch.checked,

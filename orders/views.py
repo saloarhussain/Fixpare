@@ -220,8 +220,9 @@ def checkout(request):
         matched_warehouse = None
         try:
             from core.models import Warehouse
+            req_items = [(it['product'].id, it['qty']) for it in order_items_to_create]
             matched_warehouse, _, _ = Warehouse.resolve_for_order(
-                zip_code, city=city, state=state
+                zip_code, city=city, state=state, required_items=req_items
             )
         except Exception:
             matched_warehouse = None

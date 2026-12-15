@@ -57,6 +57,18 @@ class Warehouse(models.Model):
         help_text="Comma-separated pincodes or 3-digit prefixes for 60-min local dispatch (e.g. 400001, 400004, 400).",
     )
     cutoff_time = models.CharField(max_length=40, default='5:00 PM IST', blank=True)
+    operating_hours = models.CharField(
+        max_length=80,
+        default='9:30 AM – 8:30 PM IST',
+        blank=True,
+        help_text="Hub operating hours for counter pickup & 60-min runner dispatch.",
+    )
+    gst_number = models.CharField(
+        max_length=32,
+        blank=True,
+        verbose_name="Hub GSTIN",
+        help_text="State GSTIN for intrastate/interstate B2B tax invoices.",
+    )
     is_primary = models.BooleanField(default=False, verbose_name="Primary Hub")
     is_active = models.BooleanField(default=True, verbose_name="Active")
     display_order = models.PositiveIntegerField(default=0)
@@ -148,38 +160,72 @@ class Warehouse(models.Model):
                 best_wh = wh
         return best_wh
 
+    def has_stock_for(self, required_items):
+        """Return True if this warehouse covers all required (product_id, qty) pairs.
+
+        For products that do not yet have any WarehouseStock rows anywhere, falls back
+        to global catalog stock (so unallocated SKUs remain dispatchable).
+        """
+        if not required_items:
+            return True
+        from catalog.models import WarehouseStock
+        product_ids = [pid for pid, _ in required_items if pid]
+        if not product_ids:
+            return True
+        tracked_ids = set(
+            WarehouseStock.objects.filter(product_id__in=product_ids)
+            .values_list('product_id', flat=True)
+            .distinct()
+        )
+        if not tracked_ids:
+            return True
+        wh_stocks = dict(
+            WarehouseStock.objects.filter(warehouse=self, product_id__in=tracked_ids)
+            .values_list('product_id', 'quantity')
+        )
+        for pid, qty in required_items:
+            if pid in tracked_ids and wh_stocks.get(pid, 0) < (qty or 1):
+                return False
+        return True
+
     @classmethod
-    def resolve_for_order(cls, raw_pincode='', city='', state=''):
-        """Return (warehouse, match_reason, is_rapid_60_min) with primary/active fallback."""
+    def resolve_for_order(cls, raw_pincode='', city='', state='', required_items=None):
+        """Return (warehouse, match_reason, is_rapid_60_min) with stock check & primary fallback."""
         active = list(cls.objects.filter(is_active=True))
         if not active:
             return None, 'none', False
 
-        best_wh = None
-        best_reason = ''
-        best_score = 0
-        best_key = None
+        candidates = []
         for wh in active:
             score, reason = wh.routing_score(raw_pincode, city=city, state=state)
             if score <= 0:
                 continue
+            in_stock = wh.has_stock_for(required_items)
             rank_key = (
+                1 if in_stock else 0,
                 score,
                 1 if wh.supports_60_min_dispatch else 0,
                 1 if wh.is_primary else 0,
                 -int(wh.display_order or 0),
             )
-            if best_key is None or rank_key > best_key:
-                best_key = rank_key
-                best_wh = wh
-                best_reason = reason
-                best_score = score
+            candidates.append((rank_key, wh, reason, score))
 
-        if best_wh:
+        if candidates:
+            candidates.sort(key=lambda item: item[0], reverse=True)
+            best_key, best_wh, best_reason, best_score = candidates[0]
+            if best_key[0] == 1:
+                is_rapid = bool(best_wh.supports_60_min_dispatch and best_score >= 200)
+                return best_wh, best_reason, is_rapid
+            in_stock_active = [w for w in active if w.has_stock_for(required_items)]
+            if in_stock_active:
+                fallback_wh = next((w for w in in_stock_active if w.is_primary), None) or in_stock_active[0]
+                return fallback_wh, 'stock_fallback', False
             is_rapid = bool(best_wh.supports_60_min_dispatch and best_score >= 200)
             return best_wh, best_reason, is_rapid
 
-        primary = next((w for w in active if w.is_primary), None) or active[0]
+        in_stock_active = [w for w in active if w.has_stock_for(required_items)]
+        pool = in_stock_active or active
+        primary = next((w for w in pool if w.is_primary), None) or pool[0]
         return primary, 'primary_fallback', False
 
     def __str__(self):

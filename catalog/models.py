@@ -384,3 +384,31 @@ class ProductReview(models.Model):
 
     def __str__(self):
         return f"{self.rating}★ by {self.author_name} on {self.product.title}"
+
+
+class WarehouseStock(models.Model):
+    """Per-warehouse inventory allocation and ESD bin location for a phone part SKU."""
+
+    warehouse = models.ForeignKey('core.Warehouse', on_delete=models.CASCADE, related_name='stock_items')
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='warehouse_stocks')
+    quantity = models.PositiveIntegerField(default=0)
+    low_stock_threshold = models.PositiveIntegerField(default=5)
+    bin_location = models.CharField(
+        max_length=60,
+        blank=True,
+        help_text="Rack / ESD bin code (e.g. RACK-A2-04)",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('warehouse', 'product')
+        ordering = ['warehouse__display_order', 'product__title']
+        verbose_name = "Warehouse Stock"
+        verbose_name_plural = "Warehouse Stock"
+
+    @property
+    def is_low_stock(self):
+        return self.quantity <= self.low_stock_threshold
+
+    def __str__(self):
+        return f"{self.warehouse.code} · {self.product.sku}: {self.quantity} pcs"
