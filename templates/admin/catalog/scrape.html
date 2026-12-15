@@ -1073,7 +1073,7 @@ async function handleScrapeSubmit(e) {
   const seenKeys = new Set();
   let firstProductPayload = null;
   let page = 1;
-  let pageLimit = 100;
+  let pageLimit = 150;
   let resolvedJsonUrl = null;
   let pagesFetched = 0;
   let partialError = null;
@@ -1081,6 +1081,11 @@ async function handleScrapeSubmit(e) {
 
   try {
     while (!scrapeCancelled) {
+      if (page > 1) {
+        await new Promise(r => setTimeout(r, 450));
+      }
+      if (scrapeCancelled) break;
+
       setScrapeProgress(
         true,
         `Scraping page ${page}... (${accumulatedProducts.length.toLocaleString()} products extracted)`,
@@ -1090,7 +1095,8 @@ async function handleScrapeSubmit(e) {
       let res = null;
       let data = null;
       let pageAttemptError = null;
-      for (let attempt = 0; attempt < 3 && !scrapeCancelled; attempt++) {
+      const retryDelaysMs = [1500, 3000, 5000, 8000];
+      for (let attempt = 0; attempt < 5 && !scrapeCancelled; attempt++) {
         scrapeAbortController = new AbortController();
         pageAttemptError = null;
         try {
@@ -1120,8 +1126,14 @@ async function handleScrapeSubmit(e) {
           }
           pageAttemptError = fetchErr.message;
         }
-        if (attempt < 2 && !scrapeCancelled) {
-          await new Promise(r => setTimeout(r, 800));
+        if (attempt < retryDelaysMs.length && !scrapeCancelled) {
+          const waitMs = retryDelaysMs[attempt];
+          setScrapeProgress(
+            true,
+            `Pacing page ${page} retry in ${(waitMs / 1000).toFixed(1)}s... (${accumulatedProducts.length.toLocaleString()} products extracted)`,
+            accumulatedProducts.length
+          );
+          await new Promise(r => setTimeout(r, waitMs));
         }
       }
 

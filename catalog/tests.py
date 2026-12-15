@@ -825,3 +825,23 @@ class ScraperImportCurrencyTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         prod = Product.objects.get(sku='T3X/Y58-5G')
         self.assertEqual(prod.price_inr_display, '750')
+
+    def test_resolved_json_url_rate_limit_does_not_fallback_to_html(self):
+        from .scraper import scrape_ecommerce_product
+
+        def fake_http_get(url, timeout=15):
+            if '.json' in url:
+                return '', 429
+            return '<html><body>Should not fetch HTML on pinned page</body></html>', 200
+
+        with patch('catalog.scraper.http_get', side_effect=fake_http_get), \
+             patch('time.sleep'):
+            res = scrape_ecommerce_product(
+                url='https://www.sparelelo.shop/collections/all-products',
+                page=9,
+                limit=50,
+                resolved_json_url='https://www.sparelelo.shop/collections/all-products/products.json',
+            )
+            self.assertFalse(res['success'])
+            self.assertTrue(res['retryable'])
+            self.assertEqual(res['http_status'], 429)

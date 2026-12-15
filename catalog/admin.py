@@ -577,10 +577,13 @@ class ProductAdmin(admin.ModelAdmin):
             )
 
             if not scraped or not scraped.get('success'):
+                status_code = 429 if scraped and scraped.get('http_status') == 429 else 400
                 return JsonResponse({
                     'status': 'error',
+                    'retryable': bool(scraped and scraped.get('retryable')),
+                    'http_status': scraped.get('http_status') if scraped else None,
                     'message': scraped.get('error', 'Unable to extract product information from source.') if scraped else 'Scraper failed to return data.'
-                }, status=400)
+                }, status=status_code)
 
             # Incur INR conversion if currency is USD
             price_num = scraped.get('price') or 0.0

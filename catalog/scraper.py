@@ -385,21 +385,23 @@ def _build_shopify_paginated_url(base_url, page_num=1, limit=250):
     return urllib.parse.urlunparse(parsed._replace(query=new_query))
 
 
-def _http_get_json_with_retry(url, timeout=8):
-    """Fetches JSON with a brief backoff retry on 429 rate-limiting."""
+def _http_get_json_with_retry(url, timeout=15):
+    """Fetches JSON with backoff retry on 429 rate-limiting."""
     import time
+    last_code = 500
     for attempt in range(2):
         body, code = http_get(url, timeout=timeout)
+        last_code = code
         if code == 200 and body:
             try:
                 return json.loads(body), 200
             except Exception:
                 return None, code
         if code == 429 and attempt == 0:
-            time.sleep(0.5)
+            time.sleep(1.5)
             continue
         return None, code
-    return None, 500
+    return None, last_code
 
 
 def _detect_currency_from_html(html):
@@ -418,11 +420,18 @@ def _is_inr_url(url_str):
     return ('.in' in u or 'sparelelo' in u or 'india' in u)
 
 
-def _fetch_shopify_collection_page(base_json_url, col_handle, target_url, domain, page_num=1, limit=250, currency_override=None):
+def _fetch_shopify_collection_page(base_json_url, col_handle, target_url, domain, page_num=1, limit=250, currency_override=None, return_error=False):
     """Fetches a single page (up to `limit` items) of a Shopify products/collection JSON endpoint."""
     paged_url = _build_shopify_paginated_url(base_json_url, page_num=page_num, limit=limit)
     data, code = _http_get_json_with_retry(paged_url)
     if code != 200 or not isinstance(data, dict) or 'products' not in data:
+        if return_error:
+            return {
+                'success': False,
+                'retryable': code in (429, 500, 502, 503, 504),
+                'http_status': code,
+                'error': f"Shopify JSON endpoint returned HTTP {code} on page {page_num}.",
+            }
         return None
 
     prods = data.get('products') or []
@@ -556,25 +565,36 @@ def try_shopify_endpoints(target_url, page=None, limit=250, currency_override=No
                 )
                 if res:
                     return res
-                # If large page fetch failed on page 1 (e.g. serverless timeout/rate limit), retry with smaller page size
+                # If large page fetch failed on page 1 (e.g. serverless timeout/rate limit), step down gently
                 if page == 1 and req_limit > 50:
-                    return _fetch_shopify_collection_page(
-                        base_json_url, col_handle, target_url, out_domain,
-                        page_num=1, limit=50, currency_override=eff_currency,
-                    )
+                    for fallback_lim in ([100, 50] if req_limit > 100 else [50]):
+                        res_fb = _fetch_shopify_collection_page(
+                            base_json_url, col_handle, target_url, out_domain,
+                            page_num=1, limit=fallback_lim, currency_override=eff_currency,
+                        )
+                        if res_fb:
+                            return res_fb
                 return None
             return _fetch_all_shopify_pages(
                 base_json_url, col_handle, target_url, out_domain,
                 limit=req_limit, currency_override=eff_currency,
             )
 
-        # Direct pinned JSON endpoint from page 1 pagination
+        # Direct pinned JSON endpoint from page 1 pagination — never fall back to HTML
         if resolved_json_url:
             col_match = re.search(r'/collections/([^/?#]+)', path)
             col_handle = col_match.group(1) if col_match else 'all'
-            res = fetch_collection(resolved_json_url, col_handle, eff_domain)
-            if res:
-                return res
+            out_domain = display_domain or netloc
+            return _fetch_shopify_collection_page(
+                resolved_json_url,
+                col_handle,
+                target_url,
+                out_domain,
+                page_num=page or 1,
+                limit=req_limit,
+                currency_override=eff_currency,
+                return_error=True,
+            )
 
         # Case 1: Single Product URL (e.g. /products/ring-name or /collections/rings/products/ring-name)
         prod_match = re.search(r'/products/([^/?#]+)', path)
