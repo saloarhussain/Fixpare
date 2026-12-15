@@ -839,3 +839,54 @@ class WarehouseManagementTests(TestCase):
         self.assertEqual(data['status'], 'ok')
         self.assertTrue(data['is_rapid_60_min'])
         self.assertEqual(data['warehouse']['id'], thane.pk)
+
+    def test_dashboard_sales_series_daily_weekly_monthly(self):
+        self.client.force_login(self.superuser)
+        Order.objects.create(
+            order_number='FXP-GRAPH-1',
+            email='buyer@shop.in',
+            full_name='Buyer One',
+            shipping_street='1 Market',
+            shipping_city='Mumbai',
+            shipping_state='Maharashtra',
+            shipping_zip='400001',
+            status='DELIVERED',
+            payment_status='PAID',
+            subtotal=100.00,
+            total_amount=100.00,
+        )
+        # Cancelled order must not be counted in sales_series
+        Order.objects.create(
+            order_number='FXP-GRAPH-2',
+            email='buyer@shop.in',
+            full_name='Buyer Two',
+            shipping_street='2 Market',
+            shipping_city='Mumbai',
+            shipping_state='Maharashtra',
+            shipping_zip='400001',
+            status='CANCELLED',
+            payment_status='PAID',
+            subtotal=500.00,
+            total_amount=500.00,
+        )
+
+        telemetry = get_atelier_live_telemetry(summary_only=False)
+        ss = telemetry['sales_series']
+        self.assertEqual(len(ss['daily']['points']), 14)
+        self.assertEqual(len(ss['weekly']['points']), 12)
+        self.assertEqual(len(ss['monthly']['points']), 12)
+        self.assertEqual(ss['daily']['total_orders'], 1)
+        self.assertEqual(ss['weekly']['total_orders'], 1)
+        self.assertEqual(ss['monthly']['total_orders'], 1)
+        self.assertEqual(ss['daily']['total_inr_num'], 8315)
+
+        dash_resp = self.client.get(reverse('admin:index'))
+        self.assertEqual(dash_resp.status_code, 200)
+        self.assertContains(dash_resp, 'Sales Analytics')
+        self.assertContains(dash_resp, 'dash-sales-series-json')
+        self.assertContains(dash_resp, 'salesGraphSvg')
+
+        api_resp = self.client.get(reverse('admin_live_telemetry'))
+        self.assertEqual(api_resp.status_code, 200)
+        api_data = api_resp.json()
+        self.assertEqual(api_data['sales_series']['daily']['total_orders'], 1)

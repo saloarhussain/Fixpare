@@ -256,47 +256,65 @@
 <!-- END: Key Performance Metrics Row -->
 <!-- BEGIN: Operational Row (Things To Do & Atelier Infrastructure) -->
 <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5" data-purpose="operational-overview">
-<!-- Left: Things To Do (7 Cols on desktop) -->
-<div class="lg:col-span-7 card-surface rounded-xl p-4 sm:p-6 flex flex-col justify-between space-y-3.5 sm:space-y-4">
-<div class="flex items-center justify-between pb-3 border-b border-obsidian-700/60">
-<div class="flex items-center gap-2">
-<svg class="w-4 h-4 text-champagne-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-<h2 class="text-sm font-semibold text-white tracking-wide">Things to do</h2>
-</div>
-<span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 whitespace-nowrap inline-flex items-center">
-              <span id="dashPendingPillCount">{{ unfulfilled_count|default_if_none:0 }}</span>&nbsp;pending
-            </span>
-</div>
-<!-- Pending Item 1: Orders awaiting Jeweler QA -->
-<div class="p-3.5 sm:p-4 rounded-lg bg-obsidian-850/80 border border-obsidian-700/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-3.5">
-<div class="flex items-start gap-3 min-w-0">
-<div class="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 mt-0.5 flex-shrink-0">
-<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m4 10v4m8-4v4" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
-</div>
-<div class="min-w-0">
-<h3 class="text-xs font-semibold text-neutral-100"><span id="dashUnfulfilledHeadingCount">{{ unfulfilled_count|default_if_none:0 }}</span> Orders to Fulfill</h3>
-<p class="text-[11px] text-neutral-400 mt-0.5 leading-relaxed">Orders awaiting quality assurance &amp; dispatch.</p>
-</div>
-</div>
-<button onclick="window.location.href='{% url 'admin:orders_order_changelist' %}?status__in=PENDING,PROCESSING'" class="w-full sm:w-auto px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 font-semibold text-xs tracking-wide transition text-center whitespace-nowrap glow-emerald flex-shrink-0 cursor-pointer" style="color: #07080a !important;">
-              Fulfill orders
-            </button>
-</div>
-<!-- Pending Item 2: Courier Logistics Sync -->
-<div class="p-3.5 sm:p-4 rounded-lg bg-obsidian-850/80 border border-obsidian-700/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-3.5">
-<div class="flex items-start gap-3 min-w-0">
-<div class="p-2.5 rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-400 mt-0.5 flex-shrink-0">
-<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
-</div>
-<div class="min-w-0">
-<h3 class="text-xs font-semibold text-neutral-100">Courier Logistics Sync</h3>
-<p class="text-[11px] text-neutral-400 mt-0.5 leading-relaxed">Live dispatch telemetry &amp; order fulfillment workspace.</p>
-</div>
-</div>
-<button onclick="window.location.href='{% url 'orders:oms_dashboard' %}'" class="w-full sm:w-auto px-3.5 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 text-neutral-200 border border-obsidian-700 text-xs font-medium transition text-center whitespace-nowrap flex-shrink-0 cursor-pointer">
-              Launch OMS →
-            </button>
-</div>
+<!-- Left: Interactive Sales Velocity Graph (7 Cols on desktop) -->
+<div class="lg:col-span-7 card-surface rounded-xl p-4 sm:p-6 flex flex-col justify-between space-y-3" data-purpose="sales-graph-card">
+  <!-- Header: Title, Live Scrubbed Value & Granularity Switcher -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-obsidian-700/60">
+    <div class="min-w-0">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+        <h2 class="text-sm font-semibold text-white tracking-wide">Sales Analytics</h2>
+        <span id="salesGraphWindowTag" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">14 Days</span>
+      </div>
+      <div class="mt-1.5 flex items-baseline gap-2.5 flex-wrap">
+        <span id="salesGraphAmount" class="text-xl sm:text-2xl font-mono font-bold text-white tracking-tight tabular-nums">₹{{ sales_series.daily.total_inr|default:"0" }}</span>
+        <span id="salesGraphMeta" class="text-[11px] font-mono text-neutral-400 tabular-nums">{{ sales_series.daily.total_orders|default:0 }} paid orders · Slide on graph to inspect</span>
+      </div>
+    </div>
+
+    <!-- Daily / Weekly / Monthly Segmented Pills -->
+    <div class="inline-flex items-center p-1 rounded-lg bg-obsidian-950/90 border border-obsidian-700/80 self-start sm:self-center shrink-0" role="tablist" aria-label="Sales timeframe">
+      <button type="button" data-sales-period="daily" class="sales-period-btn px-3 py-1 rounded-md text-[11px] font-mono font-semibold transition cursor-pointer bg-emerald-500 text-obsidian-950" style="color: #07080a !important;">Daily</button>
+      <button type="button" data-sales-period="weekly" class="sales-period-btn px-3 py-1 rounded-md text-[11px] font-mono font-medium transition cursor-pointer text-neutral-400 hover:text-white">Weekly</button>
+      <button type="button" data-sales-period="monthly" class="sales-period-btn px-3 py-1 rounded-md text-[11px] font-mono font-medium transition cursor-pointer text-neutral-400 hover:text-white">Monthly</button>
+    </div>
+  </div>
+
+  <!-- Interactive Touch-Scrubbing SVG Graph -->
+  <div id="salesGraphContainer" class="relative w-full h-48 sm:h-56 select-none" style="touch-action: pan-y;">
+    <svg id="salesGraphSvg" viewBox="0 0 640 210" preserveAspectRatio="none" class="w-full h-full overflow-visible block">
+      <defs>
+        <linearGradient id="salesAreaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#10b981" stop-opacity="0.34"></stop>
+          <stop offset="100%" stop-color="#10b981" stop-opacity="0.01"></stop>
+        </linearGradient>
+      </defs>
+      <g id="salesGridGroup"></g>
+      <path id="salesAreaPath" d="" fill="url(#salesAreaGrad)"></path>
+      <path id="salesLinePath" d="" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+      <g id="salesDotsGroup"></g>
+      <line id="salesCrosshair" x1="0" y1="12" x2="0" y2="176" stroke="rgba(223, 194, 135, 0.55)" stroke-width="1.25" stroke-dasharray="3 3" class="hidden"></line>
+      <circle id="salesActiveOuter" cx="0" cy="0" r="8" fill="rgba(16, 185, 129, 0.22)" class="hidden"></circle>
+      <circle id="salesActiveDot" cx="0" cy="0" r="4.2" fill="#10b981" stroke="#07080a" stroke-width="2" class="hidden"></circle>
+      <g id="salesAxisLabels"></g>
+    </svg>
+
+    <!-- Floating Scrub Pill (auto-clamped inside graph bounds) -->
+    <div id="salesHoverPill" class="hidden pointer-events-none absolute top-1 px-2.5 py-1 rounded-lg bg-[#0c0d10]/95 border border-emerald-500/40 shadow-lg text-[10px] font-mono text-white whitespace-nowrap z-10">
+      <span id="salesHoverPillDate" class="text-champagne-300"></span> · <span id="salesHoverPillVal" class="text-emerald-400 font-semibold"></span>
+    </div>
+  </div>
+
+  <!-- Compact Footer Strip: Interactive Hint + Quick Pending Orders Action -->
+  <div class="pt-2.5 border-t border-obsidian-700/50 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+    <span class="font-mono text-neutral-400 flex items-center gap-1.5">
+      <span class="material-symbols-outlined text-[14px] text-emerald-400">swipe</span>
+      <span>Slide finger or cursor across graph</span>
+    </span>
+    <a href="{% url 'admin:orders_order_changelist' %}?status__in=PENDING,PROCESSING" class="font-mono text-amber-300/90 hover:text-amber-200 inline-flex items-center gap-1 transition" style="text-decoration: none !important;">
+      <span id="dashPendingPillCount">{{ unfulfilled_count|default_if_none:0 }}</span> orders pending dispatch →
+    </a>
+  </div>
 </div>
 <!-- Right: Atelier Infrastructure (5 Cols on desktop) -->
 <div class="lg:col-span-5 card-surface rounded-xl p-4 sm:p-6 flex flex-col justify-between">
@@ -767,6 +785,10 @@ Edit <span>→</span>
         footerCount.textContent = `Showing latest ${d.recent_orders.length} of ${d.total_orders} orders`;
       }
 
+      if (d.sales_series && typeof window.updateSalesGraphSeries === 'function') {
+        window.updateSalesGraphSeries(d.sales_series);
+      }
+
       const actList = document.getElementById('recentActivityList');
       if (actList && Array.isArray(d.recent_activity)) {
         actList.innerHTML = d.recent_activity.length === 0
@@ -790,6 +812,269 @@ Edit <span>→</span>
   }
 
   setInterval(refreshDashboardTelemetry, 10000);
+</script>
+{{ sales_series|json_script:"dash-sales-series-json" }}
+<script>
+  (function () {
+    const jsonEl = document.getElementById('dash-sales-series-json');
+    if (!jsonEl) return;
+
+    let seriesData = {};
+    try {
+      seriesData = JSON.parse(jsonEl.textContent || '{}');
+    } catch (e) {
+      seriesData = {};
+    }
+
+    const periodMeta = {
+      daily: { tag: '14 Days', label: 'Last 14 days' },
+      weekly: { tag: '12 Weeks', label: 'Last 12 weeks' },
+      monthly: { tag: '12 Months', label: 'Last 12 months' },
+    };
+
+    let activePeriod = 'daily';
+    let isScrubbing = false;
+    let plottedPoints = [];
+
+    const container = document.getElementById('salesGraphContainer');
+    const svg = document.getElementById('salesGraphSvg');
+    const gridGroup = document.getElementById('salesGridGroup');
+    const areaPath = document.getElementById('salesAreaPath');
+    const linePath = document.getElementById('salesLinePath');
+    const dotsGroup = document.getElementById('salesDotsGroup');
+    const axisLabels = document.getElementById('salesAxisLabels');
+    const crosshair = document.getElementById('salesCrosshair');
+    const activeOuter = document.getElementById('salesActiveOuter');
+    const activeDot = document.getElementById('salesActiveDot');
+    const hoverPill = document.getElementById('salesHoverPill');
+    const hoverPillDate = document.getElementById('salesHoverPillDate');
+    const hoverPillVal = document.getElementById('salesHoverPillVal');
+    const amountEl = document.getElementById('salesGraphAmount');
+    const metaEl = document.getElementById('salesGraphMeta');
+    const tagEl = document.getElementById('salesGraphWindowTag');
+    const periodBtns = document.querySelectorAll('.sales-period-btn');
+
+    const W = 640;
+    const H = 210;
+    const PAD_L = 50;
+    const PAD_R = 14;
+    const PAD_T = 16;
+    const PAD_B = 34;
+    const PLOT_W = W - PAD_L - PAD_R;
+    const PLOT_H = H - PAD_T - PAD_B;
+
+    function formatShortInr(val) {
+      if (val >= 100000) return '₹' + (val / 100000).toFixed(1).replace(/\.0$/, '') + 'L';
+      if (val >= 1000) return '₹' + (val / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+      return '₹' + val;
+    }
+
+    function buildSmoothPath(pts) {
+      if (!pts.length) return '';
+      if (pts.length === 1) return `M ${pts[0].x} ${pts[0].y}`;
+      let d = `M ${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i];
+        const p1 = pts[i + 1];
+        const cx = ((p0.x + p1.x) / 2).toFixed(2);
+        d += ` C ${cx} ${p0.y.toFixed(2)}, ${cx} ${p1.y.toFixed(2)}, ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`;
+      }
+      return d;
+    }
+
+    function resetSummaryReadout() {
+      const bucket = seriesData[activePeriod];
+      if (!bucket) return;
+      if (tagEl) tagEl.textContent = (periodMeta[activePeriod] || {}).tag || '';
+      if (amountEl) amountEl.textContent = '₹' + (bucket.total_inr || '0');
+      if (metaEl) {
+        const ordCount = bucket.total_orders || 0;
+        const pLabel = (periodMeta[activePeriod] || {}).label || '';
+        metaEl.textContent = `${pLabel} · ${ordCount} paid order${ordCount === 1 ? '' : 's'}`;
+      }
+      if (crosshair) crosshair.classList.add('hidden');
+      if (activeOuter) activeOuter.classList.add('hidden');
+      if (activeDot) activeDot.classList.add('hidden');
+      if (hoverPill) hoverPill.classList.add('hidden');
+    }
+
+    function renderChart() {
+      const bucket = seriesData[activePeriod];
+      const points = (bucket && Array.isArray(bucket.points)) ? bucket.points : [];
+      if (!points.length || !svg) return;
+
+      const maxRaw = Math.max(...points.map(p => Number(p.revenue_inr) || 0), 0);
+      const maxVal = maxRaw > 0 ? Math.ceil(maxRaw * 1.15) : 1000;
+      const baseY = PAD_T + PLOT_H;
+
+      // Grid lines & Y-axis labels (3 levels: 0, 50%, 100%)
+      let gridHtml = '';
+      let axisHtml = '';
+      [0, 0.5, 1].forEach(ratio => {
+        const y = (baseY - ratio * PLOT_H).toFixed(1);
+        const tickVal = Math.round(maxVal * ratio);
+        gridHtml += `<line x1="${PAD_L}" y1="${y}" x2="${W - PAD_R}" y2="${y}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 3" />`;
+        axisHtml += `<text x="${PAD_L - 8}" y="${Number(y) + 3.5}" text-anchor="end" fill="#6b7280" font-size="10" font-family="JetBrains Mono, monospace">${formatShortInr(tickVal)}</text>`;
+      });
+
+      const stepX = points.length > 1 ? PLOT_W / (points.length - 1) : 0;
+      plottedPoints = points.map((p, idx) => {
+        const val = Number(p.revenue_inr) || 0;
+        const x = points.length > 1 ? PAD_L + idx * stepX : PAD_L + PLOT_W / 2;
+        const y = baseY - (val / maxVal) * PLOT_H;
+        return { x, y, data: p };
+      });
+
+      const dLine = buildSmoothPath(plottedPoints);
+      const firstPt = plottedPoints[0];
+      const lastPt = plottedPoints[plottedPoints.length - 1];
+      const dArea = dLine + ` L ${lastPt.x.toFixed(2)} ${baseY} L ${firstPt.x.toFixed(2)} ${baseY} Z`;
+
+      linePath.setAttribute('d', dLine);
+      areaPath.setAttribute('d', dArea);
+      gridGroup.innerHTML = gridHtml;
+
+      // Dots & sparse X-axis labels
+      const labelStep = points.length > 10 ? 2 : 1;
+      let dotsHtml = '';
+      plottedPoints.forEach((pt, idx) => {
+        dotsHtml += `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="2.4" fill="${pt.data.revenue_inr > 0 ? '#34d399' : '#2f3440'}" />`;
+        if (idx % labelStep === 0 || idx === plottedPoints.length - 1) {
+          const anchor = idx === 0 ? 'start' : (idx === plottedPoints.length - 1 ? 'end' : 'middle');
+          axisHtml += `<text x="${pt.x.toFixed(1)}" y="${H - 8}" text-anchor="${anchor}" fill="#9ca3af" font-size="10" font-family="JetBrains Mono, monospace">${pt.data.label}</text>`;
+        }
+      });
+      dotsGroup.innerHTML = dotsHtml;
+      axisLabels.innerHTML = axisHtml;
+
+      if (!isScrubbing) resetSummaryReadout();
+    }
+
+    function scrubAtClientX(clientX) {
+      if (!plottedPoints.length || !container) return;
+      const rect = container.getBoundingClientRect();
+      if (!rect.width) return;
+
+      const relX = Math.max(0, Math.min(rect.width, clientX - rect.left));
+      const svgX = (relX / rect.width) * W;
+
+      let nearest = plottedPoints[0];
+      let minDist = Math.abs(svgX - nearest.x);
+      for (let i = 1; i < plottedPoints.length; i++) {
+        const dist = Math.abs(svgX - plottedPoints[i].x);
+        if (dist < minDist) {
+          minDist = dist;
+          nearest = plottedPoints[i];
+        }
+      }
+
+      crosshair.setAttribute('x1', nearest.x.toFixed(1));
+      crosshair.setAttribute('x2', nearest.x.toFixed(1));
+      crosshair.classList.remove('hidden');
+
+      activeOuter.setAttribute('cx', nearest.x.toFixed(1));
+      activeOuter.setAttribute('cy', nearest.y.toFixed(1));
+      activeOuter.classList.remove('hidden');
+
+      activeDot.setAttribute('cx', nearest.x.toFixed(1));
+      activeDot.setAttribute('cy', nearest.y.toFixed(1));
+      activeDot.classList.remove('hidden');
+
+      const pt = nearest.data;
+      if (amountEl) amountEl.textContent = '₹' + (pt.revenue_formatted || '0');
+      if (metaEl) {
+        const ord = pt.orders || 0;
+        metaEl.textContent = `${pt.full_label} · ${ord} paid order${ord === 1 ? '' : 's'}`;
+      }
+
+      if (hoverPill && hoverPillDate && hoverPillVal) {
+        hoverPillDate.textContent = pt.label;
+        hoverPillVal.textContent = '₹' + (pt.revenue_formatted || '0');
+        hoverPill.classList.remove('hidden');
+        const pct = (nearest.x / W) * 100;
+        const clampedPct = Math.max(12, Math.min(88, pct));
+        hoverPill.style.left = clampedPct + '%';
+        hoverPill.style.transform = 'translateX(-50%)';
+      }
+    }
+
+    // Pointer + Touch sliding handlers
+    if (container) {
+      let startX = 0;
+      let startY = 0;
+
+      container.addEventListener('pointerdown', (e) => {
+        isScrubbing = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        if (container.setPointerCapture) {
+          try { container.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        scrubAtClientX(e.clientX);
+      });
+
+      container.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'mouse' || isScrubbing) {
+          scrubAtClientX(e.clientX);
+        }
+      });
+
+      const endScrub = () => {
+        isScrubbing = false;
+        resetSummaryReadout();
+      };
+      container.addEventListener('pointerup', endScrub);
+      container.addEventListener('pointercancel', endScrub);
+      container.addEventListener('pointerleave', (e) => {
+        if (e.pointerType === 'mouse' || !isScrubbing) endScrub();
+      });
+
+      // Explicit touchmove prevention only when horizontal slide exceeds vertical
+      container.addEventListener('touchstart', (e) => {
+        if (e.touches && e.touches[0]) {
+          isScrubbing = true;
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          scrubAtClientX(startX);
+        }
+      }, { passive: true });
+
+      container.addEventListener('touchmove', (e) => {
+        if (!e.touches || !e.touches[0]) return;
+        const dx = Math.abs(e.touches[0].clientX - startX);
+        const dy = Math.abs(e.touches[0].clientY - startY);
+        if (dx >= dy) {
+          e.preventDefault();
+        }
+        scrubAtClientX(e.touches[0].clientX);
+      }, { passive: false });
+
+      container.addEventListener('touchend', endScrub, { passive: true });
+    }
+
+    periodBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        activePeriod = btn.getAttribute('data-sales-period') || 'daily';
+        periodBtns.forEach(b => {
+          const isActive = b === btn;
+          b.className = isActive
+            ? 'sales-period-btn px-3 py-1 rounded-md text-[11px] font-mono font-semibold transition cursor-pointer bg-emerald-500 text-obsidian-950'
+            : 'sales-period-btn px-3 py-1 rounded-md text-[11px] font-mono font-medium transition cursor-pointer text-neutral-400 hover:text-white';
+          b.style.color = isActive ? '#07080a' : '';
+        });
+        isScrubbing = false;
+        renderChart();
+      });
+    });
+
+    window.updateSalesGraphSeries = function (nextSeries) {
+      if (!nextSeries) return;
+      seriesData = nextSeries;
+      if (!isScrubbing) renderChart();
+    };
+
+    renderChart();
+  })();
 </script>
 <!-- END: Simple Mobile Drawer Toggle Script -->
 

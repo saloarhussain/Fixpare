@@ -2,8 +2,11 @@
 Shared real-time database telemetry helpers for the Fixpare B2B Admin & OMS Console.
 """
 
+import datetime
 from django.contrib.admin.models import ADDITION, CHANGE, DELETION, LogEntry
 from django.db.models import Count, Q, Sum
+from django.db.models.functions import TruncDay, TruncMonth, TruncWeek
+from django.utils import timezone
 from django.utils.timesince import timesince
 
 USD_TO_INR = 83.1527
@@ -118,6 +121,120 @@ def get_order_counts():
     }
 
 
+def _to_date(val):
+    if val is None:
+        return None
+    if isinstance(val, datetime.datetime):
+        return val.date()
+    return val
+
+
+def _shift_months(anchor_date, delta_months):
+    month_idx = (anchor_date.year * 12 + (anchor_date.month - 1)) + delta_months
+    year, month0 = divmod(month_idx, 12)
+    return datetime.date(year, month0 + 1, 1)
+
+
+def get_sales_series():
+    """Return continuous daily (14d), weekly (12w), and monthly (12m) paid sales series in INR."""
+    from orders.models import Order
+
+    valid_paid_q = Q(payment_status='PAID') & ~Q(status='CANCELLED')
+    today = timezone.localdate()
+
+    def _aggregate_buckets(trunc_expr, start_dt):
+        rows = (
+            Order.objects.filter(valid_paid_q, created_at__gte=start_dt)
+            .annotate(bucket=trunc_expr)
+            .values('bucket')
+            .annotate(rev=Sum('total_amount'), orders=Count('id'))
+            .order_by('bucket')
+        )
+        out = {}
+        for row in rows:
+            d = _to_date(row['bucket'])
+            if d:
+                rev_inr = int(round(float(row['rev'] or 0) * USD_TO_INR))
+                out[d] = (rev_inr, int(row['orders'] or 0))
+        return out
+
+    # 1. Daily: last 14 days
+    daily_start = today - datetime.timedelta(days=13)
+    daily_map = _aggregate_buckets(
+        TruncDay('created_at'),
+        timezone.make_aware(datetime.datetime.combine(daily_start, datetime.time.min)),
+    )
+    daily_points = []
+    for offset in range(14):
+        d = daily_start + datetime.timedelta(days=offset)
+        rev_inr, cnt = daily_map.get(d, (0, 0))
+        daily_points.append({
+            'label': d.strftime('%d %b'),
+            'short_label': d.strftime('%d'),
+            'full_label': d.strftime('%a, %d %b %Y'),
+            'revenue_inr': rev_inr,
+            'revenue_formatted': format_indian_number(rev_inr),
+            'orders': cnt,
+        })
+
+    # 2. Weekly: last 12 ISO/Monday weeks
+    current_week_start = today - datetime.timedelta(days=today.weekday())
+    weekly_start = current_week_start - datetime.timedelta(weeks=11)
+    weekly_map = _aggregate_buckets(
+        TruncWeek('created_at'),
+        timezone.make_aware(datetime.datetime.combine(weekly_start, datetime.time.min)),
+    )
+    weekly_points = []
+    for offset in range(12):
+        w_start = weekly_start + datetime.timedelta(weeks=offset)
+        w_end = w_start + datetime.timedelta(days=6)
+        rev_inr, cnt = weekly_map.get(w_start, (0, 0))
+        weekly_points.append({
+            'label': w_start.strftime('%d %b'),
+            'short_label': f"W{w_start.isocalendar()[1]}",
+            'full_label': f"{w_start.strftime('%d %b')} – {w_end.strftime('%d %b %Y')}",
+            'revenue_inr': rev_inr,
+            'revenue_formatted': format_indian_number(rev_inr),
+            'orders': cnt,
+        })
+
+    # 3. Monthly: last 12 months
+    current_month_start = today.replace(day=1)
+    monthly_start = _shift_months(current_month_start, -11)
+    monthly_map = _aggregate_buckets(
+        TruncMonth('created_at'),
+        timezone.make_aware(datetime.datetime.combine(monthly_start, datetime.time.min)),
+    )
+    monthly_points = []
+    for offset in range(12):
+        m_start = _shift_months(monthly_start, offset)
+        rev_inr, cnt = monthly_map.get(m_start, (0, 0))
+        monthly_points.append({
+            'label': m_start.strftime('%b %y'),
+            'short_label': m_start.strftime('%b'),
+            'full_label': m_start.strftime('%B %Y'),
+            'revenue_inr': rev_inr,
+            'revenue_formatted': format_indian_number(rev_inr),
+            'orders': cnt,
+        })
+
+    def _summarize(points):
+        total_rev = sum(p['revenue_inr'] for p in points)
+        total_ord = sum(p['orders'] for p in points)
+        return {
+            'points': points,
+            'total_inr': format_indian_number(total_rev),
+            'total_inr_num': total_rev,
+            'total_orders': total_ord,
+        }
+
+    return {
+        'daily': _summarize(daily_points),
+        'weekly': _summarize(weekly_points),
+        'monthly': _summarize(monthly_points),
+    }
+
+
 def get_atelier_live_telemetry(summary_only=False):
     """Queries live database metrics, recent orders, and recent admin activity."""
     from accounts.models import CustomUser
@@ -196,4 +313,5 @@ def get_atelier_live_telemetry(summary_only=False):
         'active_coupons': active_coupons,
         'recent_orders': recent_orders,
         'recent_activity': recent_activity,
+        'sales_series': get_sales_series(),
     }
