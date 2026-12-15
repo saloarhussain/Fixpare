@@ -52,7 +52,10 @@ def http_get(url, timeout=12, accept_json=False):
                 if not resp.encoding or resp.encoding.lower() == 'iso-8859-1':
                     resp.encoding = resp.apparent_encoding or 'utf-8'
                 return resp.text, 200
-            elif resp.status_code in (403, 404, 429, 430, 503):
+            elif resp.status_code == 429:
+                # Never hammer a rate-limited endpoint a second time with urllib
+                return "", 429
+            elif resp.status_code in (403, 404, 430, 503):
                 # Try urllib fallback before giving up
                 pass
         except Exception:
@@ -385,11 +388,12 @@ def _build_shopify_paginated_url(base_url, page_num=1, limit=250):
     return urllib.parse.urlunparse(parsed._replace(query=new_query))
 
 
-def _http_get_json_with_retry(url, timeout=15):
-    """Fetches JSON with backoff retry on 429 rate-limiting."""
+def _http_get_json_with_retry(url, timeout=15, allow_429_retry=True):
+    """Fetches JSON with optional backoff retry on 429 rate-limiting."""
     import time
     last_code = 500
-    for attempt in range(2):
+    attempts = 2 if allow_429_retry else 1
+    for attempt in range(attempts):
         body, code = http_get(url, timeout=timeout)
         last_code = code
         if code == 200 and body:
@@ -397,7 +401,7 @@ def _http_get_json_with_retry(url, timeout=15):
                 return json.loads(body), 200
             except Exception:
                 return None, code
-        if code == 429 and attempt == 0:
+        if code == 429 and allow_429_retry and attempt == 0:
             time.sleep(1.5)
             continue
         return None, code
@@ -423,7 +427,7 @@ def _is_inr_url(url_str):
 def _fetch_shopify_collection_page(base_json_url, col_handle, target_url, domain, page_num=1, limit=250, currency_override=None, return_error=False):
     """Fetches a single page (up to `limit` items) of a Shopify products/collection JSON endpoint."""
     paged_url = _build_shopify_paginated_url(base_json_url, page_num=page_num, limit=limit)
-    data, code = _http_get_json_with_retry(paged_url)
+    data, code = _http_get_json_with_retry(paged_url, allow_429_retry=False)
     if code != 200 or not isinstance(data, dict) or 'products' not in data:
         if return_error:
             return {
@@ -562,17 +566,24 @@ def try_shopify_endpoints(target_url, page=None, limit=250, currency_override=No
                 res = _fetch_shopify_collection_page(
                     base_json_url, col_handle, target_url, out_domain,
                     page_num=page, limit=req_limit, currency_override=eff_currency,
+                    return_error=True,
                 )
-                if res:
+                if res and res.get('success'):
                     return res
-                # If large page fetch failed on page 1 (e.g. serverless timeout/rate limit), step down gently
+                # On HTTP 429 rate limit, surface retryable 429 immediately instead of hammering smaller limits
+                if res and res.get('http_status') == 429:
+                    return res
+                # On timeout/5xx/payload error on page 1, step down limit gently
                 if page == 1 and req_limit > 50:
-                    for fallback_lim in ([100, 50] if req_limit > 100 else [50]):
+                    for fallback_lim in ([125, 50] if req_limit > 125 else [50]):
                         res_fb = _fetch_shopify_collection_page(
                             base_json_url, col_handle, target_url, out_domain,
                             page_num=1, limit=fallback_lim, currency_override=eff_currency,
+                            return_error=True,
                         )
-                        if res_fb:
+                        if res_fb and res_fb.get('success'):
+                            return res_fb
+                        if res_fb and res_fb.get('http_status') == 429:
                             return res_fb
                 return None
             return _fetch_all_shopify_pages(
@@ -1666,4 +1677,120 @@ def scrape_ecommerce_product(url=None, raw_html=None, raw_json=None, raw_csv=Non
     return {
         'success': False,
         'error': 'Could not automatically detect product information. Please verify the URL or paste the product page HTML directly.'
+    }
+
+
+def inspect_ecommerce_link(url):
+    """
+    Lightweight pre-flight analyzer for any product or collection URL.
+    Detects total products, total pages, items per page, currency, resolved JSON endpoint,
+    and sample product fields so the admin can choose what details and page range to scrape.
+    """
+    import math
+
+    target_url = (url or '').strip()
+    if not target_url:
+        return {'success': False, 'error': 'Please enter a URL to inspect.'}
+
+    parsed = urllib.parse.urlparse(target_url)
+    scheme = parsed.scheme or 'https'
+    netloc = parsed.netloc
+    path = parsed.path or ''
+
+    total_products = None
+    collection_title = None
+    collection_handle = None
+
+    # 1. Fast Shopify collection metadata (/collections/{handle}.json -> ~500 bytes, has products_count)
+    col_match = re.search(r'/collections/([^/?#]+)', path)
+    if col_match and not path.endswith('.json'):
+        collection_handle = col_match.group(1)
+        for host in _alternate_hosts(netloc):
+            meta_url = f"{scheme}://{host}/collections/{collection_handle}.json"
+            data, code = _http_get_json_with_retry(meta_url, timeout=8, allow_429_retry=False)
+            if code == 200 and isinstance(data, dict) and isinstance(data.get('collection'), dict):
+                col_obj = data['collection']
+                collection_title = (col_obj.get('title') or '').strip() or collection_handle.replace('-', ' ').title()
+                if col_obj.get('products_count') is not None:
+                    try:
+                        total_products = int(col_obj['products_count'])
+                    except (TypeError, ValueError):
+                        pass
+                break
+
+    # 2. Sample probe (limit=10 -> fast <1s, gets sample product, currency, resolved_json_url, & HTML fallback)
+    probe = scrape_ecommerce_product(url=target_url, page=1, limit=10)
+    if not probe or not probe.get('success'):
+        return {
+            'success': False,
+            'error': (probe or {}).get('error') or 'Unable to inspect link.',
+            'http_status': (probe or {}).get('http_status'),
+            'retryable': bool((probe or {}).get('retryable')),
+        }
+
+    is_collection = bool(probe.get('is_collection'))
+    prods = probe.get('collection_products') or ([probe] if not is_collection else [])
+    sample = prods[0] if prods else probe
+
+    if not collection_title:
+        collection_title = probe.get('collection_title') or probe.get('title') or 'Collection'
+    if not collection_handle:
+        collection_handle = probe.get('collection_handle') or ''
+
+    resolved_json_url = probe.get('resolved_json_url')
+    is_shopify_json = bool(resolved_json_url)
+    if is_collection:
+        default_per_page = 250 if is_shopify_json else max(1, len(prods))
+    else:
+        default_per_page = 1
+        total_products = 1
+
+    # Estimate total_products from HTML pagination or Shopify sitemap if collection.json didn't expose it
+    if is_collection and total_products is None and not probe.get('has_more'):
+        total_products = len(prods)
+
+    total_pages = (
+        max(1, math.ceil(total_products / default_per_page))
+        if (total_products is not None and default_per_page > 0)
+        else None
+    )
+
+    sample_vars = sample.get('variants') or []
+    sample_imgs = sample.get('images') or []
+    has_compare = bool(sample.get('compare_at_price')) or any(
+        isinstance(v, dict) and v.get('compare_at_price') for v in sample_vars
+    )
+
+    sample_summary = {
+        'title': sample.get('title') or '',
+        'brand': sample.get('brand') or '',
+        'sku': sample.get('sku') or '',
+        'price': sample.get('price'),
+        'compare_at_price': sample.get('compare_at_price'),
+        'currency': sample.get('currency') or probe.get('currency') or 'USD',
+        'variants_count': len(sample_vars),
+        'sample_variants': [v.get('title') for v in sample_vars[:4] if isinstance(v, dict) and v.get('title')],
+        'images_count': len(sample_imgs),
+        'first_image': (sample_imgs[0].get('src') if isinstance(sample_imgs[0], dict) else sample_imgs[0]) if sample_imgs else '',
+        'has_description': bool((sample.get('description') or '').strip()),
+        'description_preview': ((sample.get('description') or '').strip()[:140]),
+        'category_name': sample.get('category_name') or '',
+        'has_compare_at_price': has_compare,
+    }
+
+    return {
+        'success': True,
+        'url': target_url,
+        'is_collection': is_collection,
+        'collection_title': collection_title,
+        'collection_handle': collection_handle,
+        'source_type': probe.get('source_type') or 'Web Extractor',
+        'currency': sample_summary['currency'],
+        'total_products': total_products,
+        'default_per_page': default_per_page,
+        'total_pages': total_pages,
+        'supports_custom_per_page': is_shopify_json,
+        'per_page_options': [250, 150, 100, 50] if is_shopify_json else [default_per_page],
+        'resolved_json_url': resolved_json_url,
+        'sample_product': sample_summary,
     }

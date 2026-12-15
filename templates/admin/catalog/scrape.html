@@ -224,13 +224,149 @@ a, a *, a:hover, a:hover *, a:focus, a:active, button, button * {
             <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-neutral-400">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
             </div>
-            <input id="targetUrlInput" type="url" placeholder="Paste product, collection, or Shopify store URL (e.g. https://boutique.com/collections/all)" class="luxury-input w-full pl-10 pr-4 py-3 rounded-xl font-sans placeholder-neutral-500" required>
+            <input id="targetUrlInput" type="url" oninput="onTargetUrlChanged()" placeholder="Paste product, collection, or Shopify store URL (e.g. https://boutique.com/collections/all)" class="luxury-input w-full pl-10 pr-4 py-3 rounded-xl font-sans placeholder-neutral-500" required>
           </div>
+          <button id="analyzeLinkBtn" type="button" onclick="analyzeTargetLink()" class="btn-secondary px-4 py-3 rounded-xl flex items-center justify-center gap-2 cursor-pointer font-sans text-xs font-semibold whitespace-nowrap">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+            <span id="analyzeBtnText">Inspect Link</span>
+          </button>
           <button id="scrapeSubmitBtn" type="submit" class="btn-primary px-6 py-3 rounded-xl flex items-center justify-center gap-2 cursor-pointer font-sans whitespace-nowrap">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
-            <span id="scrapeBtnText">Scrape All</span>
+            <span id="scrapeBtnText">Scrape</span>
           </button>
         </form>
+
+        <!-- Pre-Scrape Link Inspector, Field Selector & Page Checkpoint Studio -->
+        <div id="linkInspectorCard" class="hidden flex-col gap-4 p-4 sm:p-5 rounded-2xl bg-[#0c0d10] border border-emerald-500/25">
+          <!-- Top Overview Row -->
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
+            <div class="flex flex-col gap-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-mono text-[10px] font-bold">LINK INSPECTED</span>
+                <h3 id="inspectCollectionTitle" class="font-serif text-lg sm:text-xl text-white font-normal">Collection Preview</h3>
+                <span id="inspectCurrencyBadge" class="px-2 py-0.5 rounded bg-[#171920] border border-[#21242d] text-amber-300 font-mono text-[10px] font-semibold">INR</span>
+              </div>
+              <p id="inspectSourceType" class="text-xs text-neutral-400 font-sans">Inspecting collection structure...</p>
+            </div>
+
+            <!-- Telemetry Metrics -->
+            <div class="grid grid-cols-3 gap-2 sm:gap-3 shrink-0">
+              <div class="px-3 py-2 rounded-xl bg-[#111317] border border-[#21242d] text-center">
+                <span class="block text-[10px] font-mono text-neutral-400 uppercase">Products</span>
+                <strong id="inspectTotalProducts" class="font-mono text-sm sm:text-base text-white">0</strong>
+              </div>
+              <div class="px-3 py-2 rounded-xl bg-[#111317] border border-[#21242d] text-center">
+                <span class="block text-[10px] font-mono text-neutral-400 uppercase">Total Pages</span>
+                <strong id="inspectTotalPages" class="font-mono text-sm sm:text-base text-emerald-400">0</strong>
+              </div>
+              <div class="px-3 py-2 rounded-xl bg-[#111317] border border-[#21242d] text-center">
+                <label for="inspectPerPageSelect" class="block text-[10px] font-mono text-neutral-400 uppercase">Per Page</label>
+                <select id="inspectPerPageSelect" onchange="onInspectPerPageChanged()" class="bg-transparent text-white font-mono text-sm font-bold focus:outline-none cursor-pointer">
+                  <option value="250" class="bg-[#111317]">250</option>
+                  <option value="150" class="bg-[#111317]">150</option>
+                  <option value="100" class="bg-[#111317]">100</option>
+                  <option value="50" class="bg-[#111317]">50</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sample Product Telemetry & Checkpoint Status -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <!-- Sample Product Found -->
+            <div id="inspectSampleBox" class="p-3 rounded-xl bg-[#111317] border border-[#21242d] flex items-center gap-3">
+              <img id="inspectSampleImg" src="" alt="Sample" class="w-12 h-12 rounded-lg object-cover bg-[#171920] border border-[#21242d] shrink-0 hidden">
+              <div class="min-w-0 flex-1">
+                <span class="text-[10px] font-mono uppercase tracking-wider text-neutral-400 block">Sample Product Detected</span>
+                <p id="inspectSampleTitle" class="text-xs font-semibold text-white truncate">Sample item title</p>
+                <p id="inspectSampleMeta" class="text-[11px] font-mono text-emerald-400 truncate mt-0.5">₹0 • 0 variants • 0 photos</p>
+              </div>
+            </div>
+
+            <!-- Page Checkpoint & Resume Box -->
+            <div id="inspectCheckpointBox" class="p-3 rounded-xl bg-[#111317] border border-[#21242d] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="min-w-0">
+                <span class="text-[10px] font-mono uppercase tracking-wider text-neutral-400 block">Page Scrape &amp; Save History</span>
+                <p id="inspectCheckpointStatus" class="text-xs text-neutral-200 font-sans mt-0.5">No pages scraped for this link yet.</p>
+                <p id="inspectCheckpointSub" class="text-[11px] font-mono text-neutral-400 mt-0.5">Ready to start at Page 1</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button id="inspectContinueBtn" type="button" onclick="applyContinueFromNextPage()" class="hidden btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-emerald-400 border-emerald-500/30 cursor-pointer whitespace-nowrap">
+                  Resume Pg <span id="inspectContinuePageNum">1</span>
+                </button>
+                <button id="inspectResetHistoryBtn" type="button" onclick="resetLinkCheckpoint()" class="hidden btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] text-neutral-400 hover:text-rose-300 cursor-pointer whitespace-nowrap" title="Clear saved page checkpoint for this URL">
+                  Reset History
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Choose Details to Import + Page Range -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-1">
+            <!-- Details Selection (7 cols) -->
+            <div class="lg:col-span-7 flex flex-col gap-2">
+              <span class="text-[11px] font-mono uppercase tracking-wider text-neutral-300">1. Choose Product Details to Import</span>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-sans">
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-[#111317] border border-[#21242d] hover:border-emerald-500/30 cursor-pointer text-neutral-200">
+                  <input type="checkbox" id="fieldPrice" onchange="onImportFieldsChanged()" class="rounded border-obsidian-700 bg-obsidian-900 text-emerald-500 focus:ring-emerald-500" checked>
+                  <span>Prices &amp; MRP</span>
+                </label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-[#111317] border border-[#21242d] hover:border-emerald-500/30 cursor-pointer text-neutral-200">
+                  <input type="checkbox" id="fieldVariants" onchange="onImportFieldsChanged()" class="rounded border-obsidian-700 bg-obsidian-900 text-emerald-500 focus:ring-emerald-500" checked>
+                  <span>All Variants</span>
+                </label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-[#111317] border border-[#21242d] hover:border-emerald-500/30 cursor-pointer text-neutral-200">
+                  <input type="checkbox" id="fieldSku" onchange="onImportFieldsChanged()" class="rounded border-obsidian-700 bg-obsidian-900 text-emerald-500 focus:ring-emerald-500" checked>
+                  <span>SKUs &amp; Specs</span>
+                </label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-[#111317] border border-[#21242d] hover:border-emerald-500/30 cursor-pointer text-neutral-200">
+                  <input type="checkbox" id="fieldImages" onchange="onImportFieldsChanged()" class="rounded border-obsidian-700 bg-obsidian-900 text-emerald-500 focus:ring-emerald-500" checked>
+                  <span>All Images</span>
+                </label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-[#111317] border border-[#21242d] hover:border-emerald-500/30 cursor-pointer text-neutral-200">
+                  <input type="checkbox" id="fieldDescription" onchange="onImportFieldsChanged()" class="rounded border-obsidian-700 bg-obsidian-900 text-emerald-500 focus:ring-emerald-500" checked>
+                  <span>Descriptions</span>
+                </label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-[#111317] border border-[#21242d] hover:border-emerald-500/30 cursor-pointer text-neutral-200">
+                  <input type="checkbox" id="fieldBrandCategory" onchange="onImportFieldsChanged()" class="rounded border-obsidian-700 bg-obsidian-900 text-emerald-500 focus:ring-emerald-500" checked>
+                  <span>Brand &amp; Category</span>
+                </label>
+              </div>
+              <label class="flex items-center gap-2 text-[11px] text-neutral-400 cursor-pointer mt-0.5 w-fit">
+                <input type="checkbox" id="fieldPrimaryImageOnly" onchange="onImportFieldsChanged()" class="rounded border-obsidian-700 bg-obsidian-900 text-emerald-500 focus:ring-emerald-500">
+                <span>Primary image only (save only 1 cover photo per product)</span>
+              </label>
+            </div>
+
+            <!-- Page Range & Trigger (5 cols) -->
+            <div class="lg:col-span-5 flex flex-col gap-2">
+              <span class="text-[11px] font-mono uppercase tracking-wider text-neutral-300">2. Select Pages to Scrape</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="flex items-center gap-1.5 bg-[#111317] border border-[#21242d] rounded-lg px-2.5 py-1.5">
+                  <label for="scrapeFromPage" class="text-[11px] font-mono text-neutral-400">From Pg</label>
+                  <input type="number" id="scrapeFromPage" min="1" value="1" class="w-14 bg-transparent text-white font-mono text-xs font-bold focus:outline-none">
+                </div>
+                <div class="flex items-center gap-1.5 bg-[#111317] border border-[#21242d] rounded-lg px-2.5 py-1.5">
+                  <label for="scrapeToPage" class="text-[11px] font-mono text-neutral-400">To Pg</label>
+                  <input type="number" id="scrapeToPage" min="1" placeholder="All" class="w-14 bg-transparent text-white font-mono text-xs font-bold focus:outline-none placeholder-neutral-600">
+                </div>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="setPageRangePreset(5)" class="btn-secondary px-2 py-1.5 rounded-lg text-[10px] font-mono cursor-pointer">+5 Pg</button>
+                  <button type="button" onclick="setPageRangePreset(10)" class="btn-secondary px-2 py-1.5 rounded-lg text-[10px] font-mono cursor-pointer">+10 Pg</button>
+                  <button type="button" onclick="setPageRangePreset(0)" class="btn-secondary px-2 py-1.5 rounded-lg text-[10px] font-mono cursor-pointer">All</button>
+                </div>
+              </div>
+              <label class="flex items-center gap-2 text-[11px] text-neutral-300 cursor-pointer mt-0.5">
+                <input type="checkbox" id="skipScrapedPagesCheckbox" class="rounded border-obsidian-700 bg-obsidian-900 text-emerald-500 focus:ring-emerald-500" checked>
+                <span>Skip already-scraped pages &amp; duplicate products</span>
+              </label>
+              <button type="button" onclick="document.getElementById('scrapeUrlForm').requestSubmit()" class="btn-primary py-2.5 px-4 rounded-xl text-xs font-bold font-sans flex items-center justify-center gap-2 cursor-pointer mt-1">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                <span>Scrape Selected Pages</span>
+              </button>
+            </div>
+          </div>
+        </div>
 
         <!-- Live Multi-Page Scrape Progress Bar -->
         <div id="scrapeProgressBanner" class="hidden flex-col gap-2 p-3.5 rounded-xl bg-[#0c0d10] border border-emerald-500/30">
@@ -354,6 +490,11 @@ a, a *, a:hover, a:hover *, a:focus, a:active, button, button * {
                 </select>
               </div>
 
+              <label class="flex items-center gap-1.5 text-xs text-neutral-300 font-sans cursor-pointer px-2.5 py-2 rounded-xl bg-[#111317] border border-[#21242d]" title="Skip saving items whose title or SKU already exists in Fixpare">
+                <input type="checkbox" id="bulkSkipDuplicatesCheckbox" class="rounded border-obsidian-700 bg-obsidian-900 text-emerald-500 focus:ring-emerald-500" checked>
+                <span>Skip Existing</span>
+              </label>
+
               <!-- Primary Bulk Import Button -->
               <button id="bulkImportBtn" onclick="executeBulkImport()" type="button" class="btn-primary py-2.5 px-4 rounded-xl text-xs font-bold font-sans flex items-center gap-2 cursor-pointer shadow-lg glow-emerald">
                 <svg class="w-4 h-4 text-[#07080a]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
@@ -383,6 +524,12 @@ a, a *, a:hover, a:hover *, a:focus, a:active, button, button * {
             </div>
             <div class="w-full bg-[#171920] rounded-full h-2 overflow-hidden border border-[#21242d]">
               <div id="bulkProgressBar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div id="continueNextPagesBar" class="hidden flex-wrap items-center justify-between gap-2 pt-2 mt-1 border-t border-white/[0.06]">
+              <span id="continueNextPagesText" class="text-xs font-sans text-neutral-300">Saved batch! Ready to scrape remaining pages without duplicates.</span>
+              <button id="continueNextPagesBtn" type="button" onclick="scrapeNextUnscrapedBatch()" class="btn-primary px-3.5 py-1.5 rounded-lg text-xs font-bold font-sans flex items-center gap-1.5 cursor-pointer">
+                <span>Scrape Next Pages (from Page <span id="continueNextPageNum">1</span>)</span>
+              </button>
             </div>
           </div>
 
@@ -1058,44 +1205,404 @@ async function tryBrowserShopifyFallback(targetUrl, csrfToken) {
   return null;
 }
 
-// Handle Scrape Submit (auto-paginates across ALL pages of a collection or store)
+// Link Analyzer, Selective Field Mapping & Per-Link Page Checkpoints
+const SCRAPE_CP_PREFIX = 'fixpare_scrape_cp_v1:';
+const SCRAPE_SEEN_PREFIX = 'fixpare_scrape_seen_v1:';
+let currentInspection = null;
+let lastScrapedRunMeta = null;
+
+function normalizeScrapeUrl(rawUrl) {
+  try {
+    const u = new URL((rawUrl || '').trim());
+    const cleanPath = u.pathname.replace(/\/+$/, '') || '';
+    return `${u.protocol}//${u.hostname.toLowerCase()}${cleanPath}`;
+  } catch (e) {
+    return (rawUrl || '').trim().replace(/\/+$/, '').toLowerCase();
+  }
+}
+
+function getSelectedPerPage() {
+  const sel = document.getElementById('inspectPerPageSelect');
+  const val = sel ? parseInt(sel.value, 10) : 250;
+  return [250, 150, 100, 50].includes(val) ? val : 250;
+}
+
+function getSelectedImportFields() {
+  const imagesEnabled = document.getElementById('fieldImages')?.checked ?? true;
+  return {
+    price: document.getElementById('fieldPrice')?.checked ?? true,
+    compare_at_price: document.getElementById('fieldPrice')?.checked ?? true,
+    variants: document.getElementById('fieldVariants')?.checked ?? true,
+    sku: document.getElementById('fieldSku')?.checked ?? true,
+    images: imagesEnabled,
+    primary_image_only: imagesEnabled ? (document.getElementById('fieldPrimaryImageOnly')?.checked ?? false) : false,
+    description: document.getElementById('fieldDescription')?.checked ?? true,
+    brand_category: document.getElementById('fieldBrandCategory')?.checked ?? true,
+  };
+}
+
+function onImportFieldsChanged() {
+  const imagesCheckbox = document.getElementById('fieldImages');
+  const primaryOnlyCheckbox = document.getElementById('fieldPrimaryImageOnly');
+  if (imagesCheckbox && primaryOnlyCheckbox) {
+    primaryOnlyCheckbox.disabled = !imagesCheckbox.checked;
+    if (!imagesCheckbox.checked) primaryOnlyCheckbox.checked = false;
+  }
+  if (Array.isArray(collectionProducts) && collectionProducts.length > 0) {
+    renderCollectionTable(document.getElementById('filterCollectionInput')?.value || '');
+  }
+}
+
+function getScrapeCheckpoint(url, perPage) {
+  const norm = normalizeScrapeUrl(url);
+  const cpKey = `${SCRAPE_CP_PREFIX}${norm}:${perPage}`;
+  const seenKey = `${SCRAPE_SEEN_PREFIX}${norm}`;
+  let cp = { scrapedPages: [], importedPages: [] };
+  let seenKeys = [];
+  try {
+    const rawCp = localStorage.getItem(cpKey);
+    if (rawCp) cp = { scrapedPages: [], importedPages: [], ...JSON.parse(rawCp) };
+  } catch (e) {}
+  try {
+    const rawSeen = localStorage.getItem(seenKey);
+    if (rawSeen) {
+      const parsed = JSON.parse(rawSeen);
+      if (Array.isArray(parsed)) seenKeys = parsed;
+    }
+  } catch (e) {}
+  return {
+    scrapedPages: Array.isArray(cp.scrapedPages) ? Array.from(new Set(cp.scrapedPages)).sort((a, b) => a - b) : [],
+    importedPages: Array.isArray(cp.importedPages) ? Array.from(new Set(cp.importedPages)).sort((a, b) => a - b) : [],
+    seenKeys
+  };
+}
+
+function saveScrapeCheckpoint(url, perPage, { addScrapedPages = [], addImportedPages = [], addSeenKeys = [] } = {}) {
+  const norm = normalizeScrapeUrl(url);
+  const cpKey = `${SCRAPE_CP_PREFIX}${norm}:${perPage}`;
+  const seenKey = `${SCRAPE_SEEN_PREFIX}${norm}`;
+  const existing = getScrapeCheckpoint(url, perPage);
+  const mergedScraped = Array.from(new Set([...existing.scrapedPages, ...addScrapedPages])).sort((a, b) => a - b);
+  const mergedImported = Array.from(new Set([...existing.importedPages, ...addImportedPages])).sort((a, b) => a - b);
+  let mergedSeen = Array.from(new Set([...existing.seenKeys, ...addSeenKeys]));
+  if (mergedSeen.length > 6000) {
+    mergedSeen = mergedSeen.slice(mergedSeen.length - 6000);
+  }
+  try {
+    localStorage.setItem(cpKey, JSON.stringify({ scrapedPages: mergedScraped, importedPages: mergedImported, updatedAt: Date.now() }));
+    localStorage.setItem(seenKey, JSON.stringify(mergedSeen));
+  } catch (e) {}
+  return { scrapedPages: mergedScraped, importedPages: mergedImported, seenKeys: mergedSeen };
+}
+
+function resetLinkCheckpoint() {
+  const url = document.getElementById('targetUrlInput')?.value.trim();
+  if (!url) return;
+  const norm = normalizeScrapeUrl(url);
+  [250, 150, 100, 50].forEach(pp => {
+    try { localStorage.removeItem(`${SCRAPE_CP_PREFIX}${norm}:${pp}`); } catch (e) {}
+  });
+  try { localStorage.removeItem(`${SCRAPE_SEEN_PREFIX}${norm}`); } catch (e) {}
+  refreshCheckpointUi(url, getSelectedPerPage());
+  const fromEl = document.getElementById('scrapeFromPage');
+  if (fromEl) fromEl.value = 1;
+  showFeedback('Cleared saved scrape history for this URL. Ready to start from Page 1.');
+}
+
+function formatPageRanges(pages) {
+  if (!pages || pages.length === 0) return 'None';
+  const sorted = [...pages].sort((a, b) => a - b);
+  const ranges = [];
+  let start = sorted[0], end = sorted[0];
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i] === end + 1) {
+      end = sorted[i];
+    } else {
+      ranges.push(start === end ? `${start}` : `${start}–${end}`);
+      start = end = sorted[i];
+    }
+  }
+  ranges.push(start === end ? `${start}` : `${start}–${end}`);
+  return ranges.join(', ');
+}
+
+function computeNextUnscrapedPage(scrapedPages, totalPages) {
+  const scrapedSet = new Set(scrapedPages || []);
+  let p = 1;
+  const upper = totalPages && totalPages > 0 ? totalPages : 500;
+  while (scrapedSet.has(p) && p <= upper) {
+    p++;
+  }
+  if (totalPages && totalPages > 0 && p > totalPages) {
+    return totalPages;
+  }
+  return p;
+}
+
+function refreshCheckpointUi(url, perPage) {
+  const cp = getScrapeCheckpoint(url, perPage);
+  const totalProducts = currentInspection?.total_products || 0;
+  const totalPages = totalProducts > 0 ? Math.max(1, Math.ceil(totalProducts / perPage)) : (currentInspection?.total_pages || 0);
+  const nextPage = computeNextUnscrapedPage(cp.scrapedPages, totalPages);
+
+  const statusEl = document.getElementById('inspectCheckpointStatus');
+  const subEl = document.getElementById('inspectCheckpointSub');
+  const contBtn = document.getElementById('inspectContinueBtn');
+  const contNum = document.getElementById('inspectContinuePageNum');
+  const resetBtn = document.getElementById('inspectResetHistoryBtn');
+
+  if (cp.scrapedPages.length === 0 && cp.seenKeys.length === 0) {
+    if (statusEl) statusEl.textContent = 'No pages scraped for this link yet.';
+    if (subEl) subEl.textContent = 'Ready to start at Page 1';
+    if (contBtn) contBtn.classList.add('hidden');
+    if (resetBtn) resetBtn.classList.add('hidden');
+  } else {
+    const allDone = totalPages > 0 && cp.scrapedPages.length >= totalPages;
+    const scrapedTxt = formatPageRanges(cp.scrapedPages);
+    const savedTxt = cp.importedPages.length > 0 ? `Saved: Pg ${formatPageRanges(cp.importedPages)}` : 'Not saved to Fixpare yet';
+    if (statusEl) statusEl.textContent = `Scraped Pages: ${scrapedTxt} (${cp.seenKeys.length.toLocaleString()} items tracked)`;
+    if (subEl) subEl.textContent = allDone ? `All ${totalPages} pages scraped • ${savedTxt}` : `${savedTxt} • Next unscraped: Page ${nextPage}`;
+    if (contNum) contNum.textContent = nextPage;
+    if (contBtn) contBtn.classList.toggle('hidden', allDone);
+    if (resetBtn) resetBtn.classList.remove('hidden');
+  }
+  return { cp, nextPage, totalPages };
+}
+
+function applyContinueFromNextPage() {
+  const url = document.getElementById('targetUrlInput')?.value.trim();
+  if (!url) return;
+  const { nextPage } = refreshCheckpointUi(url, getSelectedPerPage());
+  const fromEl = document.getElementById('scrapeFromPage');
+  if (fromEl) fromEl.value = nextPage;
+  const skipEl = document.getElementById('skipScrapedPagesCheckbox');
+  if (skipEl) skipEl.checked = true;
+}
+
+function setPageRangePreset(count) {
+  const fromEl = document.getElementById('scrapeFromPage');
+  const toEl = document.getElementById('scrapeToPage');
+  const perPage = getSelectedPerPage();
+  const totalProducts = currentInspection?.total_products || 0;
+  const totalPages = totalProducts > 0 ? Math.max(1, Math.ceil(totalProducts / perPage)) : (currentInspection?.total_pages || 0);
+  const startPg = Math.max(1, parseInt(fromEl?.value || '1', 10) || 1);
+  if (count <= 0) {
+    if (toEl) toEl.value = totalPages > 0 ? String(totalPages) : '';
+  } else {
+    let targetEnd = startPg + count - 1;
+    if (totalPages > 0 && targetEnd > totalPages) targetEnd = totalPages;
+    if (toEl) toEl.value = String(targetEnd);
+  }
+}
+
+function onInspectPerPageChanged() {
+  const url = document.getElementById('targetUrlInput')?.value.trim();
+  const perPage = getSelectedPerPage();
+  const totalProducts = currentInspection?.total_products || 0;
+  const totalPages = totalProducts > 0 ? Math.max(1, Math.ceil(totalProducts / perPage)) : (currentInspection?.total_pages || 1);
+  const totalPagesEl = document.getElementById('inspectTotalPages');
+  if (totalPagesEl) totalPagesEl.textContent = totalPages.toLocaleString();
+  if (url) {
+    const { nextPage } = refreshCheckpointUi(url, perPage);
+    const fromEl = document.getElementById('scrapeFromPage');
+    if (fromEl) fromEl.value = nextPage;
+  }
+}
+
+function onTargetUrlChanged() {
+  const url = document.getElementById('targetUrlInput')?.value.trim() || '';
+  if (currentInspection && normalizeScrapeUrl(currentInspection.url) !== normalizeScrapeUrl(url)) {
+    const card = document.getElementById('linkInspectorCard');
+    if (card) {
+      card.classList.add('hidden');
+      card.classList.remove('flex');
+    }
+    currentInspection = null;
+  }
+}
+
+async function analyzeTargetLink() {
+  const url = document.getElementById('targetUrlInput')?.value.trim();
+  if (!url) {
+    showFeedback('Please enter a store, collection, or product URL first.', true);
+    return;
+  }
+  const btn = document.getElementById('analyzeLinkBtn');
+  const btnText = document.getElementById('analyzeBtnText');
+  if (btn) btn.disabled = true;
+  if (btnText) btnText.textContent = 'Inspecting...';
+
+  try {
+    const res = await fetch('/admin/catalog/product/api/scrape-inspect/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+      body: JSON.stringify({ url })
+    });
+    const data = await parseApiResponseSafe(res);
+    if (!res.ok || !data || data.status !== 'ok' || !data.inspection) {
+      showFeedback((data && data.message) || 'Could not inspect this URL.', true);
+      return;
+    }
+
+    const info = data.inspection;
+    currentInspection = info;
+
+    const card = document.getElementById('linkInspectorCard');
+    if (card) {
+      card.classList.remove('hidden');
+      card.classList.add('flex');
+    }
+
+    document.getElementById('inspectCollectionTitle').textContent = info.collection_title || info.sample_product?.title || 'Target Source';
+    document.getElementById('inspectCurrencyBadge').textContent = info.currency || 'INR';
+    document.getElementById('inspectSourceType').textContent = info.source_type || 'Detected Store Endpoint';
+
+    const perPageSel = document.getElementById('inspectPerPageSelect');
+    const chosenPerPage = info.default_per_page || 250;
+    if (perPageSel && [250, 150, 100, 50].includes(chosenPerPage)) {
+      perPageSel.value = String(chosenPerPage);
+    }
+
+    const activePerPage = getSelectedPerPage();
+    const totalProd = info.total_products || 0;
+    const totalPg = totalProd > 0 ? Math.max(1, Math.ceil(totalProd / activePerPage)) : (info.total_pages || 1);
+
+    document.getElementById('inspectTotalProducts').textContent = totalProd > 0 ? totalProd.toLocaleString() : '—';
+    document.getElementById('inspectTotalPages').textContent = totalPg.toLocaleString();
+
+    const sample = info.sample_product;
+    const sampleImg = document.getElementById('inspectSampleImg');
+    if (sample) {
+      document.getElementById('inspectSampleTitle').textContent = sample.title || 'Sample Product';
+      const curSym = (sample.currency || info.currency) === 'INR' ? '₹' : '$';
+      const pVal = sample.price ? `${curSym}${Math.round(sample.price).toLocaleString('en-IN')}` : '₹0';
+      document.getElementById('inspectSampleMeta').textContent = `${pVal} • ${sample.variants_count || 1} variants • ${sample.images_count || 0} photos${sample.sku ? ` • SKU ${sample.sku}` : ''}`;
+      if (sampleImg && sample.first_image) {
+        sampleImg.src = sample.first_image;
+        sampleImg.classList.remove('hidden');
+      } else if (sampleImg) {
+        sampleImg.classList.add('hidden');
+      }
+    } else {
+      document.getElementById('inspectSampleTitle').textContent = 'No sample product returned on page 1';
+      document.getElementById('inspectSampleMeta').textContent = info.url || url;
+      if (sampleImg) sampleImg.classList.add('hidden');
+    }
+
+    const { cp, nextPage } = refreshCheckpointUi(url, activePerPage);
+    const fromEl = document.getElementById('scrapeFromPage');
+    const toEl = document.getElementById('scrapeToPage');
+    if (fromEl) fromEl.value = nextPage;
+    if (toEl) toEl.value = '';
+
+    const cpMsg = cp.scrapedPages.length > 0
+      ? ` Checkpoint found: pages ${formatPageRanges(cp.scrapedPages)} already scraped — Start set to Page ${nextPage}.`
+      : '';
+    showFeedback(`Link inspected: ${totalProd.toLocaleString()} products across ${totalPg} page(s) (${activePerPage}/page).${cpMsg}`);
+  } catch (err) {
+    showFeedback(`Inspect error: ${err.message}`, true);
+  } finally {
+    if (btn) btn.disabled = false;
+    if (btnText) btnText.textContent = 'Inspect Link';
+  }
+}
+
+async function scrapeNextUnscrapedBatch() {
+  const url = document.getElementById('targetUrlInput')?.value.trim();
+  if (!url) return;
+  const perPage = getSelectedPerPage();
+  const { nextPage } = refreshCheckpointUi(url, perPage);
+  const fromEl = document.getElementById('scrapeFromPage');
+  const toEl = document.getElementById('scrapeToPage');
+  if (fromEl) fromEl.value = nextPage;
+  if (toEl) {
+    const prevRunLen = (lastScrapedRunMeta && lastScrapedRunMeta.pages && lastScrapedRunMeta.pages.length > 0)
+      ? lastScrapedRunMeta.pages.length
+      : 0;
+    toEl.value = prevRunLen > 0 ? String(nextPage + prevRunLen - 1) : '';
+  }
+  const skipEl = document.getElementById('skipScrapedPagesCheckbox');
+  if (skipEl) skipEl.checked = true;
+  const contBar = document.getElementById('continueNextPagesBar');
+  if (contBar) {
+    contBar.classList.add('hidden');
+    contBar.classList.remove('flex');
+  }
+  document.getElementById('scrapeUrlForm')?.requestSubmit();
+}
+
+// Handle Scrape Submit (supports page ranges, selected details, and checkpoint resume without duplicates)
 async function handleScrapeSubmit(e) {
   e.preventDefault();
   const url = document.getElementById('targetUrlInput').value.trim();
   if (!url) return;
 
+  const inspectorCard = document.getElementById('linkInspectorCard');
+  const isInspected = inspectorCard && !inspectorCard.classList.contains('hidden') && currentInspection;
+  const selectedPerPage = getSelectedPerPage();
+  let pageLimit = selectedPerPage;
+  const skipExisting = document.getElementById('skipScrapedPagesCheckbox')?.checked ?? true;
+  const fromInput = parseInt(document.getElementById('scrapeFromPage')?.value || '1', 10);
+  const toInputRaw = (document.getElementById('scrapeToPage')?.value || '').trim();
+  const toInput = toInputRaw ? parseInt(toInputRaw, 10) : null;
+  const fromPage = Number.isFinite(fromInput) && fromInput >= 1 ? fromInput : 1;
+  const toPage = Number.isFinite(toInput) && toInput >= fromPage ? toInput : null;
+
+  const checkpoint = getScrapeCheckpoint(url, selectedPerPage);
+  const scrapedPagesSet = new Set(skipExisting ? checkpoint.scrapedPages : []);
+  const seenKeys = new Set(skipExisting ? checkpoint.seenKeys : []);
+  const hadPreseededSeenKeys = seenKeys.size > 0;
+  const newlySeenKeys = [];
+  const thisRunScrapedPages = [];
+
   scrapeCancelled = false;
   setScrapingLoading(true);
-  setScrapeProgress(true, 'Connecting to store endpoint (page 1)...', 0);
+  setScrapeProgress(true, `Connecting to store endpoint (page ${fromPage})...`, 0);
 
   const csrfToken = getCsrfToken();
   const accumulatedProducts = [];
-  const seenKeys = new Set();
   let firstProductPayload = null;
-  let page = 1;
-  let pageLimit = 150;
-  let resolvedJsonUrl = null;
+  let page = fromPage;
+  let resolvedJsonUrl = currentInspection?.resolved_json_url || null;
+  let knownTotalPages = (isInspected && currentInspection.total_products > 0)
+    ? Math.max(1, Math.ceil(currentInspection.total_products / selectedPerPage))
+    : (currentInspection?.total_pages || null);
   let pagesFetched = 0;
+  let skippedPagesCount = 0;
+  let skippedDupProducts = 0;
   let partialError = null;
   let serverErrorMsg = null;
 
   try {
     while (!scrapeCancelled) {
-      if (page > 1) {
-        await new Promise(r => setTimeout(r, 450));
+      if (toPage && page > toPage) {
+        break;
+      }
+      if (knownTotalPages && page > knownTotalPages) {
+        break;
+      }
+      if (skipExisting && scrapedPagesSet.has(page)) {
+        skippedPagesCount++;
+        page++;
+        continue;
+      }
+
+      if (pagesFetched > 0) {
+        await new Promise(r => setTimeout(r, 1200));
       }
       if (scrapeCancelled) break;
 
+      const pageTargetLabel = toPage ? `page ${page} / ${toPage}` : (knownTotalPages ? `page ${page} / ${knownTotalPages}` : `page ${page}`);
       setScrapeProgress(
         true,
-        `Scraping page ${page}... (${accumulatedProducts.length.toLocaleString()} products extracted)`,
+        pagesFetched === 0 ? `Fetching ${pageTargetLabel} (${pageLimit}/pg)...` : `Fetching ${pageTargetLabel} (${accumulatedProducts.length.toLocaleString()} new products)...`,
         accumulatedProducts.length
       );
 
       let res = null;
       let data = null;
       let pageAttemptError = null;
-      const retryDelaysMs = [1500, 3000, 5000, 8000];
+      const retryDelaysMs = [3000, 6000, 10000, 15000];
       for (let attempt = 0; attempt < 5 && !scrapeCancelled; attempt++) {
         scrapeAbortController = new AbortController();
         pageAttemptError = null;
@@ -1142,7 +1649,7 @@ async function handleScrapeSubmit(e) {
       }
 
       if (pageAttemptError || !res || !res.ok || !data || data.status !== 'ok') {
-        if (page > 1 && accumulatedProducts.length > 0) {
+        if (pagesFetched > 0 && accumulatedProducts.length > 0) {
           partialError = pageAttemptError || `Stopped on page ${page}`;
           break;
         }
@@ -1155,8 +1662,8 @@ async function handleScrapeSubmit(e) {
         resolvedJsonUrl = prod.resolved_json_url;
       }
 
-      // On page 1, if server fell back to HTML/OpenGraph instead of full Shopify API JSON, try browser direct CORS fetch first
-      const isWeakFallback = page === 1 && (
+      // On first page, if server fell back to HTML/OpenGraph instead of full Shopify API JSON, try browser direct CORS fetch
+      const isWeakFallback = page === 1 && fromPage === 1 && (
         (!prod.is_collection && isLikelyCollectionOrStoreUrl(url))
         || (prod.is_collection && String(prod.source_type || '').includes('HTML Collection'))
       );
@@ -1201,23 +1708,28 @@ async function handleScrapeSubmit(e) {
       let newAdded = 0;
       for (const item of incoming) {
         const dedupeKey = item.id != null ? `id:${item.id}` : (item.handle ? `h:${item.handle}` : `t:${item.title}`);
-        if (seenKeys.has(dedupeKey)) continue;
+        if (seenKeys.has(dedupeKey)) {
+          skippedDupProducts++;
+          continue;
+        }
         seenKeys.add(dedupeKey);
+        newlySeenKeys.push(dedupeKey);
         accumulatedProducts.push(item);
         newAdded++;
       }
 
       if (incoming.length > 0) {
         pagesFetched++;
+        thisRunScrapedPages.push(page);
       }
 
       setScrapeProgress(
         true,
-        `Extracted page ${page} (${accumulatedProducts.length.toLocaleString()} total products)`,
+        `Extracted page ${page} (${accumulatedProducts.length.toLocaleString()} new products across ${pagesFetched} pg)`,
         accumulatedProducts.length
       );
 
-      if (!prod.has_more || newAdded === 0 || scrapeCancelled) {
+      if (incoming.length === 0 || !prod.has_more || (newAdded === 0 && !hadPreseededSeenKeys) || scrapeCancelled) {
         break;
       }
 
@@ -1225,7 +1737,7 @@ async function handleScrapeSubmit(e) {
     }
 
     // If page 1 server call failed completely, try browser direct Shopify CORS fetch before reporting error
-    if (accumulatedProducts.length === 0 && serverErrorMsg && !scrapeCancelled) {
+    if (accumulatedProducts.length === 0 && serverErrorMsg && !scrapeCancelled && fromPage === 1) {
       const directRes = await tryBrowserShopifyFallback(url, csrfToken);
       if (directRes && directRes.product) {
         const dp = directRes.product;
@@ -1243,26 +1755,56 @@ async function handleScrapeSubmit(e) {
       return;
     }
 
+    if (thisRunScrapedPages.length > 0) {
+      saveScrapeCheckpoint(url, selectedPerPage, {
+        addScrapedPages: thisRunScrapedPages,
+        addSeenKeys: newlySeenKeys
+      });
+    }
+
+    const { nextPage } = refreshCheckpointUi(url, selectedPerPage);
+    const fromEl = document.getElementById('scrapeFromPage');
+    if (fromEl && nextPage) fromEl.value = nextPage;
+    const toEl = document.getElementById('scrapeToPage');
+    if (toEl && toPage && nextPage > toPage) toEl.value = '';
+
+    lastScrapedRunMeta = {
+      url,
+      perPage: selectedPerPage,
+      pages: thisRunScrapedPages,
+      nextSuggestedPage: nextPage,
+      hasMore: knownTotalPages ? (nextPage <= knownTotalPages) : true
+    };
+
     if (accumulatedProducts.length > 0 && firstProductPayload) {
       const totalVariants = accumulatedProducts.reduce((sum, item) => sum + (item.variants ? item.variants.length : 0), 0);
+      const pgSummary = formatPageRanges(thisRunScrapedPages);
       firstProductPayload.is_collection = true;
       firstProductPayload.collection_products = accumulatedProducts;
       firstProductPayload.collection_total = accumulatedProducts.length;
       firstProductPayload.total_variants_count = totalVariants;
-      firstProductPayload.source_type = `Shopify Collection (${accumulatedProducts.length} items, ${totalVariants} variants)`;
+      firstProductPayload.source_type = `Shopify Collection (Pages ${pgSummary} • ${accumulatedProducts.length} items, ${totalVariants} variants)`;
+
+      const dupNote = (skippedPagesCount > 0 || skippedDupProducts > 0)
+        ? ` (Skipped ${skippedPagesCount} scraped pg, ${skippedDupProducts} duplicate items)`
+        : '';
 
       if (scrapeCancelled) {
-        showFeedback(`Scraping paused by user at page ${page}. Kept ${accumulatedProducts.length.toLocaleString()} extracted products (${totalVariants.toLocaleString()} variants).`);
+        showFeedback(`Scraping paused at page ${page}. Kept ${accumulatedProducts.length.toLocaleString()} products (${totalVariants.toLocaleString()} variants) from page(s) ${pgSummary}.${dupNote}`);
       } else if (partialError) {
-        showFeedback(`Scraped ${accumulatedProducts.length.toLocaleString()} products across ${pagesFetched} page(s) before server notice: ${partialError}`);
+        showFeedback(`Scraped ${accumulatedProducts.length.toLocaleString()} products across page(s) ${pgSummary} before notice: ${partialError}${dupNote}`);
       } else {
-        showFeedback(`Extracted all ${accumulatedProducts.length.toLocaleString()} products (${totalVariants.toLocaleString()} variants) across ${pagesFetched} page(s)!`);
+        showFeedback(`Scraped ${accumulatedProducts.length.toLocaleString()} products (${totalVariants.toLocaleString()} variants) from page(s) ${pgSummary}!${dupNote}`);
       }
 
       loadScrapedDataIntoStudio(firstProductPayload);
       saveToHistory(firstProductPayload);
     } else if (!scrapeCancelled) {
-      showFeedback('No products could be extracted from the provided URL.', true);
+      if (skippedPagesCount > 0 || skippedDupProducts > 0) {
+        showFeedback(`All products in the selected page range (${fromPage}${toPage ? `–${toPage}` : '+'}) were already scraped previously! Try starting from Page ${nextPage} or Reset History.`);
+      } else {
+        showFeedback(serverErrorMsg || 'No products could be extracted from the provided URL.', true);
+      }
     }
   } catch (err) {
     showFeedback(`Network error during scraping: ${err.message}. Try pasting raw HTML.`, true);
@@ -1579,10 +2121,14 @@ function renderCollectionTable(filterText = '') {
     }
   }
 
+  const activeFields = getSelectedImportFields();
+
   pageSlice.forEach(p => {
     const idx = p.origIndex;
     const isSelected = selectedBulkIndices.has(idx);
-    const thumb = p.images && p.images.length > 0 ? (p.images[0].src || p.images[0]) : 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=200&q=80';
+    const thumb = activeFields.images && p.images && p.images.length > 0
+      ? (p.images[0].src || p.images[0])
+      : 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=200&q=80';
     const priceVal = parseFloat(p.price || 0);
     const inrDisplay = p.currency === 'INR' ? Math.round(priceVal) : Math.round(priceVal * INR_RATE);
     const varCount = p.variants ? p.variants.length : 1;
@@ -1592,6 +2138,21 @@ function renderCollectionTable(filterText = '') {
     const minInr = p.currency === 'INR' ? Math.round(minVal) : Math.round(minVal * INR_RATE);
     const maxInr = p.currency === 'INR' ? Math.round(maxVal) : Math.round(maxVal * INR_RATE);
 
+    const priceHtml = activeFields.price
+      ? `<div class="font-mono font-bold text-emerald-400 text-xs">₹${inrDisplay.toLocaleString('en-IN')}</div>
+         ${hasRange ? `<div class="font-mono text-[10px] text-neutral-400">Range: ₹${minInr.toLocaleString('en-IN')} – ₹${maxInr.toLocaleString('en-IN')}</div>` : (p.currency !== 'INR' ? `<div class="font-mono text-[10px] text-neutral-500">$${priceVal.toFixed(2)} USD</div>` : '')}`
+      : `<span class="font-mono text-[10px] text-neutral-500">Excluded</span>`;
+
+    const variantHtml = activeFields.variants
+      ? `<button type="button" onclick="toggleVariantsDropdown(${idx})" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#171920] hover:bg-[#1c1f28] border border-[#21242d] text-[11px] font-mono text-amber-300 cursor-pointer" title="Click to view all variant options">
+           <span>⚡ ${varCount} Variants</span>
+           <span class="text-[9px]">▾</span>
+         </button>`
+      : `<span class="font-mono text-[10px] text-neutral-500">Single Item Only</span>`;
+
+    const skuHtml = activeFields.sku ? escapeHtml(p.sku || 'LCK-SCR') : '<span class="text-neutral-500 text-[10px]">Auto-Gen</span>';
+    const imgBadge = !activeFields.images ? 'opacity-30 grayscale' : '';
+
     const tr = document.createElement('tr');
     tr.id = `bulk-row-${idx}`;
     tr.className = `hover:bg-[#111317]/80 transition-colors ${isSelected ? 'bg-emerald-500/[0.04]' : ''}`;
@@ -1600,25 +2161,15 @@ function renderCollectionTable(filterText = '') {
         <input type="checkbox" ${isSelected ? 'checked' : ''} onchange="toggleBulkRow(${idx}, this.checked)" class="rounded border-obsidian-700 bg-obsidian-900 text-emerald-500 focus:ring-emerald-500 cursor-pointer">
       </td>
       <td class="py-3 px-3">
-        <img src="${escapeHtml(thumb)}" alt="" class="w-11 h-11 rounded-lg object-cover bg-obsidian-900 border border-[#21242d]" onerror="this.src='https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=200&q=80'">
+        <img src="${escapeHtml(thumb)}" alt="" class="w-11 h-11 rounded-lg object-cover bg-obsidian-900 border border-[#21242d] ${imgBadge}" onerror="this.src='https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=200&q=80'">
       </td>
       <td class="py-3 px-4 min-w-[240px]">
         <div class="font-semibold text-white font-sans text-xs hover:text-emerald-400 transition-colors cursor-pointer" onclick="inspectSinglePiece(${idx})">${escapeHtml(p.title)}</div>
-        <div class="text-[10px] text-neutral-400 font-sans mt-0.5">${escapeHtml(p.brand || 'Boutique Import')} • <span class="font-mono text-neutral-500">${escapeHtml(p.handle || '')}</span></div>
+        <div class="text-[10px] text-neutral-400 font-sans mt-0.5">${activeFields.brand_category ? escapeHtml(p.brand || 'Boutique Import') : 'Auto-Detect Off'} • <span class="font-mono text-neutral-500">${escapeHtml(p.handle || '')}</span></div>
       </td>
-      <td class="py-3 px-4 whitespace-nowrap">
-        <div class="font-mono font-bold text-emerald-400 text-xs">₹${inrDisplay.toLocaleString('en-IN')}</div>
-        ${hasRange ? `<div class="font-mono text-[10px] text-neutral-400">Range: ₹${minInr.toLocaleString('en-IN')} – ₹${maxInr.toLocaleString('en-IN')}</div>` : (p.currency !== 'INR' ? `<div class="font-mono text-[10px] text-neutral-500">$${priceVal.toFixed(2)} USD</div>` : '')}
-      </td>
-      <td class="py-3 px-4 whitespace-nowrap">
-        <button type="button" onclick="toggleVariantsDropdown(${idx})" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#171920] hover:bg-[#1c1f28] border border-[#21242d] text-[11px] font-mono text-amber-300 cursor-pointer" title="Click to view all variant options">
-          <span>⚡ ${varCount} Variants</span>
-          <span class="text-[9px]">▾</span>
-        </button>
-      </td>
-      <td class="py-3 px-4 whitespace-nowrap font-mono text-xs text-neutral-300">
-        ${escapeHtml(p.sku || 'LCK-SCR')}
-      </td>
+      <td class="py-3 px-4 whitespace-nowrap">${priceHtml}</td>
+      <td class="py-3 px-4 whitespace-nowrap">${variantHtml}</td>
+      <td class="py-3 px-4 whitespace-nowrap font-mono text-xs text-neutral-300">${skuHtml}</td>
       <td class="py-3 px-4 text-right whitespace-nowrap">
         <button type="button" onclick="inspectSinglePiece(${idx})" class="btn-secondary py-1.5 px-3 rounded-lg text-[11px] font-semibold font-sans cursor-pointer hover:border-emerald-500/40">
           Inspect &amp; Edit ↗
@@ -1730,7 +2281,7 @@ function backToCollectionList() {
   }
 }
 
-// Bulk Import Execution
+// Bulk Import Execution (supports selective fields, duplicate skipping, and page save checkpoints)
 async function executeBulkImport() {
   const selected = Array.from(selectedBulkIndices).map(i => collectionProducts[i]);
   if (selected.length === 0) {
@@ -1739,14 +2290,21 @@ async function executeBulkImport() {
   }
 
   const categoryId = document.getElementById('bulkCategorySelect').value;
+  const skipExisting = document.getElementById('bulkSkipDuplicatesCheckbox')?.checked ?? true;
+  const importFields = getSelectedImportFields();
   const progressContainer = document.getElementById('bulkProgressContainer');
   const progressBar = document.getElementById('bulkProgressBar');
   const progressCount = document.getElementById('bulkProgressCount');
   const progressTitle = document.getElementById('bulkProgressTitle');
   const progressSpinner = document.getElementById('bulkProgressSpinner');
+  const continueBar = document.getElementById('continueNextPagesBar');
   const bulkBtn = document.getElementById('bulkImportBtn');
   const bulkBtnText = document.getElementById('bulkImportBtnText');
 
+  if (continueBar) {
+    continueBar.classList.add('hidden');
+    continueBar.classList.remove('flex');
+  }
   progressContainer.classList.remove('hidden');
   progressContainer.classList.add('flex');
   progressBar.style.width = '0%';
@@ -1760,6 +2318,7 @@ async function executeBulkImport() {
 
   const batchSize = 25;
   let importedTotal = 0;
+  let skippedTotal = 0;
   const csrfToken = getCsrfToken();
 
   try {
@@ -1775,16 +2334,22 @@ async function executeBulkImport() {
         },
         body: JSON.stringify({
           items: batch,
-          category_id: categoryId
+          category_id: categoryId,
+          skip_existing: skipExisting,
+          import_fields: importFields
         })
       });
 
       const data = await parseApiResponseSafe(res);
       if (res.ok && data.status === 'ok') {
-        importedTotal += data.imported_count || batch.length;
-        const pct = Math.round((importedTotal / selected.length) * 100);
+        importedTotal += (typeof data.imported_count === 'number') ? data.imported_count : batch.length;
+        skippedTotal += (typeof data.skipped_count === 'number') ? data.skipped_count : 0;
+        const processedTotal = Math.min(selected.length, importedTotal + skippedTotal);
+        const pct = Math.round((processedTotal / selected.length) * 100);
         progressBar.style.width = `${pct}%`;
-        progressCount.textContent = `${importedTotal} / ${selected.length}`;
+        progressCount.textContent = skippedTotal > 0
+          ? `${importedTotal} saved • ${skippedTotal} skipped / ${selected.length}`
+          : `${importedTotal} / ${selected.length}`;
         if (typeof data.total_products === 'number') {
           document.querySelectorAll('.sidebar-products-count').forEach(el => {
             el.textContent = data.total_products;
@@ -1799,8 +2364,27 @@ async function executeBulkImport() {
       progressSpinner.textContent = '✓';
       progressSpinner.className = 'inline-block text-emerald-400 font-bold';
     }
-    progressTitle.textContent = `Import complete: ${importedTotal.toLocaleString()} pieces added to catalog.`;
-    showFeedback(`Bulk Import Complete: ${importedTotal} pieces successfully imported into the Atelier Vault!`);
+    const skipSummary = skippedTotal > 0 ? ` (${skippedTotal.toLocaleString()} duplicate(s) skipped)` : '';
+    progressTitle.textContent = `Import complete: ${importedTotal.toLocaleString()} pieces added to catalog${skipSummary}.`;
+    showFeedback(`Bulk Import Complete: ${importedTotal.toLocaleString()} pieces saved into Fixpare${skipSummary}!`);
+
+    // Mark scraped pages from this run as saved/imported in checkpoint
+    if (lastScrapedRunMeta && lastScrapedRunMeta.url && lastScrapedRunMeta.pages?.length > 0) {
+      saveScrapeCheckpoint(lastScrapedRunMeta.url, lastScrapedRunMeta.perPage, {
+        addImportedPages: lastScrapedRunMeta.pages
+      });
+      const { nextPage, totalPages } = refreshCheckpointUi(lastScrapedRunMeta.url, lastScrapedRunMeta.perPage);
+      const fromEl = document.getElementById('scrapeFromPage');
+      if (fromEl && nextPage) fromEl.value = nextPage;
+      const cpNow = getScrapeCheckpoint(lastScrapedRunMeta.url, lastScrapedRunMeta.perPage);
+      const hasRemaining = totalPages > 0 ? (nextPage <= totalPages && !cpNow.scrapedPages.includes(nextPage)) : true;
+      if (continueBar && hasRemaining) {
+        document.getElementById('continueNextPageNum').textContent = nextPage;
+        document.getElementById('continueNextPagesText').textContent = `Saved pages ${formatPageRanges(lastScrapedRunMeta.pages)}! Continue scraping from Page ${nextPage} without duplicates.`;
+        continueBar.classList.remove('hidden');
+        continueBar.classList.add('flex');
+      }
+    }
   } catch (err) {
     if (progressSpinner) {
       progressSpinner.textContent = '✕';

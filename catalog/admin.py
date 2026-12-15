@@ -502,6 +502,7 @@ class ProductAdmin(admin.ModelAdmin):
         urls = super().get_urls()
         custom_urls = [
             path('scrape/', self.admin_site.admin_view(self.scrape_view), name='catalog_product_scrape'),
+            path('api/scrape-inspect/', self.admin_site.admin_view(self.api_scrape_inspect_view), name='catalog_product_api_scrape_inspect'),
             path('api/scrape/', self.admin_site.admin_view(self.api_scrape_view), name='catalog_product_api_scrape'),
             path('api/import-scraped/', self.admin_site.admin_view(self.api_import_scraped_view), name='catalog_product_api_import_scraped'),
             path('api/bulk-import-scraped/', self.admin_site.admin_view(self.api_bulk_import_scraped_view), name='catalog_product_api_bulk_import_scraped'),
@@ -533,6 +534,26 @@ class ProductAdmin(admin.ModelAdmin):
             'is_scraper': True,
         }
         return render(request, 'admin/catalog/scrape.html', context)
+
+    def api_scrape_inspect_view(self, request):
+        if request.method != 'POST':
+            return JsonResponse({'status': 'error', 'message': 'POST required'}, status=405)
+        try:
+            data = json.loads(request.body.decode('utf-8')) if request.content_type == 'application/json' else request.POST
+            url = (data.get('url') or '').strip()
+            from .scraper import inspect_ecommerce_link
+            info = inspect_ecommerce_link(url)
+            if not info or not info.get('success'):
+                status_code = 429 if info and info.get('http_status') == 429 else 400
+                return JsonResponse({
+                    'status': 'error',
+                    'retryable': bool(info and info.get('retryable')),
+                    'http_status': info.get('http_status') if info else None,
+                    'message': (info or {}).get('error', 'Unable to inspect link.'),
+                }, status=status_code)
+            return JsonResponse({'status': 'ok', 'inspection': info})
+        except Exception as e:
+            return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
 
     def api_scrape_view(self, request):
         if request.method != 'POST':
@@ -809,23 +830,42 @@ class ProductAdmin(admin.ModelAdmin):
             raw_category_id = data.get('category_id')
             fallback_bulk_cat_name = data.get('category_name') or (items[0].get('category_name') if isinstance(items[0], dict) else None)
             target_category = self._resolve_or_create_category(raw_category_id, fallback_name=fallback_bulk_cat_name)
+            skip_existing = data.get('skip_existing', True)
+            if isinstance(skip_existing, str):
+                skip_existing = skip_existing.strip().lower() in ('1', 'true', 'yes', 'on')
+            import_fields = data.get('import_fields') if isinstance(data.get('import_fields'), dict) else {}
+
+            def _field_on(name, default=True):
+                if name not in import_fields:
+                    return default
+                return bool(import_fields[name])
 
             silver_mat = None
 
             created_products = []
+            skipped_count = 0
             for item in items:
                 title = (item.get('title') or '').strip()
                 if not title:
                     continue
 
-                item_cat = target_category
-                if not raw_category_id and item.get('category_name'):
-                    item_cat = self._resolve_or_create_category(None, fallback_name=item.get('category_name'))
-
-                sku = (item.get('sku') or '').strip()
+                raw_sku = (item.get('sku') or '').strip() if _field_on('sku', True) else ''
+                sku = raw_sku
                 if not sku:
                     slug_part = item.get('handle') or re.sub(r'[^A-Za-z0-9]', '', title)[:8].upper()
-                    sku = f"LCK-SCR-{slug_part[:12]}"
+                    sku = f"FXP-SCR-{slug_part[:12]}"
+
+                if skip_existing:
+                    dup_q = Q(title__iexact=title)
+                    if raw_sku:
+                        dup_q = dup_q | Q(sku=raw_sku)
+                    if Product.objects.filter(dup_q).exists():
+                        skipped_count += 1
+                        continue
+
+                item_cat = target_category
+                if _field_on('brand_category', True) and not raw_category_id and item.get('category_name'):
+                    item_cat = self._resolve_or_create_category(None, fallback_name=item.get('category_name'))
 
                 # Unique SKU check
                 base_sku = sku
@@ -834,13 +874,13 @@ class ProductAdmin(admin.ModelAdmin):
                     sku = f"{base_sku}-{cnt}"
                     cnt += 1
 
-                price = item.get('price') or 0.0
+                price = (item.get('price') or 0.0) if _field_on('price', True) else 0.0
                 try:
                     price = float(price)
                 except ValueError:
                     price = 0.0
 
-                comp = item.get('compare_at_price')
+                comp = item.get('compare_at_price') if _field_on('compare_at_price', True) else None
                 if comp:
                     try:
                         comp = float(comp)
@@ -859,19 +899,24 @@ class ProductAdmin(admin.ModelAdmin):
                     item_is_jewelry = True
 
                 default_desc = (
-                    f"Handcrafted {title} with fine precision and authentic Luckjary hallmark guarantee."
+                    f"Handcrafted {title} with fine precision and authentic Fixpare hallmark guarantee."
                     if item_is_jewelry
                     else f"{title} — {item_cat.name if item_cat else 'Catalog Product'}."
                 )
-                description = (item.get('description') or '').strip() or default_desc
+                description = ((item.get('description') or '').strip() or default_desc) if _field_on('description', True) else title
                 default_metal = '925 Sterling Silver' if item_is_jewelry else (item.get('product_type') or (item_cat.name if item_cat else 'Standard'))
                 default_gem = '5A Flawless Cubic Zirconia (CZ)' if item_is_jewelry else ''
 
-                karat_metal = (item.get('karat_metal') or item.get('material_primary') or default_metal)[:120]
-                available_metals = (item.get('available_metals') or karat_metal)[:400]
-                gemstone = (item.get('gemstone') if item.get('gemstone') is not None else item.get('material_secondary', default_gem))[:150]
+                if _field_on('brand_category', True):
+                    karat_metal = (item.get('karat_metal') or item.get('material_primary') or default_metal)[:120]
+                    available_metals = (item.get('available_metals') or karat_metal)[:400]
+                else:
+                    karat_metal = 'Standard'
+                    available_metals = 'Standard'
 
-                variants = item.get('variants', [])
+                gemstone = ((item.get('gemstone') if item.get('gemstone') is not None else item.get('material_secondary', default_gem))[:150]) if _field_on('sku', True) else ''
+
+                variants = item.get('variants', []) if _field_on('variants', True) else []
                 size_list = ', '.join([v.get('title', '') for v in variants if v.get('title')]) if variants else ''
 
                 product = Product.objects.create(
@@ -899,7 +944,9 @@ class ProductAdmin(admin.ModelAdmin):
                     product.materials.add(silver_mat)
 
                 # Images
-                images = item.get('images', [])
+                images = item.get('images', []) if _field_on('images', True) else []
+                if _field_on('primary_image_only', False) and images:
+                    images = images[:1]
                 for idx, img_info in enumerate(images):
                     img_url = ""
                     alt_text = f"{product.title} image {idx+1}"
@@ -929,8 +976,9 @@ class ProductAdmin(admin.ModelAdmin):
             return JsonResponse({
                 'status': 'ok',
                 'imported_count': len(created_products),
+                'skipped_count': skipped_count,
                 'total_products': Product.objects.count(),
-                'message': f"Successfully imported {len(created_products)} pieces into the Atelier Vault.",
+                'message': f"Imported {len(created_products)} new pieces ({skipped_count} duplicates skipped).",
                 'products': created_products
             })
         except Exception as e:

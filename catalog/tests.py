@@ -845,3 +845,141 @@ class ScraperImportCurrencyTests(TestCase):
             self.assertFalse(res['success'])
             self.assertTrue(res['retryable'])
             self.assertEqual(res['http_status'], 429)
+
+    def test_inspect_ecommerce_link_returns_totals_and_sample(self):
+        from .scraper import inspect_ecommerce_link
+
+        def fake_http_get(url, timeout=15):
+            if url.endswith('/collections/all-products.json'):
+                return json.dumps({
+                    'collection': {
+                        'title': 'All Products',
+                        'handle': 'all-products',
+                        'products_count': 2189,
+                    }
+                }), 200
+            if '/collections/all-products/products.json' in url:
+                return json.dumps({'products': _make_shopify_products(1, 2)}), 200
+            return '', 404
+
+        with patch('catalog.scraper.http_get', side_effect=fake_http_get):
+            info = inspect_ecommerce_link('https://www.sparelelo.shop/collections/all-products')
+            self.assertTrue(info['success'])
+            self.assertEqual(info['collection_title'], 'All Products')
+            self.assertEqual(info['total_products'], 2189)
+            self.assertEqual(info['default_per_page'], 250)
+            self.assertEqual(info['total_pages'], 9)
+            self.assertEqual(info['currency'], 'INR')
+            self.assertIn('products.json', info['resolved_json_url'])
+            self.assertEqual(info['sample_product']['title'], 'Atelier Piece 1')
+
+    def test_api_scrape_inspect_view_returns_inspection_json(self):
+        from django.contrib import admin as django_admin
+        from django.test import RequestFactory
+        from accounts.models import CustomUser
+        from .models import Product
+
+        superuser = CustomUser.objects.create_superuser(
+            username='inspect_admin',
+            email='inspect_admin@fixpare.com',
+            password='AdminPassword123!',
+        )
+        factory = RequestFactory()
+        req = factory.post(
+            '/admin/catalog/product/api/scrape-inspect/',
+            data=json.dumps({'url': 'https://www.sparelelo.shop/collections/all-products'}),
+            content_type='application/json',
+        )
+        req.user = superuser
+        prod_admin = django_admin.site._registry[Product]
+        fake_info = {
+            'success': True,
+            'total_products': 500,
+            'total_pages': 2,
+            'default_per_page': 250,
+            'currency': 'INR',
+        }
+        with patch('catalog.scraper.inspect_ecommerce_link', return_value=fake_info):
+            resp = prod_admin.api_scrape_inspect_view(req)
+        self.assertEqual(resp.status_code, 200)
+        body = json.loads(resp.content)
+        self.assertEqual(body['status'], 'ok')
+        self.assertEqual(body['inspection']['total_products'], 500)
+
+    def test_bulk_import_skips_duplicates_and_applies_import_fields(self):
+        from django.contrib import admin as django_admin
+        from django.test import RequestFactory
+        from accounts.models import CustomUser
+        from .models import Product, Category, ProductImage
+
+        superuser = CustomUser.objects.create_superuser(
+            username='dup_admin',
+            email='dup_admin@fixpare.com',
+            password='AdminPassword123!',
+        )
+        cat = Category.objects.create(name='Batteries', slug='batteries-dup')
+        Product.objects.create(
+            title='Existing Battery Pack',
+            category=cat,
+            price=10.0,
+            sku='EX-BAT-1',
+            description='Already here',
+            karat_metal='OEM',
+            available_metals='OEM',
+        )
+        factory = RequestFactory()
+        req = factory.post(
+            '/admin/catalog/product/api/bulk-import-scraped/',
+            data=json.dumps({
+                'category_id': str(cat.pk),
+                'skip_existing': True,
+                'import_fields': {
+                    'price': True,
+                    'compare_at_price': True,
+                    'variants': False,
+                    'sku': True,
+                    'images': True,
+                    'primary_image_only': True,
+                    'description': False,
+                    'brand_category': True,
+                },
+                'items': [
+                    {
+                        'title': 'Existing Battery Pack',
+                        'sku': 'EX-BAT-1',
+                        'price': 500.0,
+                        'currency': 'INR',
+                        'is_jewelry': False,
+                        'variants': [{'title': 'Standard', 'price': 500.0}],
+                        'images': [],
+                    },
+                    {
+                        'title': 'Samsung A54 Original Frame',
+                        'sku': 'SAM-A54-FRM',
+                        'price': 900.0,
+                        'currency': 'INR',
+                        'is_jewelry': False,
+                        'description': 'Full scraped HTML description that should be excluded',
+                        'variants': [{'title': 'Black', 'price': 900.0}, {'title': 'Violet', 'price': 920.0}],
+                        'images': [
+                            'https://cdn.example.com/1.jpg',
+                            'https://cdn.example.com/2.jpg',
+                            'https://cdn.example.com/3.jpg',
+                        ],
+                    },
+                ],
+            }),
+            content_type='application/json',
+        )
+        req.user = superuser
+        prod_admin = django_admin.site._registry[Product]
+        resp = prod_admin.api_bulk_import_scraped_view(req)
+        self.assertEqual(resp.status_code, 200)
+        body = json.loads(resp.content)
+        self.assertEqual(body['imported_count'], 1)
+        self.assertEqual(body['skipped_count'], 1)
+
+        imported = Product.objects.get(sku='SAM-A54-FRM')
+        self.assertEqual(imported.description, 'Samsung A54 Original Frame')
+        self.assertEqual(imported.available_sizes, '')
+        self.assertEqual(ProductImage.objects.filter(product=imported).count(), 1)
