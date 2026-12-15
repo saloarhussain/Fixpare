@@ -557,15 +557,24 @@ class ProductAdmin(admin.ModelAdmin):
                     page = None
 
             raw_limit = data.get('limit')
-            limit = 250
+            limit = 100
             if raw_limit is not None and str(raw_limit).strip() != '':
                 try:
                     limit = max(10, min(250, int(raw_limit)))
                 except (TypeError, ValueError):
-                    limit = 250
+                    limit = 100
+            resolved_json_url = (data.get('resolved_json_url') or '').strip() or None
 
             from .scraper import scrape_ecommerce_product
-            scraped = scrape_ecommerce_product(url=url, raw_html=raw_html, raw_json=raw_json, raw_csv=raw_csv, page=page, limit=limit)
+            scraped = scrape_ecommerce_product(
+                url=url,
+                raw_html=raw_html,
+                raw_json=raw_json,
+                raw_csv=raw_csv,
+                page=page,
+                limit=limit,
+                resolved_json_url=resolved_json_url,
+            )
 
             if not scraped or not scraped.get('success'):
                 return JsonResponse({
@@ -674,6 +683,13 @@ class ProductAdmin(admin.ModelAdmin):
                     compare_price = None
             else:
                 compare_price = None
+
+            source_currency = str(data.get('currency') or 'USD').strip().upper()
+            if source_currency == 'INR':
+                if price > 0:
+                    price = round(price / 83.1527, 2)
+                if compare_price and compare_price > 0:
+                    compare_price = round(compare_price / 83.1527, 2)
 
             category = self._resolve_or_create_category(
                 data.get('category'),
@@ -827,6 +843,13 @@ class ProductAdmin(admin.ModelAdmin):
                         comp = float(comp)
                     except ValueError:
                         comp = None
+
+                item_currency = str(item.get('currency') or 'USD').strip().upper()
+                if item_currency == 'INR':
+                    if price > 0:
+                        price = round(price / 83.1527, 2)
+                    if comp and comp > 0:
+                        comp = round(comp / 83.1527, 2)
 
                 item_is_jewelry = item.get('is_jewelry')
                 if item_is_jewelry is None:

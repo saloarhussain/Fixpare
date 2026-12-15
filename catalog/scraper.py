@@ -385,7 +385,7 @@ def _build_shopify_paginated_url(base_url, page_num=1, limit=250):
     return urllib.parse.urlunparse(parsed._replace(query=new_query))
 
 
-def _http_get_json_with_retry(url, timeout=12):
+def _http_get_json_with_retry(url, timeout=8):
     """Fetches JSON with a brief backoff retry on 429 rate-limiting."""
     import time
     for attempt in range(2):
@@ -396,13 +396,29 @@ def _http_get_json_with_retry(url, timeout=12):
             except Exception:
                 return None, code
         if code == 429 and attempt == 0:
-            time.sleep(1.0)
+            time.sleep(0.5)
             continue
         return None, code
     return None, 500
 
 
-def _fetch_shopify_collection_page(base_json_url, col_handle, target_url, domain, page_num=1, limit=250):
+def _detect_currency_from_html(html):
+    if not html:
+        return None
+    m = (
+        re.search(r'Shopify\.currency\s*=\s*\{[^}]*"active"\s*:\s*"([A-Z]{3})"', html)
+        or re.search(r'window\.ShopifyAnalytics\.meta\.currency\s*=\s*[\'"]([A-Z]{3})[\'"]', html)
+        or re.search(r'"currencyCode"\s*:\s*"([A-Z]{3})"', html)
+    )
+    return m.group(1).upper() if m else None
+
+
+def _is_inr_url(url_str):
+    u = (url_str or '').lower()
+    return ('.in' in u or 'sparelelo' in u or 'india' in u)
+
+
+def _fetch_shopify_collection_page(base_json_url, col_handle, target_url, domain, page_num=1, limit=250, currency_override=None):
     """Fetches a single page (up to `limit` items) of a Shopify products/collection JSON endpoint."""
     paged_url = _build_shopify_paginated_url(base_json_url, page_num=page_num, limit=limit)
     data, code = _http_get_json_with_retry(paged_url)
@@ -426,19 +442,21 @@ def _fetch_shopify_collection_page(base_json_url, col_handle, target_url, domain
                 'next_page': None,
                 'page': page_num,
                 'page_limit': limit,
+                'resolved_json_url': base_json_url,
             }
         return None
 
-    res = parse_shopify_collection(prods, col_handle, target_url, domain)
+    res = parse_shopify_collection(prods, col_handle, target_url, domain, currency_override=currency_override)
     has_more = len(prods) >= limit
     res['has_more'] = has_more
     res['next_page'] = page_num + 1 if has_more else None
     res['page'] = page_num
     res['page_limit'] = limit
+    res['resolved_json_url'] = base_json_url
     return res
 
 
-def _fetch_all_shopify_pages(base_json_url, col_handle, target_url, domain, max_pages=100, limit=250):
+def _fetch_all_shopify_pages(base_json_url, col_handle, target_url, domain, max_pages=100, limit=250, currency_override=None):
     """Fetches all available pages from a Shopify collection/store JSON endpoint."""
     all_products = []
     seen_keys = set()
@@ -468,11 +486,12 @@ def _fetch_all_shopify_pages(base_json_url, col_handle, target_url, domain, max_
         curr_page += 1
 
     if all_products:
-        res = parse_shopify_collection(all_products, col_handle, target_url, domain)
+        res = parse_shopify_collection(all_products, col_handle, target_url, domain, currency_override=currency_override)
         res['has_more'] = False
         res['next_page'] = None
         res['page'] = 1
         res['page_limit'] = limit
+        res['resolved_json_url'] = base_json_url
         return res
     return None
 
@@ -505,7 +524,7 @@ def _alternate_hosts(netloc):
     return hosts
 
 
-def try_shopify_endpoints(target_url, page=None, limit=250):
+def try_shopify_endpoints(target_url, page=None, limit=250, currency_override=None, display_domain=None, resolved_json_url=None):
     """
     Detects and extracts from Shopify store endpoints:
     1. Product URLs (/products/{handle}, including /collections/{col}/products/{handle}) -> /products/{handle}.json
@@ -525,17 +544,37 @@ def try_shopify_endpoints(target_url, page=None, limit=250):
         path = parsed.path or ''
         trimmed_path = path.rstrip('/')
         req_limit = max(10, min(250, int(limit or 250)))
+        eff_currency = currency_override or ('INR' if _is_inr_url(target_url) else None)
+        eff_domain = display_domain or netloc
 
         def fetch_collection(base_json_url, col_handle, domain):
+            out_domain = display_domain or domain
             if page is not None:
-                res = _fetch_shopify_collection_page(base_json_url, col_handle, target_url, domain, page_num=page, limit=req_limit)
+                res = _fetch_shopify_collection_page(
+                    base_json_url, col_handle, target_url, out_domain,
+                    page_num=page, limit=req_limit, currency_override=eff_currency,
+                )
                 if res:
                     return res
                 # If large page fetch failed on page 1 (e.g. serverless timeout/rate limit), retry with smaller page size
                 if page == 1 and req_limit > 50:
-                    return _fetch_shopify_collection_page(base_json_url, col_handle, target_url, domain, page_num=1, limit=50)
+                    return _fetch_shopify_collection_page(
+                        base_json_url, col_handle, target_url, out_domain,
+                        page_num=1, limit=50, currency_override=eff_currency,
+                    )
                 return None
-            return _fetch_all_shopify_pages(base_json_url, col_handle, target_url, domain, limit=req_limit)
+            return _fetch_all_shopify_pages(
+                base_json_url, col_handle, target_url, out_domain,
+                limit=req_limit, currency_override=eff_currency,
+            )
+
+        # Direct pinned JSON endpoint from page 1 pagination
+        if resolved_json_url:
+            col_match = re.search(r'/collections/([^/?#]+)', path)
+            col_handle = col_match.group(1) if col_match else 'all'
+            res = fetch_collection(resolved_json_url, col_handle, eff_domain)
+            if res:
+                return res
 
         # Case 1: Single Product URL (e.g. /products/ring-name or /collections/rings/products/ring-name)
         prod_match = re.search(r'/products/([^/?#]+)', path)
@@ -545,7 +584,7 @@ def try_shopify_endpoints(target_url, page=None, limit=250):
                 prod_json_url = f"{scheme}://{host}/products/{prod_handle}.json"
                 data, code = _http_get_json_with_retry(prod_json_url)
                 if code == 200 and isinstance(data, dict) and 'product' in data:
-                    res = parse_shopify_product_dict(data['product'], target_url)
+                    res = parse_shopify_product_dict(data['product'], target_url, currency_override=eff_currency)
                     res['has_more'] = False
                     return res
 
@@ -619,7 +658,7 @@ def try_shopify_endpoints(target_url, page=None, limit=250):
     return None
 
 
-def parse_shopify_collection(products_list, col_handle, source_url, domain):
+def parse_shopify_collection(products_list, col_handle, source_url, domain, currency_override=None):
     """
     Parses a Shopify collection into:
     - Complete list of all collection products with variants, SKUs, and images
@@ -629,7 +668,11 @@ def parse_shopify_collection(products_list, col_handle, source_url, domain):
     formatted_products = []
     total_variants_count = 0
     for p in products_list:
-        parsed = parse_shopify_product_dict(p, f"https://{domain}/products/{p.get('handle', '')}")
+        parsed = parse_shopify_product_dict(
+            p,
+            f"https://{domain}/products/{p.get('handle', '')}",
+            currency_override=currency_override,
+        )
         formatted_products.append(parsed)
         total_variants_count += len(parsed.get('variants', []))
 
@@ -646,7 +689,7 @@ def parse_shopify_collection(products_list, col_handle, source_url, domain):
     return primary
 
 
-def parse_shopify_product_dict(prod, source_url):
+def parse_shopify_product_dict(prod, source_url, currency_override=None):
     """Formats Shopify JSON dictionary into standardized Luckjary scraper output."""
     title = prod.get('title', '')
     body_html = prod.get('body_html', '') or ''
@@ -729,8 +772,10 @@ def parse_shopify_product_dict(prod, source_url):
     first_var_price = variants[0]['price'] if (variants and variants[0].get('price') is not None) else None
     primary_price = first_var_price if first_var_price is not None else (min_price or 0.0)
 
-    is_inr = ('.in' in source_url or 'sparelelo' in source_url or 'india' in source_url)
-    currency = 'INR' if is_inr else 'USD'
+    if currency_override:
+        currency = str(currency_override).upper()
+    else:
+        currency = 'INR' if _is_inr_url(source_url) else 'USD'
 
     classification = infer_product_classification(
         title=title,
@@ -1395,7 +1440,7 @@ def _extract_json_ld_collection(scripts_list, source_url):
     return primary
 
 
-def scrape_ecommerce_product(url=None, raw_html=None, raw_json=None, raw_csv=None, page=None, limit=250):
+def scrape_ecommerce_product(url=None, raw_html=None, raw_json=None, raw_csv=None, page=None, limit=250, resolved_json_url=None):
     """
     Main entry point for scraping an e-commerce product or collection.
     Accepts:
@@ -1440,7 +1485,10 @@ def scrape_ecommerce_product(url=None, raw_html=None, raw_json=None, raw_csv=Non
                             'page': page,
                         }
                     return {'success': False, 'error': 'The JSON payload contains an empty products list.'}
-                res = parse_shopify_collection(prods, col_handle, url or 'pasted-collection.json', domain)
+                res = parse_shopify_collection(
+                    prods, col_handle, url or 'pasted-collection.json', domain,
+                    currency_override=('INR' if _is_inr_url(url) else None),
+                )
                 req_limit = int(limit or 250)
                 has_more = bool(page is not None and len(prods) >= req_limit)
                 res['has_more'] = has_more
@@ -1455,7 +1503,11 @@ def scrape_ecommerce_product(url=None, raw_html=None, raw_json=None, raw_csv=Non
 
     # 2. If URL is provided, try direct Shopify endpoints (Product or Collection)
     if url and not raw_html:
-        shopify_res = try_shopify_endpoints(url, page=page, limit=limit)
+        shopify_res = try_shopify_endpoints(
+            url, page=page, limit=limit,
+            currency_override=('INR' if _is_inr_url(url) else None),
+            resolved_json_url=resolved_json_url,
+        )
         if shopify_res:
             if shopify_res.get('title') or (shopify_res.get('success') and shopify_res.get('is_collection')):
                 return shopify_res
@@ -1485,13 +1537,20 @@ def scrape_ecommerce_product(url=None, raw_html=None, raw_json=None, raw_csv=Non
 
     # 3b. If HTML reveals a Shopify `.myshopify.com` domain and JSON endpoints haven't succeeded yet, try it
     if url and not raw_html:
+        detected_curr = _detect_currency_from_html(html) or ('INR' if _is_inr_url(url) else None)
         m_shop = re.search(r'Shopify\.shop\s*=\s*"([^"]+\.myshopify\.com)"', html)
         if m_shop:
             myshopify_host = m_shop.group(1)
             parsed = urllib.parse.urlparse(url)
             if myshopify_host and myshopify_host.lower() != (parsed.netloc or '').lower():
                 alt_url = urllib.parse.urlunparse(parsed._replace(scheme='https', netloc=myshopify_host))
-                alt_res = try_shopify_endpoints(alt_url, page=page, limit=limit)
+                alt_res = try_shopify_endpoints(
+                    alt_url,
+                    page=page,
+                    limit=limit,
+                    currency_override=detected_curr,
+                    display_domain=parsed.netloc,
+                )
                 if alt_res and (alt_res.get('title') or (alt_res.get('success') and alt_res.get('is_collection'))):
                     alt_res['source_url'] = url
                     return alt_res

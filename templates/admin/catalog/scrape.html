@@ -1073,55 +1073,75 @@ async function handleScrapeSubmit(e) {
   const seenKeys = new Set();
   let firstProductPayload = null;
   let page = 1;
-  let pageLimit = 250;
+  let pageLimit = 100;
+  let resolvedJsonUrl = null;
   let pagesFetched = 0;
   let partialError = null;
   let serverErrorMsg = null;
 
   try {
     while (!scrapeCancelled) {
-      scrapeAbortController = new AbortController();
       setScrapeProgress(
         true,
         `Scraping page ${page}... (${accumulatedProducts.length.toLocaleString()} products extracted)`,
         accumulatedProducts.length
       );
 
-      let res;
-      let data;
-      try {
-        res = await fetch('/admin/catalog/product/api/scrape/', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': csrfToken
-          },
-          body: JSON.stringify({ url: url, page: page, limit: pageLimit }),
-          signal: scrapeAbortController.signal
-        });
-        data = await parseApiResponseSafe(res);
-      } catch (fetchErr) {
-        if (fetchErr.name === 'AbortError' || scrapeCancelled) {
-          break;
+      let res = null;
+      let data = null;
+      let pageAttemptError = null;
+      for (let attempt = 0; attempt < 3 && !scrapeCancelled; attempt++) {
+        scrapeAbortController = new AbortController();
+        pageAttemptError = null;
+        try {
+          res = await fetch('/admin/catalog/product/api/scrape/', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({
+              url: url,
+              page: page,
+              limit: pageLimit,
+              resolved_json_url: resolvedJsonUrl
+            }),
+            signal: scrapeAbortController.signal
+          });
+          data = await parseApiResponseSafe(res);
+          if (res.ok && data && data.status === 'ok') {
+            break;
+          }
+          pageAttemptError = (data && data.message) ? data.message : `HTTP ${res.status}`;
+        } catch (fetchErr) {
+          if (fetchErr.name === 'AbortError' || scrapeCancelled) {
+            pageAttemptError = null;
+            break;
+          }
+          pageAttemptError = fetchErr.message;
         }
-        if (page > 1 && accumulatedProducts.length > 0) {
-          partialError = fetchErr.message;
-          break;
+        if (attempt < 2 && !scrapeCancelled) {
+          await new Promise(r => setTimeout(r, 800));
         }
-        serverErrorMsg = fetchErr.message;
+      }
+
+      if (scrapeCancelled) {
         break;
       }
 
-      if (!res.ok || data.status !== 'ok') {
+      if (pageAttemptError || !res || !res.ok || !data || data.status !== 'ok') {
         if (page > 1 && accumulatedProducts.length > 0) {
-          partialError = data.message || `Stopped on page ${page}`;
+          partialError = pageAttemptError || `Stopped on page ${page}`;
           break;
         }
-        serverErrorMsg = data.message || 'Scraping failed. Try pasting the page HTML directly in the Advanced tab.';
+        serverErrorMsg = pageAttemptError || 'Scraping failed. Try pasting the page HTML directly in the Advanced tab.';
         break;
       }
 
       const prod = data.product;
+      if (prod.resolved_json_url && !resolvedJsonUrl) {
+        resolvedJsonUrl = prod.resolved_json_url;
+      }
 
       // On page 1, if server fell back to HTML/OpenGraph instead of full Shopify API JSON, try browser direct CORS fetch first
       const isWeakFallback = page === 1 && (
@@ -2013,6 +2033,7 @@ async function handleImportToVault() {
     sku: sku,
     price: price,
     compare_at_price: comparePrice,
+    currency: (currentProduct && currentProduct.currency) ? currentProduct.currency : 'USD',
     category: categoryId,
     category_name: resolvedCategoryName,
     is_jewelry: isJewelry,

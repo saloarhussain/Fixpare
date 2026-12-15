@@ -730,6 +730,9 @@ class ScraperFallbackTests(SimpleTestCase):
             self.assertTrue(res['is_collection'])
             self.assertEqual(res['collection_total'], 5)
             self.assertEqual(res['source_url'], 'https://www.sparelelo.shop/collections/all-products')
+            self.assertEqual(res['collection_products'][0]['currency'], 'INR')
+            self.assertIn('www.sparelelo.shop/products/', res['collection_products'][0]['source_url'])
+            self.assertTrue(res.get('resolved_json_url'))
 
     def test_raw_json_with_url_preserves_collection_handle_and_currency(self):
         from .scraper import scrape_ecommerce_product
@@ -784,3 +787,41 @@ class ScraperFallbackTests(SimpleTestCase):
         self.assertEqual(res['collection_total'], 2)
         self.assertEqual(res['collection_products'][0]['title'], 'iPhone 15 OLED Screen')
         self.assertEqual(res['collection_products'][1]['sku'], 'FXP-14-BAT')
+
+
+class ScraperImportCurrencyTests(TestCase):
+    def test_bulk_import_converts_inr_price_to_usd_base(self):
+        from django.contrib import admin as django_admin
+        from django.test import RequestFactory
+        from accounts.models import CustomUser
+        from .models import Product, Category
+
+        superuser = CustomUser.objects.create_superuser(
+            username='imp_admin',
+            email='imp_admin@fixpare.com',
+            password='AdminPassword123!',
+        )
+        cat = Category.objects.create(name='Phone Screens', slug='phone-screens-imp')
+        factory = RequestFactory()
+        req = factory.post(
+            '/admin/catalog/product/api/bulk-import-scraped/',
+            data=json.dumps({
+                'category_id': str(cat.pk),
+                'items': [{
+                    'title': 'Vivo Y31 5G',
+                    'sku': 'T3X/Y58-5G',
+                    'price': 750.0,
+                    'currency': 'INR',
+                    'is_jewelry': False,
+                    'variants': [{'title': 'Display / N/A', 'price': 750.0}],
+                    'images': [],
+                }],
+            }),
+            content_type='application/json',
+        )
+        req.user = superuser
+        prod_admin = django_admin.site._registry[Product]
+        resp = prod_admin.api_bulk_import_scraped_view(req)
+        self.assertEqual(resp.status_code, 200)
+        prod = Product.objects.get(sku='T3X/Y58-5G')
+        self.assertEqual(prod.price_inr_display, '750')
