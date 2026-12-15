@@ -1227,6 +1227,7 @@ const SCRAPE_CP_PREFIX = 'fixpare_scrape_cp_v1:';
 const SCRAPE_SEEN_PREFIX = 'fixpare_scrape_seen_v1:';
 let currentInspection = null;
 let lastScrapedRunMeta = null;
+let bypassSkipOnce = false;
 
 function normalizeScrapeUrl(rawUrl) {
   try {
@@ -1635,7 +1636,8 @@ async function handleScrapeSubmit(e) {
   const isInspected = inspectorCard && !inspectorCard.classList.contains('hidden') && currentInspection;
   const selectedPerPage = getSelectedPerPage();
   let pageLimit = selectedPerPage;
-  const skipExisting = document.getElementById('skipScrapedPagesCheckbox')?.checked ?? true;
+  const skipExisting = bypassSkipOnce ? false : (document.getElementById('skipScrapedPagesCheckbox')?.checked ?? true);
+  bypassSkipOnce = false;
   const fromInput = parseInt(document.getElementById('scrapeFromPage')?.value || '1', 10);
   const toInputRaw = (document.getElementById('scrapeToPage')?.value || '').trim();
   const toInput = toInputRaw ? parseInt(toInputRaw, 10) : null;
@@ -1923,6 +1925,12 @@ async function handleScrapeSubmit(e) {
       firstProductPayload.collection_products = accumulatedProducts;
       firstProductPayload.collection_total = accumulatedProducts.length;
       firstProductPayload.total_variants_count = totalVariants;
+      firstProductPayload.scraped_pages = [...thisRunScrapedPages];
+      firstProductPayload.scraped_pages_label = pgSummary;
+      firstProductPayload.scraped_source_url = url;
+      firstProductPayload.scraped_per_page = selectedPerPage;
+      firstProductPayload.total_link_pages = effectiveTotalPages || null;
+      firstProductPayload.batch_saved = false;
       firstProductPayload.source_type = `Shopify Collection (Pages ${pgSummary} • ${accumulatedProducts.length} items, ${totalVariants} variants)`;
 
       const dupNote = (skippedPagesCount > 0 || skippedDupProducts > 0)
@@ -2176,7 +2184,10 @@ function loadScrapedDataIntoStudio(product, options = {}) {
     document.getElementById('tabBulkCount').textContent = collectionProducts.length.toLocaleString();
     document.getElementById('headerTotalVariants').textContent = (product.total_variants_count || collectionProducts.reduce((sum, p) => sum + (p.variants ? p.variants.length : 0), 0)).toLocaleString();
     document.getElementById('bulkCollectionTitle').textContent = product.collection_title || 'Collection';
-    document.getElementById('bulkTotalBadge').textContent = `${collectionProducts.length.toLocaleString()} PIECES`;
+    const pgBadgeSuffix = product.scraped_pages_label
+      ? ` • PG ${product.scraped_pages_label}${product.total_link_pages ? ` / ${product.total_link_pages}` : ''}`
+      : '';
+    document.getElementById('bulkTotalBadge').textContent = `${collectionProducts.length.toLocaleString()} PIECES${pgBadgeSuffix}`;
 
     renderCollectionTable();
     switchCollectionTab('bulk');
@@ -2264,7 +2275,10 @@ function renderCollectionTable(filterText = '') {
     if (filtered.length > COLLECTION_PAGE_SIZE) {
       pagBar.classList.remove('hidden');
       pagBar.classList.add('flex');
-      document.getElementById('collectionPageInfo').textContent = `Showing ${(startIdx + 1).toLocaleString()}–${endIdx.toLocaleString()} of ${filtered.length.toLocaleString()} pieces`;
+      const pgCtx = currentProduct?.scraped_pages_label
+        ? ` • Scraped Pg ${currentProduct.scraped_pages_label}${currentProduct.total_link_pages ? ` / ${currentProduct.total_link_pages}` : ''}`
+        : '';
+      document.getElementById('collectionPageInfo').textContent = `Showing ${(startIdx + 1).toLocaleString()}–${endIdx.toLocaleString()} of ${filtered.length.toLocaleString()} pieces${pgCtx}`;
       document.getElementById('collectionPageNumber').textContent = `Page ${collectionCurrentPage} / ${totalPages}`;
       document.getElementById('collectionPrevPageBtn').disabled = collectionCurrentPage <= 1;
       document.getElementById('collectionNextPageBtn').disabled = collectionCurrentPage >= totalPages;
@@ -2526,6 +2540,16 @@ async function executeBulkImport() {
       saveScrapeCheckpoint(lastScrapedRunMeta.url, lastScrapedRunMeta.perPage, {
         addImportedPages: lastScrapedRunMeta.pages
       });
+      // Mark matching batch in Recent Scrape Cache as Saved
+      const savedPgLabel = formatPageRanges(lastScrapedRunMeta.pages);
+      const normRunUrl = normalizeScrapeUrl(lastScrapedRunMeta.url);
+      scrapeHistory.forEach(h => {
+        if (h && normalizeScrapeUrl(h.scraped_source_url || h.source_url || '') === normRunUrl && (!h.scraped_pages_label || h.scraped_pages_label === savedPgLabel)) {
+          h.batch_saved = true;
+        }
+      });
+      persistHistoryToStorage();
+      renderHistoryGrid();
       const { nextPage, totalPages } = refreshCheckpointUi(lastScrapedRunMeta.url, lastScrapedRunMeta.perPage);
       const fromEl = document.getElementById('scrapeFromPage');
       if (fromEl && nextPage) fromEl.value = nextPage;
@@ -2934,26 +2958,65 @@ function resetScraperWorkspace() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// History Handling
-function saveToHistory(product) {
-  const existingIdx = scrapeHistory.findIndex(h => h.title === product.title);
-  if (existingIdx !== -1) {
-    scrapeHistory.splice(existingIdx, 1);
-  }
-  scrapeHistory.unshift(product);
-  if (scrapeHistory.length > 8) scrapeHistory.pop();
+function persistHistoryToStorage() {
   try {
-    // Keep localStorage under quota by skipping massive collection_products payloads (>100 items)
+    // Keep localStorage under quota by omitting heavy collection_products arrays while preserving batch counts & page labels
     const compactHistory = scrapeHistory.map(item => {
-      if (item && item.is_collection && Array.isArray(item.collection_products) && item.collection_products.length > 100) {
+      if (item && Array.isArray(item.collection_products) && item.collection_products.length > 50) {
         const { collection_products, ...rest } = item;
-        return { ...rest, is_collection: false, collection_products: [] };
+        return { ...rest, collection_products: [], _trimmed_collection: true };
       }
       return item;
     });
     localStorage.setItem('luckjary_scrape_history', JSON.stringify(compactHistory));
   } catch (e) {}
+}
+
+// History Handling
+function saveToHistory(product) {
+  const isBatch = Boolean(product.is_collection || product.scraped_pages_label);
+  const existingIdx = scrapeHistory.findIndex(h => {
+    if (isBatch && (h.is_collection || h.scraped_pages_label)) {
+      return normalizeScrapeUrl(h.scraped_source_url || h.source_url || '') === normalizeScrapeUrl(product.scraped_source_url || product.source_url || '')
+        && (h.scraped_pages_label || '') === (product.scraped_pages_label || '');
+    }
+    return !h.is_collection && !h.scraped_pages_label && h.title === product.title;
+  });
+  if (existingIdx !== -1) {
+    scrapeHistory.splice(existingIdx, 1);
+  }
+  scrapeHistory.unshift(product);
+  if (scrapeHistory.length > 12) scrapeHistory.pop();
+  persistHistoryToStorage();
   renderHistoryGrid();
+}
+
+function reloadCachedBatchItem(idx) {
+  const item = scrapeHistory[idx];
+  if (!item) return;
+  if (Array.isArray(item.collection_products) && item.collection_products.length > 0) {
+    loadScrapedDataIntoStudio(item);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  const srcUrl = item.scraped_source_url || item.source_url;
+  const pgs = Array.isArray(item.scraped_pages) ? item.scraped_pages : [];
+  if (srcUrl && pgs.length > 0) {
+    const input = document.getElementById('targetUrlInput');
+    if (input) input.value = srcUrl;
+    const perSel = document.getElementById('inspectPerPageSelect');
+    if (perSel && item.scraped_per_page) perSel.value = String(item.scraped_per_page);
+    const fromEl = document.getElementById('scrapeFromPage');
+    const toEl = document.getElementById('scrapeToPage');
+    if (fromEl) fromEl.value = Math.min(...pgs);
+    if (toEl) toEl.value = Math.max(...pgs);
+    bypassSkipOnce = true;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.getElementById('scrapeUrlForm')?.requestSubmit();
+    return;
+  }
+  loadScrapedDataIntoStudio(item);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function renderHistoryGrid() {
@@ -3001,23 +3064,54 @@ function renderHistoryGrid() {
     grid.appendChild(card);
   });
 
-  // 2. Render Recent Scraped Item Previews
+  // 2. Render Recent Scraped Batch / Product Previews
   scrapeHistory.forEach((item, idx) => {
     const thumb = item.images && item.images.length > 0 ? (item.images[0].src || item.images[0]) : 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=400&q=80';
+    const srcType = String(item.source_type || '');
+    const matchItems = srcType.match(/(\d+)\s*items/i);
+    const matchPages = srcType.match(/Pages?\s+([0-9,\s–-]+)/i);
+    const batchCount = item.collection_total || (Array.isArray(item.collection_products) && item.collection_products.length) || (matchItems ? parseInt(matchItems[1], 10) : 0);
+    const pgLabel = item.scraped_pages_label || (matchPages ? matchPages[1].trim() : '');
+    const isBatch = Boolean(item.is_collection || pgLabel || batchCount > 1 || srcType.includes('Collection'));
+
     const card = document.createElement('div');
     card.className = 'p-3 rounded-xl bg-[#111317] border border-[#21242d] hover:border-emerald-500/40 transition-colors flex items-center gap-3 cursor-pointer group';
-    card.onclick = () => loadScrapedDataIntoStudio(item);
-    card.innerHTML = `
-      <img src="${escapeHtml(thumb)}" alt="" class="w-12 h-12 rounded-lg object-cover bg-obsidian-900 shrink-0">
-      <div class="min-w-0 flex-1">
-        <h4 class="text-xs font-semibold text-neutral-200 group-hover:text-emerald-400 truncate transition-colors font-sans">${escapeHtml(item.title)}</h4>
-        <div class="flex items-center gap-2 text-[10px] font-mono text-neutral-400 mt-0.5">
-          <span class="text-emerald-400 font-bold">${item.currency === 'INR' ? '₹' : '$'}${parseFloat(item.price || 0).toFixed(item.currency === 'INR' ? 0 : 2)}</span>
-          <span>•</span>
-          <span class="text-amber-300">${item.variants ? item.variants.length : 1} vars</span>
+    card.onclick = () => reloadCachedBatchItem(idx);
+
+    if (isBatch) {
+      const varTotal = item.total_variants_count || (item.variants ? item.variants.length : 0);
+      const pgBadge = pgLabel
+        ? `PG ${pgLabel}${item.total_link_pages ? ` / ${item.total_link_pages}` : ''}`
+        : 'BATCH';
+      const savedPill = item.batch_saved
+        ? `<span class="text-emerald-400 font-semibold">Saved ✓</span>`
+        : `<span class="text-neutral-400">Preview</span>`;
+      const displayTitle = item.collection_title ? `${item.collection_title} (${item.title})` : item.title;
+      card.innerHTML = `
+        <img src="${escapeHtml(thumb)}" alt="" class="w-12 h-12 rounded-lg object-cover bg-obsidian-900 shrink-0">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5 text-[10px] font-mono mb-0.5">
+            <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold">${escapeHtml(pgBadge)}</span>
+            <span class="text-white font-semibold">${batchCount > 0 ? batchCount.toLocaleString() : 'Collection'} products</span>
+            <span class="ml-auto">${savedPill}</span>
+          </div>
+          <h4 class="text-xs font-semibold text-neutral-200 group-hover:text-emerald-400 truncate transition-colors font-sans">${escapeHtml(displayTitle)}</h4>
+          <div class="text-[10px] font-mono text-amber-300 mt-0.5">${varTotal.toLocaleString()} variants • Starts ₹${Math.round(parseFloat(item.price || 0)).toLocaleString('en-IN')}</div>
         </div>
-      </div>
-    `;
+      `;
+    } else {
+      card.innerHTML = `
+        <img src="${escapeHtml(thumb)}" alt="" class="w-12 h-12 rounded-lg object-cover bg-obsidian-900 shrink-0">
+        <div class="min-w-0 flex-1">
+          <h4 class="text-xs font-semibold text-neutral-200 group-hover:text-emerald-400 truncate transition-colors font-sans">${escapeHtml(item.title)}</h4>
+          <div class="flex items-center gap-2 text-[10px] font-mono text-neutral-400 mt-0.5">
+            <span class="text-emerald-400 font-bold">${item.currency === 'INR' ? '₹' : '$'}${parseFloat(item.price || 0).toFixed(item.currency === 'INR' ? 0 : 2)}</span>
+            <span>•</span>
+            <span class="text-amber-300">${item.variants ? item.variants.length : 1} vars</span>
+          </div>
+        </div>
+      `;
+    }
     grid.appendChild(card);
   });
 }
