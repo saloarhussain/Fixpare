@@ -412,3 +412,50 @@ class WarehouseStock(models.Model):
 
     def __str__(self):
         return f"{self.warehouse.code} · {self.product.sku}: {self.quantity} pcs"
+
+
+class ScrapeCacheBatch(models.Model):
+    """Persistent server-side cache of scraped collection batches for offline import across sessions."""
+
+    normalized_url = models.CharField(max_length=500, db_index=True)
+    source_url = models.CharField(max_length=500)
+    collection_title = models.CharField(max_length=255, blank=True, default='')
+    per_page = models.PositiveIntegerField(default=250)
+    scraped_pages = models.JSONField(default=list)
+    pages_label = models.CharField(max_length=80, blank=True, default='')
+    total_link_pages = models.PositiveIntegerField(null=True, blank=True)
+    total_link_products = models.PositiveIntegerField(null=True, blank=True)
+    items_count = models.PositiveIntegerField(default=0)
+    variants_count = models.PositiveIntegerField(default=0)
+    first_product_title = models.CharField(max_length=255, blank=True, default='')
+    first_product_image = models.TextField(blank=True, default='')
+    first_product_price = models.FloatField(default=0.0)
+    currency = models.CharField(max_length=10, default='INR')
+    is_imported = models.BooleanField(default=False)
+    imported_count = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated_at', '-id']
+        verbose_name = "Scrape Cache Batch"
+        verbose_name_plural = "Scrape Cache Batches"
+
+    def __str__(self):
+        label = f"Pg {self.pages_label}" if self.pages_label else "Batch"
+        return f"{self.collection_title or self.normalized_url} ({label} • {self.items_count} items)"
+
+
+class ScrapeCacheChunk(models.Model):
+    """Chunked JSON storage (<=100 products per chunk) to stay safely under serverless payload limits."""
+
+    batch = models.ForeignKey(ScrapeCacheBatch, on_delete=models.CASCADE, related_name='chunks')
+    chunk_index = models.PositiveIntegerField(default=0)
+    items = models.JSONField(default=list)
+
+    class Meta:
+        ordering = ['chunk_index']
+        unique_together = ('batch', 'chunk_index')
+
+    def __str__(self):
+        return f"Batch #{self.batch_id} chunk {self.chunk_index}"

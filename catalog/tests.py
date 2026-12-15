@@ -992,3 +992,80 @@ class ScraperImportCurrencyTests(TestCase):
         self.assertEqual(imported.description, 'Samsung A54 Original Frame')
         self.assertEqual(imported.available_sizes, '')
         self.assertEqual(ProductImage.objects.filter(product=imported).count(), 1)
+
+    def test_server_scrape_cache_save_load_mark_and_clear(self):
+        from django.contrib import admin as django_admin
+        from django.test import RequestFactory
+        from accounts.models import CustomUser
+        from .models import Product, ScrapeCacheBatch
+
+        superuser = CustomUser.objects.create_superuser(
+            username='cache_admin',
+            email='cache_admin@fixpare.com',
+            password='AdminPassword123!',
+        )
+        factory = RequestFactory()
+        prod_admin = django_admin.site._registry[Product]
+
+        req0 = factory.post(
+            '/admin/catalog/product/api/scrape-cache/save/',
+            data=json.dumps({
+                'chunk_index': 0,
+                'normalized_url': 'https://www.sparelelo.shop/collections/all-products',
+                'source_url': 'https://www.sparelelo.shop/collections/all-products',
+                'collection_title': 'All Products',
+                'per_page': 250,
+                'scraped_pages': [1],
+                'pages_label': '1',
+                'total_link_pages': 9,
+                'total_link_products': 2189,
+                'items_count': 2,
+                'variants_count': 5,
+                'items': [{'id': 1, 'title': 'Part A', 'price': 500, 'currency': 'INR'}],
+            }),
+            content_type='application/json',
+        )
+        req0.user = superuser
+        res0 = json.loads(prod_admin.api_scrape_cache_save_view(req0).content)
+        self.assertEqual(res0['status'], 'ok')
+        batch_id = res0['batch_id']
+
+        req1 = factory.post(
+            '/admin/catalog/product/api/scrape-cache/save/',
+            data=json.dumps({
+                'batch_id': batch_id,
+                'chunk_index': 1,
+                'items': [{'id': 2, 'title': 'Part B', 'price': 700, 'currency': 'INR'}],
+            }),
+            content_type='application/json',
+        )
+        req1.user = superuser
+        res1 = json.loads(prod_admin.api_scrape_cache_save_view(req1).content)
+        self.assertEqual(res1['batch_id'], batch_id)
+
+        list_req = factory.get('/admin/catalog/product/api/scrape-cache/')
+        list_req.user = superuser
+        list_body = json.loads(prod_admin.api_scrape_cache_list_view(list_req).content)
+        self.assertEqual(len(list_body['batches']), 1)
+        self.assertEqual(list_body['batches'][0]['total_chunks'], 2)
+        self.assertEqual(len(list_body['link_summaries']), 1)
+
+        det_req = factory.get(f'/admin/catalog/product/api/scrape-cache/{batch_id}/?chunk=1')
+        det_req.user = superuser
+        det_body = json.loads(prod_admin.api_scrape_cache_detail_view(det_req, batch_id).content)
+        self.assertEqual(det_body['items'][0]['title'], 'Part B')
+
+        mark_req = factory.post(
+            '/admin/catalog/product/api/scrape-cache/mark-imported/',
+            data=json.dumps({'batch_ids': [batch_id], 'imported_count': 2}),
+            content_type='application/json',
+        )
+        mark_req.user = superuser
+        mark_res = json.loads(prod_admin.api_scrape_cache_mark_imported_view(mark_req).content)
+        self.assertEqual(mark_res['status'], 'ok')
+        self.assertTrue(ScrapeCacheBatch.objects.get(id=batch_id).is_imported)
+
+        clear_req = factory.post('/admin/catalog/product/api/scrape-cache/clear/', data='{}', content_type='application/json')
+        clear_req.user = superuser
+        prod_admin.api_scrape_cache_clear_view(clear_req)
+        self.assertEqual(ScrapeCacheBatch.objects.count(), 0)

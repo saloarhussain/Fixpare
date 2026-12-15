@@ -881,6 +881,7 @@ try {
 
 document.addEventListener('DOMContentLoaded', () => {
   renderHistoryGrid();
+  fetchServerScrapeCache();
   // Auto-init with demo if URL has demo param
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.get('demo') === '1') {
@@ -2607,11 +2608,21 @@ async function executeBulkImport() {
     progressTitle.textContent = `Import complete: ${importedTotal.toLocaleString()} pieces added to catalog${skipSummary}.`;
     showFeedback(`Bulk Import Complete: ${importedTotal.toLocaleString()} pieces saved into Fixpare${skipSummary}!`);
 
-    // Mark scraped pages from this run as saved/imported in checkpoint
+    // Mark scraped pages from this run as saved/imported in checkpoint & server cache
     if (lastScrapedRunMeta && lastScrapedRunMeta.url && lastScrapedRunMeta.pages?.length > 0) {
       saveScrapeCheckpoint(lastScrapedRunMeta.url, lastScrapedRunMeta.perPage, {
         addImportedPages: lastScrapedRunMeta.pages
       });
+      if (Array.isArray(lastScrapedRunMeta.serverBatchIds) && lastScrapedRunMeta.serverBatchIds.length > 0) {
+        fetch('/admin/catalog/product/api/scrape-cache/mark-imported/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+          body: JSON.stringify({
+            batch_ids: lastScrapedRunMeta.serverBatchIds,
+            imported_count: importedTotal + skippedTotal
+          })
+        }).then(() => fetchServerScrapeCache()).catch(() => {});
+      }
       // Mark matching batch in Recent Scrape Cache as Saved
       const savedPgLabel = formatPageRanges(lastScrapedRunMeta.pages);
       const normRunUrl = normalizeScrapeUrl(lastScrapedRunMeta.url);
@@ -3192,6 +3203,173 @@ async function loadAllCachedProductsForUrl(url) {
   return merged;
 }
 
+// Server-Side Scrape Cache (Neon PostgreSQL - persists across browsers, sessions, and devices)
+let serverScrapeBatches = [];
+let serverLinkSummaries = [];
+
+async function fetchServerScrapeCache() {
+  try {
+    const res = await fetch('/admin/catalog/product/api/scrape-cache/');
+    const data = await parseApiResponseSafe(res);
+    if (res.ok && data && data.status === 'ok') {
+      serverScrapeBatches = Array.isArray(data.batches) ? data.batches : [];
+      serverLinkSummaries = Array.isArray(data.link_summaries) ? data.link_summaries : [];
+      // Hydrate local checkpoint history from server if running on a new browser/device
+      serverLinkSummaries.forEach(s => {
+        if (s.total_link_products) {
+          saveLinkMeta(s.url, { totalProducts: s.total_link_products, collectionTitle: s.collection_title || '' });
+        }
+        if (Array.isArray(s.scraped_pages) && s.scraped_pages.length > 0) {
+          saveScrapeCheckpoint(s.url, s.per_page || 250, {
+            addScrapedPages: s.scraped_pages,
+            addImportedPages: s.imported_pages || []
+          });
+        }
+      });
+      renderHistoryGrid();
+    }
+  } catch (e) {}
+}
+
+async function saveBatchToServerCache(product) {
+  if (!product || !Array.isArray(product.collection_products) || product.collection_products.length === 0) return null;
+  const items = product.collection_products;
+  const srcUrl = product.scraped_source_url || resolveCollectionUrlForCachedItem(product) || product.source_url || '';
+  const normUrl = normalizeScrapeUrl(srcUrl || product.collection_title || 'collection');
+  const perPage = product.scraped_per_page || getSelectedPerPage();
+  const scrapedPages = Array.isArray(product.scraped_pages) ? product.scraped_pages : [];
+  const pagesLabel = product.scraped_pages_label || (scrapedPages.length > 0 ? formatPageRanges(scrapedPages) : `${items.length}-items`);
+  const chunkSize = 100;
+  let serverBatchId = null;
+
+  try {
+    for (let i = 0; i < items.length; i += chunkSize) {
+      const chunk = items.slice(i, i + chunkSize);
+      const res = await fetch('/admin/catalog/product/api/scrape-cache/save/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+        body: JSON.stringify({
+          batch_id: serverBatchId,
+          chunk_index: Math.floor(i / chunkSize),
+          items: chunk,
+          normalized_url: normUrl,
+          source_url: srcUrl || normUrl,
+          collection_title: product.collection_title || 'Collection',
+          per_page: perPage,
+          scraped_pages: scrapedPages,
+          pages_label: pagesLabel,
+          total_link_pages: product.total_link_pages || null,
+          total_link_products: (currentInspection?.total_products || getSavedLinkMeta(srcUrl)?.totalProducts || null),
+          items_count: items.length,
+          variants_count: product.total_variants_count || 0,
+        })
+      });
+      const data = await parseApiResponseSafe(res);
+      if (res.ok && data && data.status === 'ok' && data.batch_id) {
+        serverBatchId = data.batch_id;
+      } else {
+        break;
+      }
+    }
+    if (serverBatchId) {
+      product.server_batch_id = serverBatchId;
+      if (lastScrapedRunMeta && normalizeScrapeUrl(lastScrapedRunMeta.url) === normUrl) {
+        lastScrapedRunMeta.serverBatchIds = Array.from(new Set([...(lastScrapedRunMeta.serverBatchIds || []), serverBatchId]));
+      }
+      fetchServerScrapeCache();
+    }
+  } catch (e) {}
+  return serverBatchId;
+}
+
+async function loadServerBatchesIntoStudio(batchIds, summaryMeta = {}) {
+  const ids = Array.isArray(batchIds) ? batchIds : [batchIds];
+  if (ids.length === 0) return;
+
+  showFeedback(`Loading saved products from Fixpare server database (no re-scraping)...`);
+  const seen = new Set();
+  const merged = [];
+  const loadedPages = new Set();
+  let firstBatchMeta = null;
+
+  try {
+    for (const bid of ids) {
+      let chunkIdx = 0;
+      let totalChunks = 1;
+      while (chunkIdx < totalChunks) {
+        const res = await fetch(`/admin/catalog/product/api/scrape-cache/${bid}/?chunk=${chunkIdx}`);
+        const data = await parseApiResponseSafe(res);
+        if (!res.ok || !data || data.status !== 'ok') break;
+        totalChunks = Math.max(1, data.total_chunks || 1);
+        if (!firstBatchMeta && data.batch) firstBatchMeta = data.batch;
+        (data.batch?.scraped_pages || []).forEach(p => loadedPages.add(p));
+        (data.items || []).forEach(item => {
+          const k = item.id != null ? `id:${item.id}` : (item.handle ? `h:${item.handle}` : `t:${item.title}`);
+          if (seen.has(k)) return;
+          seen.add(k);
+          merged.push(item);
+        });
+        chunkIdx++;
+      }
+    }
+
+    if (merged.length === 0) {
+      showFeedback('Saved batch has no stored items.', true);
+      return;
+    }
+
+    const srcUrl = summaryMeta.url || firstBatchMeta?.source_url || '';
+    const perPage = summaryMeta.per_page || firstBatchMeta?.per_page || 250;
+    const sortedPages = Array.from(loadedPages).sort((a, b) => a - b);
+    const pgLabel = formatPageRanges(sortedPages) || firstBatchMeta?.pages_label || '';
+    const totalVars = merged.reduce((s, p) => s + (p.variants ? p.variants.length : 0), 0);
+    const totalLinkPages = summaryMeta.total_link_pages || firstBatchMeta?.total_link_pages || null;
+
+    if (srcUrl) {
+      const input = document.getElementById('targetUrlInput');
+      if (input) input.value = srcUrl;
+      populateInspectorOffline(srcUrl, perPage);
+    }
+
+    const restored = {
+      ...(merged[0] || {}),
+      is_collection: true,
+      collection_title: summaryMeta.collection_title || firstBatchMeta?.collection_title || 'Saved Scrape Cache',
+      collection_products: merged,
+      collection_total: merged.length,
+      total_variants_count: totalVars,
+      scraped_pages: sortedPages,
+      scraped_pages_label: pgLabel,
+      scraped_source_url: srcUrl,
+      scraped_per_page: perPage,
+      total_link_pages: totalLinkPages,
+      server_batch_id: ids[0],
+      source_type: `Saved Server Cache (Pages ${pgLabel || 'Batch'} • ${merged.length} items, ${totalVars} variants)`
+    };
+
+    lastScrapedRunMeta = {
+      url: srcUrl,
+      perPage,
+      pages: sortedPages,
+      serverBatchIds: ids,
+      nextSuggestedPage: computeNextUnscrapedPage(sortedPages, totalLinkPages),
+      hasMore: totalLinkPages ? sortedPages.length < totalLinkPages : false
+    };
+
+    loadScrapedDataIntoStudio(restored);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showFeedback(
+      `Loaded ${merged.length.toLocaleString()} saved products (${totalVars.toLocaleString()} variants${pgLabel ? `, Pages ${pgLabel}` : ''}) directly from Fixpare DB — tap "Bulk Import Selected" to import!`,
+      false,
+      {
+        pageStatsText: `Saved in Server Cache • ${merged.length.toLocaleString()} products ready for offline import (zero re-scraping)`
+      }
+    );
+  } catch (err) {
+    showFeedback(`Could not load saved server batch: ${err.message}`, true);
+  }
+}
+
 // History Handling
 function saveToHistory(product) {
   const isBatch = Boolean(product.is_collection || product.scraped_pages_label);
@@ -3203,6 +3381,7 @@ function saveToHistory(product) {
   if (isBatch && Array.isArray(product.collection_products) && product.collection_products.length > 0) {
     saveBatchToIdb(product.cache_batch_key, product.collection_products);
     mergeLinkProductsIntoIdb(targetSrcUrl, product.collection_products);
+    saveBatchToServerCache(product);
   }
 
   const existingIdx = scrapeHistory.findIndex(h => {
@@ -3293,14 +3472,23 @@ async function reloadCachedBatchItem(idx) {
 function renderHistoryGrid() {
   const grid = document.getElementById('scrapeHistoryGrid');
   const count = document.getElementById('historyCountPill');
-  const linkCheckpoints = getAllLinkCheckpoints();
-  const totalSavedEntries = linkCheckpoints.length + scrapeHistory.length;
+  const localCheckpoints = getAllLinkCheckpoints();
+  const serverUrls = new Set(serverLinkSummaries.map(s => `${s.normalized_url}:${s.per_page}`));
+  const serverBatchKeys = new Set(serverScrapeBatches.map(b => `${b.normalized_url}::${b.pages_label}`));
+
+  const extraLocalCheckpoints = localCheckpoints.filter(cp => !serverUrls.has(`${normalizeScrapeUrl(cp.url)}:${cp.perPage}`));
+  const extraLocalHistory = scrapeHistory.filter(h => {
+    const norm = normalizeScrapeUrl(h.scraped_source_url || resolveCollectionUrlForCachedItem(h) || h.source_url || '');
+    return !serverBatchKeys.has(`${norm}::${h.scraped_pages_label || ''}`);
+  });
+
+  const totalSavedEntries = serverLinkSummaries.length + serverScrapeBatches.length + extraLocalCheckpoints.length + extraLocalHistory.length;
   count.textContent = `${totalSavedEntries} SAVED`;
 
   if (totalSavedEntries === 0) {
     grid.innerHTML = `
       <div class="p-4 rounded-xl bg-[#0c0d10] border border-[#21242d] text-neutral-500 text-xs text-center py-6 col-span-full font-sans">
-        No scraped products or page checkpoints in local history yet. Enter a product or collection URL above to begin.
+        No scraped products or saved batches yet. Enter a product or collection URL above to scrape and auto-save to Fixpare.
       </div>
     `;
     return;
@@ -3308,10 +3496,65 @@ function renderHistoryGrid() {
 
   grid.innerHTML = '';
 
-  // 1. Render Saved Collection/Link Page Checkpoints first
-  linkCheckpoints.forEach(cp => {
+  // 1. Server-Saved Link Summaries (persisted in Neon PostgreSQL across devices/browsers!)
+  serverLinkSummaries.forEach(s => {
+    const totalPages = s.total_link_pages || (s.total_link_products ? Math.max(1, Math.ceil(s.total_link_products / s.per_page)) : 0);
+    const scrapedTxt = formatPageRanges(s.scraped_pages);
+    const savedTxt = s.all_imported
+      ? `Imported ✓`
+      : (s.imported_pages?.length > 0 ? `Imported Pg ${formatPageRanges(s.imported_pages)}` : 'Ready to Import');
+    const pgProgress = totalPages > 0 ? `${s.scraped_pages.length}/${totalPages} pg` : `${s.scraped_pages.length} pg`;
+    const card = document.createElement('div');
+    card.className = 'p-3.5 rounded-xl bg-[#111317] border border-emerald-500/35 hover:border-emerald-400 transition-colors flex flex-col gap-2 cursor-pointer group';
+    card.onclick = () => loadServerBatchesIntoStudio(s.batch_ids, s);
+    card.innerHTML = `
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <span class="text-[10px] font-mono uppercase text-emerald-400 font-semibold block">DB SAVED CACHE • ${pgProgress}</span>
+          <h4 class="text-xs font-semibold text-white group-hover:text-emerald-400 truncate font-sans mt-0.5">${escapeHtml(s.collection_title)}</h4>
+        </div>
+        <span class="px-2 py-0.5 rounded bg-[#171920] border border-[#21242d] text-[10px] font-mono text-amber-300 shrink-0">Pg ${escapeHtml(scrapedTxt)}</span>
+      </div>
+      <div class="text-[10px] font-mono text-neutral-400 truncate">${escapeHtml(s.url)}</div>
+      <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/[0.05] text-[10px] font-mono">
+        <span class="text-neutral-300">${(s.items_count || 0).toLocaleString()} products • ${savedTxt}</span>
+        <span class="text-emerald-400 font-bold">Open &amp; Import →</span>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+
+  // 2. Server-Saved Individual Page Batches
+  serverScrapeBatches.forEach(b => {
+    const pgBadge = b.pages_label
+      ? `PG ${b.pages_label}${b.total_link_pages ? ` / ${b.total_link_pages}` : ''}`
+      : 'BATCH';
+    const thumb = b.first_product_image || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=400&q=80';
+    const savedPill = b.is_imported
+      ? `<span class="text-emerald-400 font-semibold">Imported ✓</span>`
+      : `<span class="text-amber-300 font-semibold">Ready</span>`;
+    const displayTitle = b.collection_title ? `${b.collection_title} (${b.first_product_title || 'Batch'})` : (b.first_product_title || b.normalized_url);
+    const card = document.createElement('div');
+    card.className = 'p-3 rounded-xl bg-[#111317] border border-[#21242d] hover:border-emerald-500/40 transition-colors flex items-center gap-3 cursor-pointer group';
+    card.onclick = () => loadServerBatchesIntoStudio([b.id], { url: b.source_url, collection_title: b.collection_title, per_page: b.per_page, total_link_pages: b.total_link_pages });
+    card.innerHTML = `
+      <img src="${escapeHtml(thumb)}" alt="" class="w-12 h-12 rounded-lg object-cover bg-obsidian-900 shrink-0">
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-1.5 text-[10px] font-mono mb-0.5">
+          <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold">${escapeHtml(pgBadge)}</span>
+          <span class="text-white font-semibold">${(b.items_count || 0).toLocaleString()} products</span>
+          <span class="ml-auto">${savedPill}</span>
+        </div>
+        <h4 class="text-xs font-semibold text-neutral-200 group-hover:text-emerald-400 truncate transition-colors font-sans">${escapeHtml(displayTitle)}</h4>
+        <div class="text-[10px] font-mono text-amber-300 mt-0.5">${(b.variants_count || 0).toLocaleString()} variants • Starts ${b.currency === 'INR' ? '₹' : '$'}${Math.round(parseFloat(b.first_product_price || 0)).toLocaleString('en-IN')}</div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+
+  // 3. Any remaining Local-Only Checkpoints
+  extraLocalCheckpoints.forEach(cp => {
     const totalPages = cp.totalProducts > 0 ? Math.max(1, Math.ceil(cp.totalProducts / cp.perPage)) : 0;
-    const nextPg = computeNextUnscrapedPage(cp.scrapedPages, totalPages);
     const scrapedTxt = formatPageRanges(cp.scrapedPages);
     const savedTxt = cp.importedPages.length > 0 ? `Saved Pg ${formatPageRanges(cp.importedPages)}` : 'Not saved yet';
     const pgProgress = totalPages > 0 ? `${cp.scrapedPages.length}/${totalPages} pg` : `${cp.scrapedPages.length} pg`;
@@ -3335,8 +3578,9 @@ function renderHistoryGrid() {
     grid.appendChild(card);
   });
 
-  // 2. Render Recent Scraped Batch / Product Previews
-  scrapeHistory.forEach((item, idx) => {
+  // 4. Any remaining Local-Only Batches / Single Items
+  extraLocalHistory.forEach((item) => {
+    const idx = scrapeHistory.indexOf(item);
     const thumb = item.images && item.images.length > 0 ? (item.images[0].src || item.images[0]) : 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=400&q=80';
     const srcType = String(item.source_type || '');
     const matchItems = srcType.match(/(\d+)\s*items/i);
@@ -3389,6 +3633,8 @@ function renderHistoryGrid() {
 
 function clearScrapeHistory() {
   scrapeHistory = [];
+  serverScrapeBatches = [];
+  serverLinkSummaries = [];
   try {
     localStorage.removeItem('luckjary_scrape_history');
     const keysToDelete = [];
@@ -3401,6 +3647,11 @@ function clearScrapeHistory() {
     keysToDelete.forEach(k => localStorage.removeItem(k));
   } catch (e) {}
   clearScrapeIdb();
+  fetch('/admin/catalog/product/api/scrape-cache/clear/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+    body: '{}'
+  }).catch(() => {});
   renderHistoryGrid();
 }
 

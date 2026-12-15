@@ -13,7 +13,7 @@ import json
 import re
 import time
 import uuid
-from .models import Category, CategoryThumbnail, Material, Collection, Product, ProductImage, ProductReview, WarehouseStock, ensure_catalog_migrated
+from .models import Category, CategoryThumbnail, Material, Collection, Product, ProductImage, ProductReview, WarehouseStock, ScrapeCacheBatch, ScrapeCacheChunk, ensure_catalog_migrated
 
 class ProductAdminForm(forms.ModelForm):
     STANDARD_METALS = [
@@ -506,6 +506,11 @@ class ProductAdmin(admin.ModelAdmin):
             path('api/scrape/', self.admin_site.admin_view(self.api_scrape_view), name='catalog_product_api_scrape'),
             path('api/import-scraped/', self.admin_site.admin_view(self.api_import_scraped_view), name='catalog_product_api_import_scraped'),
             path('api/bulk-import-scraped/', self.admin_site.admin_view(self.api_bulk_import_scraped_view), name='catalog_product_api_bulk_import_scraped'),
+            path('api/scrape-cache/', self.admin_site.admin_view(self.api_scrape_cache_list_view), name='catalog_product_api_scrape_cache_list'),
+            path('api/scrape-cache/save/', self.admin_site.admin_view(self.api_scrape_cache_save_view), name='catalog_product_api_scrape_cache_save'),
+            path('api/scrape-cache/<int:batch_id>/', self.admin_site.admin_view(self.api_scrape_cache_detail_view), name='catalog_product_api_scrape_cache_detail'),
+            path('api/scrape-cache/mark-imported/', self.admin_site.admin_view(self.api_scrape_cache_mark_imported_view), name='catalog_product_api_scrape_cache_mark_imported'),
+            path('api/scrape-cache/clear/', self.admin_site.admin_view(self.api_scrape_cache_clear_view), name='catalog_product_api_scrape_cache_clear'),
             path('quick-add/', self.admin_site.admin_view(self.quick_add_view), name='catalog_product_quick_add'),
             path('bulk-delete/', self.admin_site.admin_view(self.bulk_delete_view), name='catalog_product_bulk_delete'),
             path('quick-delete/<int:product_id>/', self.admin_site.admin_view(self.quick_delete_view), name='catalog_product_quick_delete'),
@@ -983,6 +988,218 @@ class ProductAdmin(admin.ModelAdmin):
                 'message': f"Imported {len(created_products)} new pieces ({skipped_count} duplicates skipped).",
                 'products': created_products
             })
+        except Exception as e:
+            return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+
+    def api_scrape_cache_list_view(self, request):
+        """Return server-persisted scraped batches and per-link summaries so admins can import later from any browser."""
+        try:
+            batches = list(ScrapeCacheBatch.objects.all()[:40])
+        except (ProgrammingError, OperationalError):
+            ensure_catalog_migrated()
+            batches = list(ScrapeCacheBatch.objects.all()[:40])
+
+        serialized = []
+        link_map = {}
+        for b in batches:
+            total_chunks = b.chunks.count()
+            serialized.append({
+                'id': b.id,
+                'normalized_url': b.normalized_url,
+                'source_url': b.source_url,
+                'collection_title': b.collection_title,
+                'per_page': b.per_page,
+                'scraped_pages': b.scraped_pages or [],
+                'pages_label': b.pages_label,
+                'total_link_pages': b.total_link_pages,
+                'total_link_products': b.total_link_products,
+                'items_count': b.items_count,
+                'variants_count': b.variants_count,
+                'first_product_title': b.first_product_title,
+                'first_product_image': b.first_product_image,
+                'first_product_price': b.first_product_price,
+                'currency': b.currency,
+                'is_imported': b.is_imported,
+                'imported_count': b.imported_count,
+                'total_chunks': total_chunks,
+                'updated_at': b.updated_at.isoformat() if b.updated_at else '',
+            })
+
+            key = (b.normalized_url, b.per_page)
+            agg = link_map.setdefault(key, {
+                'url': b.source_url or b.normalized_url,
+                'normalized_url': b.normalized_url,
+                'collection_title': b.collection_title or b.normalized_url,
+                'per_page': b.per_page,
+                'scraped_pages': set(),
+                'imported_pages': set(),
+                'total_link_pages': b.total_link_pages,
+                'total_link_products': b.total_link_products,
+                'items_count': 0,
+                'variants_count': 0,
+                'batch_ids': [],
+                'all_imported': True,
+            })
+            pgs = b.scraped_pages or []
+            agg['scraped_pages'].update(pgs)
+            if b.is_imported:
+                agg['imported_pages'].update(pgs)
+            else:
+                agg['all_imported'] = False
+            if b.total_link_pages:
+                agg['total_link_pages'] = b.total_link_pages
+            if b.total_link_products:
+                agg['total_link_products'] = b.total_link_products
+            agg['items_count'] += b.items_count
+            agg['variants_count'] += b.variants_count
+            agg['batch_ids'].append(b.id)
+
+        link_summaries = []
+        for agg in link_map.values():
+            link_summaries.append({
+                'url': agg['url'],
+                'normalized_url': agg['normalized_url'],
+                'collection_title': agg['collection_title'],
+                'per_page': agg['per_page'],
+                'scraped_pages': sorted(agg['scraped_pages']),
+                'imported_pages': sorted(agg['imported_pages']),
+                'total_link_pages': agg['total_link_pages'],
+                'total_link_products': agg['total_link_products'],
+                'items_count': agg['items_count'],
+                'variants_count': agg['variants_count'],
+                'batch_ids': agg['batch_ids'],
+                'all_imported': agg['all_imported'] and len(agg['batch_ids']) > 0,
+            })
+
+        return JsonResponse({
+            'status': 'ok',
+            'batches': serialized,
+            'link_summaries': link_summaries,
+        })
+
+    def api_scrape_cache_save_view(self, request):
+        """Save scraped items in chunks (<=100 products/request) into PostgreSQL for later offline import."""
+        if request.method != 'POST':
+            return JsonResponse({'status': 'error', 'message': 'POST required'}, status=405)
+        try:
+            data = json.loads(request.body.decode('utf-8'))
+            batch_id = data.get('batch_id')
+            chunk_index = int(data.get('chunk_index') or 0)
+            items = data.get('items') or []
+            if not isinstance(items, list):
+                return JsonResponse({'status': 'error', 'message': 'Invalid items list.'}, status=400)
+
+            norm_url = (data.get('normalized_url') or '').strip()
+            src_url = (data.get('source_url') or norm_url).strip()
+            pages_label = (data.get('pages_label') or '').strip()
+            scraped_pages = data.get('scraped_pages') or []
+            per_page = int(data.get('per_page') or 250)
+
+            try:
+                if batch_id:
+                    batch = ScrapeCacheBatch.objects.get(id=int(batch_id))
+                else:
+                    if norm_url and pages_label:
+                        ScrapeCacheBatch.objects.filter(
+                            normalized_url=norm_url,
+                            per_page=per_page,
+                            pages_label=pages_label,
+                        ).delete()
+                    first_item = items[0] if items else {}
+                    imgs = first_item.get('images') or []
+                    first_img = (imgs[0].get('src') if isinstance(imgs[0], dict) else imgs[0]) if imgs else ''
+                    batch = ScrapeCacheBatch.objects.create(
+                        normalized_url=norm_url,
+                        source_url=src_url,
+                        collection_title=(data.get('collection_title') or '')[:255],
+                        per_page=per_page,
+                        scraped_pages=scraped_pages,
+                        pages_label=pages_label[:80],
+                        total_link_pages=data.get('total_link_pages') or None,
+                        total_link_products=data.get('total_link_products') or None,
+                        items_count=int(data.get('items_count') or len(items)),
+                        variants_count=int(data.get('variants_count') or 0),
+                        first_product_title=str(first_item.get('title') or '')[:255],
+                        first_product_image=str(first_img or ''),
+                        first_product_price=float(first_item.get('price') or 0.0),
+                        currency=str(first_item.get('currency') or 'INR')[:10],
+                    )
+            except (ProgrammingError, OperationalError):
+                ensure_catalog_migrated()
+                return self.api_scrape_cache_save_view(request)
+
+            if items:
+                ScrapeCacheChunk.objects.update_or_create(
+                    batch=batch,
+                    chunk_index=chunk_index,
+                    defaults={'items': items},
+                )
+
+            return JsonResponse({'status': 'ok', 'batch_id': batch.id, 'chunk_index': chunk_index})
+        except Exception as e:
+            return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+
+    def api_scrape_cache_detail_view(self, request, batch_id):
+        """Return metadata + one chunk (?chunk=N) of a stored ScrapeCacheBatch."""
+        try:
+            batch = ScrapeCacheBatch.objects.filter(id=batch_id).first()
+            if not batch:
+                return JsonResponse({'status': 'error', 'message': 'Cached batch not found.'}, status=404)
+            chunk_index = int(request.GET.get('chunk', 0) or 0)
+            total_chunks = batch.chunks.count()
+            chunk_obj = batch.chunks.filter(chunk_index=chunk_index).first()
+            return JsonResponse({
+                'status': 'ok',
+                'batch': {
+                    'id': batch.id,
+                    'normalized_url': batch.normalized_url,
+                    'source_url': batch.source_url,
+                    'collection_title': batch.collection_title,
+                    'per_page': batch.per_page,
+                    'scraped_pages': batch.scraped_pages or [],
+                    'pages_label': batch.pages_label,
+                    'total_link_pages': batch.total_link_pages,
+                    'total_link_products': batch.total_link_products,
+                    'items_count': batch.items_count,
+                    'variants_count': batch.variants_count,
+                    'currency': batch.currency,
+                    'is_imported': batch.is_imported,
+                    'imported_count': batch.imported_count,
+                },
+                'chunk_index': chunk_index,
+                'total_chunks': total_chunks,
+                'items': chunk_obj.items if chunk_obj else [],
+            })
+        except Exception as e:
+            return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+
+    def api_scrape_cache_mark_imported_view(self, request):
+        if request.method != 'POST':
+            return JsonResponse({'status': 'error', 'message': 'POST required'}, status=405)
+        try:
+            data = json.loads(request.body.decode('utf-8'))
+            batch_ids = [int(bid) for bid in (data.get('batch_ids') or []) if str(bid).isdigit()]
+            imported_count = int(data.get('imported_count') or 0)
+            if batch_ids:
+                ScrapeCacheBatch.objects.filter(id__in=batch_ids).update(
+                    is_imported=True,
+                    imported_count=imported_count,
+                )
+            return JsonResponse({'status': 'ok', 'updated_ids': batch_ids})
+        except Exception as e:
+            return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+
+    def api_scrape_cache_clear_view(self, request):
+        if request.method != 'POST':
+            return JsonResponse({'status': 'error', 'message': 'POST required'}, status=405)
+        try:
+            data = json.loads(request.body.decode('utf-8')) if request.body else {}
+            batch_id = data.get('batch_id')
+            if batch_id:
+                ScrapeCacheBatch.objects.filter(id=int(batch_id)).delete()
+            else:
+                ScrapeCacheBatch.objects.all().delete()
+            return JsonResponse({'status': 'ok'})
         except Exception as e:
             return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
 
