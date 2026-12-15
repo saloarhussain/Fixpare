@@ -1350,13 +1350,85 @@ function getAllLinkCheckpoints() {
   return results;
 }
 
-function resumeLinkFromCache(url, perPage) {
+function populateInspectorOffline(url, perPage) {
+  const savedMeta = getSavedLinkMeta(url);
+  const cp = getScrapeCheckpoint(url, perPage);
+  const totalProd = savedMeta?.totalProducts || 0;
+  const totalPg = totalProd > 0 ? Math.max(1, Math.ceil(totalProd / perPage)) : 0;
+  currentInspection = {
+    url,
+    collection_title: savedMeta?.collectionTitle || 'Collection',
+    total_products: totalProd,
+    total_pages: totalPg,
+    default_per_page: perPage,
+  };
+  const card = document.getElementById('linkInspectorCard');
+  if (card) {
+    card.classList.remove('hidden');
+    card.classList.add('flex');
+  }
+  const titleEl = document.getElementById('inspectCollectionTitle');
+  if (titleEl) titleEl.textContent = savedMeta?.collectionTitle || url;
+  const tpEl = document.getElementById('inspectTotalProducts');
+  if (tpEl) tpEl.textContent = totalProd > 0 ? totalProd.toLocaleString() : '—';
+  const tpgEl = document.getElementById('inspectTotalPages');
+  if (tpgEl) tpgEl.textContent = totalPg > 0 ? totalPg.toLocaleString() : String(cp.scrapedPages.length || 1);
+  const srcEl = document.getElementById('inspectSourceType');
+  if (srcEl) srcEl.textContent = 'Loaded from offline checkpoint cache';
+  const { nextPage } = refreshCheckpointUi(url, perPage);
+  const fromEl = document.getElementById('scrapeFromPage');
+  if (fromEl && nextPage) fromEl.value = nextPage;
+  return { savedMeta, cp, totalProd, totalPg, nextPage };
+}
+
+async function resumeLinkFromCache(url, perPage) {
   const input = document.getElementById('targetUrlInput');
   if (input) input.value = url;
   const perSel = document.getElementById('inspectPerPageSelect');
   if (perSel && [250, 150, 100, 50].includes(perPage)) perSel.value = String(perPage);
-  analyzeTargetLink();
+
+  const { savedMeta, cp, totalProd, totalPg, nextPage } = populateInspectorOffline(url, perPage);
+  const cachedProducts = await loadAllCachedProductsForUrl(url);
   window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  if (cachedProducts.length > 0) {
+    const totalVars = cachedProducts.reduce((s, p) => s + (p.variants ? p.variants.length : 0), 0);
+    const pgLabel = formatPageRanges(cp.scrapedPages);
+    const restoredPayload = {
+      ...(cachedProducts[0] || {}),
+      is_collection: true,
+      collection_title: savedMeta?.collectionTitle || 'Collection',
+      collection_products: cachedProducts,
+      collection_total: cachedProducts.length,
+      total_variants_count: totalVars,
+      scraped_pages: cp.scrapedPages,
+      scraped_pages_label: pgLabel,
+      scraped_source_url: url,
+      scraped_per_page: perPage,
+      total_link_pages: totalPg || null,
+      source_type: `Offline Cached Collection (Pages ${pgLabel} • ${cachedProducts.length} items, ${totalVars} variants)`
+    };
+    lastScrapedRunMeta = {
+      url,
+      perPage,
+      pages: cp.scrapedPages,
+      nextSuggestedPage: nextPage,
+      hasMore: totalPg ? cp.scrapedPages.length < totalPg : false
+    };
+    loadScrapedDataIntoStudio(restoredPayload);
+    const allDone = totalPg > 0 && cp.scrapedPages.length >= totalPg;
+    showFeedback(
+      `Opened ${cachedProducts.length.toLocaleString()} already-scraped products (${totalVars.toLocaleString()} variants, Pages ${pgLabel}) — ready to import! Just tap "Bulk Import Selected".`,
+      false,
+      {
+        pageStatsText: `Total Link Pages: ${totalPg || cp.scrapedPages.length}${totalProd ? ` (${totalProd.toLocaleString()} products)` : ''} • Loaded from Offline Cache: ${cachedProducts.length.toLocaleString()} products`,
+        nextBatchPage: allDone ? null : nextPage
+      }
+    );
+    return;
+  }
+
+  showFeedback(`Offline product items were not cached for this older checkpoint (Scraped Pages: ${formatPageRanges(cp.scrapedPages)}). Click "Inspect Link" or "Scrape" to fetch & cache items.`);
 }
 
 function getSavedLinkMeta(url) {
@@ -3073,15 +3145,64 @@ function persistHistoryToStorage() {
   } catch (e) {}
 }
 
+async function mergeLinkProductsIntoIdb(url, newProducts) {
+  const norm = normalizeScrapeUrl(url);
+  if (!norm || !Array.isArray(newProducts) || newProducts.length === 0) return;
+  const linkKey = `link::${norm}`;
+  const existing = (await loadBatchFromIdb(linkKey)) || [];
+  const seen = new Set();
+  const merged = [];
+  const addItem = (item) => {
+    if (!item || !item.title) return;
+    const k = item.id != null ? `id:${item.id}` : (item.handle ? `h:${item.handle}` : `t:${item.title}`);
+    if (seen.has(k)) return;
+    seen.add(k);
+    merged.push(item);
+  };
+  existing.forEach(addItem);
+  newProducts.forEach(addItem);
+  await saveBatchToIdb(linkKey, merged);
+}
+
+async function loadAllCachedProductsForUrl(url) {
+  const norm = normalizeScrapeUrl(url);
+  if (!norm) return [];
+  const seen = new Set();
+  const merged = [];
+  const addItem = (item) => {
+    if (!item || !item.title) return;
+    const k = item.id != null ? `id:${item.id}` : (item.handle ? `h:${item.handle}` : `t:${item.title}`);
+    if (seen.has(k)) return;
+    seen.add(k);
+    merged.push(item);
+  };
+  const fromLink = await loadBatchFromIdb(`link::${norm}`);
+  if (fromLink) fromLink.forEach(addItem);
+  for (const h of scrapeHistory) {
+    if (!h) continue;
+    const hUrl = normalizeScrapeUrl(h.scraped_source_url || resolveCollectionUrlForCachedItem(h) || '');
+    if (hUrl !== norm) continue;
+    if (Array.isArray(h.collection_products) && h.collection_products.length > 0) {
+      h.collection_products.forEach(addItem);
+    } else if (h.cache_batch_key) {
+      const batch = await loadBatchFromIdb(h.cache_batch_key);
+      if (batch) batch.forEach(addItem);
+    }
+  }
+  return merged;
+}
+
 // History Handling
 function saveToHistory(product) {
   const isBatch = Boolean(product.is_collection || product.scraped_pages_label);
+  const targetSrcUrl = product.scraped_source_url || resolveCollectionUrlForCachedItem(product) || product.source_url || product.collection_title || 'col';
   if (isBatch && !product.cache_batch_key) {
-    const urlPart = normalizeScrapeUrl(product.scraped_source_url || product.source_url || product.collection_title || 'col');
+    const urlPart = normalizeScrapeUrl(targetSrcUrl);
     product.cache_batch_key = `${urlPart}::${product.scraped_pages_label || Date.now()}`;
   }
   if (isBatch && Array.isArray(product.collection_products) && product.collection_products.length > 0) {
     saveBatchToIdb(product.cache_batch_key, product.collection_products);
+    mergeLinkProductsIntoIdb(targetSrcUrl, product.collection_products);
   }
 
   const existingIdx = scrapeHistory.findIndex(h => {
@@ -3111,7 +3232,7 @@ async function reloadCachedBatchItem(idx) {
     return;
   }
 
-  // 2. Restore full product list from IndexedDB (works after page reloads!)
+  // 2. Restore full product list from IndexedDB (works after page reloads with zero scraping!)
   if (item.cache_batch_key) {
     const idbProducts = await loadBatchFromIdb(item.cache_batch_key);
     if (idbProducts && idbProducts.length > 0) {
@@ -3124,30 +3245,37 @@ async function reloadCachedBatchItem(idx) {
       };
       scrapeHistory[idx] = restored;
       loadScrapedDataIntoStudio(restored);
-      showFeedback(`Loaded ${idbProducts.length.toLocaleString()} cached products (${item.scraped_pages_label ? `Pg ${item.scraped_pages_label}` : 'Saved batch'}) from local cache!`);
+      showFeedback(`Loaded ${idbProducts.length.toLocaleString()} cached products (${item.scraped_pages_label ? `Pg ${item.scraped_pages_label}` : 'Saved batch'}) — ready to import! Tap "Bulk Import Selected".`);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
   }
 
-  // 3. Fallback: Re-fetch that exact page range from the collection URL (never a single /products/ URL!)
+  // 3. Fallback: Prepare URL & Page Range in Inspector WITHOUT auto-firing a scrape request (prevents unexpected HTTP 429)
   const colUrl = resolveCollectionUrlForCachedItem(item);
   const pgs = (Array.isArray(item.scraped_pages) && item.scraped_pages.length > 0)
     ? item.scraped_pages
     : parseBatchPagesFromText(item.source_type);
 
-  if (colUrl && pgs.length > 0) {
+  if (colUrl) {
+    const perPage = item.scraped_per_page || getSelectedPerPage();
     const input = document.getElementById('targetUrlInput');
     if (input) input.value = colUrl;
     const perSel = document.getElementById('inspectPerPageSelect');
-    if (perSel && item.scraped_per_page) perSel.value = String(item.scraped_per_page);
-    const fromEl = document.getElementById('scrapeFromPage');
-    const toEl = document.getElementById('scrapeToPage');
-    if (fromEl) fromEl.value = Math.min(...pgs);
-    if (toEl) toEl.value = Math.max(...pgs);
-    bypassSkipOnce = true;
+    if (perSel && [250, 150, 100, 50].includes(perPage)) perSel.value = String(perPage);
+    populateInspectorOffline(colUrl, perPage);
+    if (pgs.length > 0) {
+      const fromEl = document.getElementById('scrapeFromPage');
+      const toEl = document.getElementById('scrapeToPage');
+      if (fromEl) fromEl.value = Math.min(...pgs);
+      if (toEl) toEl.value = Math.max(...pgs);
+      const skipEl = document.getElementById('skipScrapedPagesCheckbox');
+      if (skipEl) skipEl.checked = false;
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    document.getElementById('scrapeUrlForm')?.requestSubmit();
+    showFeedback(
+      `Ready in Link Inspector${pgs.length > 0 ? ` (Pages ${formatPageRanges(pgs)})` : ''}. Items from before offline caching aren't stored locally yet — click "Scrape Selected Pages" when ready.`
+    );
     return;
   }
 
@@ -3201,7 +3329,7 @@ function renderHistoryGrid() {
       <div class="text-[10px] font-mono text-neutral-400 truncate">${escapeHtml(cp.url)}</div>
       <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/[0.05] text-[10px] font-mono">
         <span class="text-neutral-300">${cp.seenCount.toLocaleString()} items • ${savedTxt}</span>
-        <span class="text-emerald-400 font-bold">Resume Pg ${nextPg} →</span>
+        <span class="text-emerald-400 font-bold">Open All &amp; Import →</span>
       </div>
     `;
     grid.appendChild(card);
