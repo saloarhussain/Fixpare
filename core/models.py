@@ -109,10 +109,10 @@ class StorefrontThemeSettings(models.Model):
 
     # Hero Editorial Copy & CTAs
     hero_badge_text = models.CharField(max_length=120, default='B2B Wholesale Phone Parts & Components')
-    hero_title_line1 = models.CharField(max_length=120, default='OEM Precision.')
-    hero_title_line2 = models.CharField(max_length=120, default='Zero-Downtime Supply.')
+    hero_title_line1 = models.CharField(max_length=120, default='Quality is our identity.')
+    hero_title_line2 = models.CharField(max_length=120, default='Delivery in 60 minutes.')
     hero_subtitle = models.TextField(
-        default='Factory-tested OLED displays, zero-cycle Li-Ion batteries, charging flex assemblies, and micro-soldering tools shipped same-day to repair shops nationwide.'
+        default='100% Bench-Fixture & ESD Tested — Rapid Local Dispatch for Urgent Repairs. OLED displays, zero-cycle Li-Ion batteries, charging flex assemblies, and micro-soldering tools.'
     )
     hero_primary_cta_text = models.CharField(max_length=80, default='Browse Parts Catalog')
     hero_secondary_cta_text = models.CharField(max_length=80, default='Open Repair Shop Account')
