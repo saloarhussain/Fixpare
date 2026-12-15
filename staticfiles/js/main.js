@@ -164,11 +164,37 @@ function setQuickPincode(code, city) {
     savePincode(code, city);
 }
 
+function matchWarehouseForPincode(code) {
+    const jsonEl = document.getElementById('fixpare-warehouses-json');
+    if (!jsonEl) return null;
+    try {
+        const hubs = JSON.parse(jsonEl.textContent || '[]');
+        const cleanPin = String(code || '').replace(/\s+/g, '');
+        for (const hub of hubs) {
+            const tokens = Array.isArray(hub.tokens) ? hub.tokens : [];
+            for (const t of tokens) {
+                if (t.length <= 4 ? cleanPin.startsWith(t) : cleanPin === t) {
+                    return hub;
+                }
+            }
+        }
+    } catch (e) {}
+    return null;
+}
+
 function savePincode(code, city) {
+    const matchedHub = matchWarehouseForPincode(code);
+    const resolvedCity = city || (matchedHub ? matchedHub.city : '');
     localStorage.setItem('fixpare_pincode', code);
-    if (city) localStorage.setItem('fixpare_city', city);
-    updateHeaderPincodeDisplay(code, city);
-    showPincodeFeedback(`✓ Express B2B dispatch available to ${city || 'your shop'} (${code}) — Same-day shipping before 5 PM!`, true);
+    if (resolvedCity) localStorage.setItem('fixpare_city', resolvedCity);
+    updateHeaderPincodeDisplay(code, resolvedCity);
+    if (matchedHub && matchedHub.supports_60_min) {
+        showPincodeFeedback(`✓ 60-Minute Rapid Local Dispatch available from ${matchedHub.name} (${matchedHub.code}) to ${code}!`, true);
+    } else if (matchedHub) {
+        showPincodeFeedback(`✓ Same-day dispatch available from ${matchedHub.name} (${matchedHub.code}) to ${code}!`, true);
+    } else {
+        showPincodeFeedback(`✓ Express B2B dispatch available to ${resolvedCity || 'your shop'} (${code}) — Same-day shipping before 5 PM!`, true);
+    }
     setTimeout(() => {
         closePincodeModal();
     }, 1200);

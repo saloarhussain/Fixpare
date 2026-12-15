@@ -71,6 +71,14 @@ class Order(models.Model):
     payment_method = models.CharField(max_length=80, default='B2B UPI / NetBanking / Card')
 
     # Fulfillment & Tracking
+    warehouse = models.ForeignKey(
+        'core.Warehouse',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='orders',
+        verbose_name="Dispatch Warehouse",
+    )
     carrier = models.CharField(max_length=100, default='Fixpare Express B2B Courier')
     tracking_number = models.CharField(max_length=100, blank=True, null=True)
     tracking_url = models.URLField(max_length=500, blank=True, null=True)

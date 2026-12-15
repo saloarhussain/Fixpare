@@ -1,0 +1,380 @@
+{% load i18n admin_urls static admin_modify tz %}<!DOCTYPE html>
+<html class="dark h-full bg-[#07080a]" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<title>{% if add %}Add Warehouse{% else %}{{ original.name }}{% endif %} | Fixpare B2B Hub</title>
+
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script data-purpose="tailwind-config">
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        colors: {
+          obsidian: {
+            950: '#07080a',
+            900: '#0c0d10',
+            850: '#111317',
+            800: '#171920',
+            700: '#21242d',
+            600: '#2f3440',
+          },
+          champagne: {
+            200: '#f4ebd4',
+            300: '#ebd9b0',
+            400: '#dfc287',
+            500: '#cca55a',
+          },
+          emerald: {
+            400: '#34d399',
+            500: '#10b981',
+            600: '#059669',
+          }
+        },
+        fontFamily: {
+          serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+          sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'SFMono-Regular', 'Menlo', 'monospace']
+        }
+      }
+    }
+  };
+</script>
+
+<style data-purpose="atelier-design-system">
+html, body {
+  background-color: #07080a !important;
+  color: #e5e5e5 !important;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  min-height: 100vh !important;
+  width: 100% !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+.card-surface {
+  background: linear-gradient(145deg, rgba(23, 25, 32, 0.7) 0%, rgba(17, 19, 23, 0.95) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  backdrop-filter: blur(12px) !important;
+}
+
+.glow-emerald {
+  box-shadow: 0 0 20px -3px rgba(16, 185, 129, 0.35) !important;
+}
+
+.btn-primary-atelier {
+  background-color: #10b981 !important;
+  color: #07080a !important;
+  font-weight: 600 !important;
+  border: 1px solid rgba(16, 185, 129, 0.35) !important;
+  text-decoration: none !important;
+  box-shadow: 0 0 20px -3px rgba(16, 185, 129, 0.35) !important;
+}
+.btn-primary-atelier:hover {
+  background-color: #34d399 !important;
+  color: #07080a !important;
+}
+
+.glass-input,
+input[type="text"],
+input[type="email"],
+input[type="number"],
+select,
+textarea {
+  background-color: #111317 !important;
+  color: #f3f4f6 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color-scheme: dark !important;
+  border-radius: 0.5rem !important;
+}
+.glass-input:focus,
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="number"]:focus,
+select:focus,
+textarea:focus {
+  border-color: rgba(16, 185, 129, 0.55) !important;
+  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.35) !important;
+  outline: none !important;
+}
+
+a, a *, a:hover, a:hover *, a:focus, a:active,
+button, button *, button:hover, button:focus {
+  text-decoration: none !important;
+  text-decoration-line: none !important;
+}
+</style>
+</head>
+
+<body class="h-full bg-[#07080a] text-[#e5e5e5] font-sans antialiased min-h-screen flex flex-col selection:bg-emerald-500/20 selection:text-emerald-300">
+
+<div class="flex flex-1 w-full min-h-screen">
+
+  {% include "admin/includes/atelier_sidebar.html" with active_nav="warehouses" %}
+
+  <div class="flex-1 min-w-0 flex flex-col min-h-screen overflow-x-hidden bg-[#07080a]">
+
+    {% include "admin/includes/atelier_header.html" %}
+
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto space-y-6">
+
+      <!-- Breadcrumbs -->
+      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs font-mono text-zinc-400 tracking-wide">
+        <a href="{% url 'admin:index' %}" class="text-zinc-500 hover:text-zinc-300 transition-colors">Home</a>
+        <span class="text-zinc-600">›</span>
+        <a href="{% url 'admin:core_warehouse_changelist' %}" class="text-zinc-500 hover:text-zinc-300 transition-colors">Warehouses</a>
+        <span class="text-zinc-600">›</span>
+        <span class="text-zinc-200 font-medium">{% if add %}Add Warehouse{% else %}{{ original.code }}{% endif %}</span>
+      </nav>
+
+      <!-- Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.06]">
+        <div>
+          <div class="flex flex-wrap items-center gap-3">
+            <h1 class="text-2xl sm:text-3xl md:text-4xl font-serif text-white font-normal tracking-wide">
+              {% if add %}Add New Warehouse{% else %}{{ original.name }}{% endif %}
+            </h1>
+            {% if not add and original %}
+              {% if original.is_active %}
+              <span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-[#0d2822] text-[#34d399] border border-[#10b981]/35">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>Active Hub
+              </span>
+              {% else %}
+              <span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-obsidian-800 text-neutral-400 border border-[#21242d]">
+                Paused
+              </span>
+              {% endif %}
+            {% endif %}
+          </div>
+          <p class="text-xs text-[#9ca3af] mt-1 font-sans">
+            Configure dispatch hub coordinates, 60-minute local delivery pincodes, and Shiprocket pickup routing.
+          </p>
+        </div>
+
+        {% if not add and original %}
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <a href="{% url opts|admin_urlname:'history' original.pk|admin_urlquote %}" class="px-3.5 py-2 rounded-lg bg-[#171920] hover:bg-[#21242d] border border-[#21242d] text-xs font-medium text-[#e5e5e5] hover:text-white inline-flex items-center gap-1.5 transition">
+            <span>History</span>
+          </a>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if errors %}
+      <div class="p-4 rounded-xl bg-red-950/40 border border-red-500/40 text-red-200 text-xs space-y-1">
+        <p class="font-semibold text-sm">Please correct the error{{ errors|length|pluralize }} below:</p>
+        {{ adminform.form.non_field_errors }}
+      </div>
+      {% endif %}
+
+      <form action="{{ form_url }}" method="post" id="warehouse_form" novalidate class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {% csrf_token %}
+        {% if is_popup %}<input type="hidden" name="{{ is_popup_var }}" value="1">{% endif %}
+        {% if to_field %}<input type="hidden" name="{{ to_field_var }}" value="{{ to_field }}">{% endif %}
+
+        <!-- Left 8 cols -->
+        <div class="lg:col-span-8 space-y-6">
+          <section class="card-surface rounded-2xl p-5 sm:p-6 space-y-5">
+            <div class="border-b border-white/[0.06] pb-3">
+              <h2 class="text-xl font-serif text-white font-normal tracking-wide">Hub Identity &amp; Location</h2>
+              <p class="text-xs text-[#9ca3af] font-sans mt-0.5">Warehouse name, hub code, city, and physical dispatch address.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="id_name" class="block text-[11px] font-mono uppercase tracking-wider text-[#9ca3af] mb-1.5">Warehouse Name *</label>
+                <input type="text" id="id_name" name="name" maxlength="120" required
+                       value="{{ adminform.form.name.value|default:'' }}"
+                       placeholder="e.g. Mumbai Central Hub"
+                       class="glass-input w-full px-3.5 py-2.5 text-sm font-sans">
+                {% if adminform.form.name.errors %}<p class="text-xs text-red-400 mt-1">{{ adminform.form.name.errors.0 }}</p>{% endif %}
+              </div>
+
+              <div>
+                <label for="id_code" class="block text-[11px] font-mono uppercase tracking-wider text-[#9ca3af] mb-1.5">Warehouse Code</label>
+                <input type="text" id="id_code" name="code" maxlength="32"
+                       value="{{ adminform.form.code.value|default:'' }}"
+                       placeholder="Auto-generated if blank (e.g. WH-MUM-01)"
+                       class="glass-input w-full px-3.5 py-2.5 text-sm font-mono uppercase">
+                {% if adminform.form.code.errors %}<p class="text-xs text-red-400 mt-1">{{ adminform.form.code.errors.0 }}</p>{% endif %}
+              </div>
+
+              <div>
+                <label for="id_city" class="block text-[11px] font-mono uppercase tracking-wider text-[#9ca3af] mb-1.5">City *</label>
+                <input type="text" id="id_city" name="city" maxlength="80" required
+                       value="{{ adminform.form.city.value|default:'' }}"
+                       placeholder="e.g. Mumbai"
+                       class="glass-input w-full px-3.5 py-2.5 text-sm font-sans">
+                {% if adminform.form.city.errors %}<p class="text-xs text-red-400 mt-1">{{ adminform.form.city.errors.0 }}</p>{% endif %}
+              </div>
+
+              <div>
+                <label for="id_state" class="block text-[11px] font-mono uppercase tracking-wider text-[#9ca3af] mb-1.5">State</label>
+                <input type="text" id="id_state" name="state" maxlength="80"
+                       value="{{ adminform.form.state.value|default:'' }}"
+                       placeholder="e.g. Maharashtra"
+                       class="glass-input w-full px-3.5 py-2.5 text-sm font-sans">
+                {% if adminform.form.state.errors %}<p class="text-xs text-red-400 mt-1">{{ adminform.form.state.errors.0 }}</p>{% endif %}
+              </div>
+
+              <div>
+                <label for="id_pincode" class="block text-[11px] font-mono uppercase tracking-wider text-[#9ca3af] mb-1.5">Primary Pincode *</label>
+                <input type="text" id="id_pincode" name="pincode" maxlength="20" required
+                       value="{{ adminform.form.pincode.value|default:'' }}"
+                       placeholder="e.g. 400001"
+                       class="glass-input w-full px-3.5 py-2.5 text-sm font-mono">
+                {% if adminform.form.pincode.errors %}<p class="text-xs text-red-400 mt-1">{{ adminform.form.pincode.errors.0 }}</p>{% endif %}
+              </div>
+
+              <div>
+                <label for="id_cutoff_time" class="block text-[11px] font-mono uppercase tracking-wider text-[#9ca3af] mb-1.5">Same-Day Cutoff Time</label>
+                <input type="text" id="id_cutoff_time" name="cutoff_time" maxlength="40"
+                       value="{{ adminform.form.cutoff_time.value|default:'5:00 PM IST' }}"
+                       placeholder="5:00 PM IST"
+                       class="glass-input w-full px-3.5 py-2.5 text-sm font-mono">
+                {% if adminform.form.cutoff_time.errors %}<p class="text-xs text-red-400 mt-1">{{ adminform.form.cutoff_time.errors.0 }}</p>{% endif %}
+              </div>
+            </div>
+
+            <div>
+              <label for="id_address" class="block text-[11px] font-mono uppercase tracking-wider text-[#9ca3af] mb-1.5">Full Street Address</label>
+              <textarea id="id_address" name="address" rows="3" placeholder="Building, market lane, floor, and landmark..." class="glass-input w-full px-3.5 py-2.5 text-sm font-sans">{{ adminform.form.address.value|default:'' }}</textarea>
+              {% if adminform.form.address.errors %}<p class="text-xs text-red-400 mt-1">{{ adminform.form.address.errors.0 }}</p>{% endif %}
+            </div>
+          </section>
+
+          <section class="card-surface rounded-2xl p-5 sm:p-6 space-y-5">
+            <div class="border-b border-white/[0.06] pb-3">
+              <h2 class="text-xl font-serif text-white font-normal tracking-wide">60-Min Rapid Dispatch &amp; Contacts</h2>
+              <p class="text-xs text-[#9ca3af] font-sans mt-0.5">Define local pincodes eligible for 60-minute urgent repair dispatch and Shiprocket pickup routing.</p>
+            </div>
+
+            <div>
+              <label for="id_serviceable_pincodes" class="block text-[11px] font-mono uppercase tracking-wider text-[#9ca3af] mb-1.5">Serviceable Pincodes / Prefixes (Comma-Separated)</label>
+              <textarea id="id_serviceable_pincodes" name="serviceable_pincodes" rows="3" placeholder="e.g. 400001, 400004, 400007, 400" class="glass-input w-full px-3.5 py-2.5 text-sm font-mono">{{ adminform.form.serviceable_pincodes.value|default:'' }}</textarea>
+              <p class="text-[11px] text-neutral-400 mt-1">Enter full 6-digit pincodes or 3-digit city prefixes (e.g. 400 matches all 400xxx pincodes).</p>
+              {% if adminform.form.serviceable_pincodes.errors %}<p class="text-xs text-red-400 mt-1">{{ adminform.form.serviceable_pincodes.errors.0 }}</p>{% endif %}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="id_manager_name" class="block text-[11px] font-mono uppercase tracking-wider text-[#9ca3af] mb-1.5">Hub Manager</label>
+                <input type="text" id="id_manager_name" name="manager_name" maxlength="120"
+                       value="{{ adminform.form.manager_name.value|default:'' }}"
+                       placeholder="e.g. Vikram Mehta"
+                       class="glass-input w-full px-3.5 py-2.5 text-sm font-sans">
+              </div>
+
+              <div>
+                <label for="id_phone" class="block text-[11px] font-mono uppercase tracking-wider text-[#9ca3af] mb-1.5">Dispatch Desk Phone</label>
+                <input type="text" id="id_phone" name="phone" maxlength="30"
+                       value="{{ adminform.form.phone.value|default:'' }}"
+                       placeholder="+91 98200 10001"
+                       class="glass-input w-full px-3.5 py-2.5 text-sm font-mono">
+              </div>
+
+              <div>
+                <label for="id_email" class="block text-[11px] font-mono uppercase tracking-wider text-[#9ca3af] mb-1.5">Hub Email</label>
+                <input type="email" id="id_email" name="email"
+                       value="{{ adminform.form.email.value|default:'' }}"
+                       placeholder="hub@fixpare.com"
+                       class="glass-input w-full px-3.5 py-2.5 text-sm font-mono">
+              </div>
+
+              <div>
+                <label for="id_shiprocket_pickup_location" class="block text-[11px] font-mono uppercase tracking-wider text-[#9ca3af] mb-1.5">Shiprocket Pickup Location</label>
+                <input type="text" id="id_shiprocket_pickup_location" name="shiprocket_pickup_location" maxlength="120"
+                       value="{{ adminform.form.shiprocket_pickup_location.value|default:'' }}"
+                       placeholder="Shiprocket pickup nickname"
+                       class="glass-input w-full px-3.5 py-2.5 text-sm font-sans">
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Right 4 cols: Hub Status & Actions -->
+        <div class="lg:col-span-4 space-y-5">
+          <section class="card-surface rounded-2xl p-5 space-y-4">
+            <div class="border-b border-white/[0.06] pb-3">
+              <h3 class="text-lg font-serif text-white font-normal tracking-wide">Hub Configuration</h3>
+              <p class="text-xs text-[#9ca3af] font-sans mt-0.5">Control storefront visibility and dispatch priority.</p>
+            </div>
+
+            <label for="id_is_active" class="flex items-start gap-3 p-3.5 rounded-xl bg-[#111317] border border-white/[0.08] cursor-pointer select-none">
+              <input type="checkbox" id="id_is_active" name="is_active"
+                     {% if adminform.form.is_active.value %}checked{% endif %}
+                     class="mt-0.5 w-4 h-4 rounded accent-emerald-500 bg-[#0d0e10] border-[#21242d] cursor-pointer">
+              <div>
+                <span class="block text-xs font-semibold text-white font-sans">Active Warehouse</span>
+                <span class="block text-[11px] text-[#9ca3af] font-sans mt-0.5">Show in storefront ETA checker &amp; allow order assignment.</span>
+              </div>
+            </label>
+
+            <label for="id_supports_60_min_dispatch" class="flex items-start gap-3 p-3.5 rounded-xl bg-[#111317] border border-white/[0.08] cursor-pointer select-none">
+              <input type="checkbox" id="id_supports_60_min_dispatch" name="supports_60_min_dispatch"
+                     {% if adminform.form.supports_60_min_dispatch.value %}checked{% endif %}
+                     class="mt-0.5 w-4 h-4 rounded accent-emerald-500 bg-[#0d0e10] border-[#21242d] cursor-pointer">
+              <div>
+                <span class="block text-xs font-semibold text-white font-sans">60-Min Rapid Local Dispatch</span>
+                <span class="block text-[11px] text-[#9ca3af] font-sans mt-0.5">Offer 60-minute urgent runner delivery for matching pincodes.</span>
+              </div>
+            </label>
+
+            <label for="id_is_primary" class="flex items-start gap-3 p-3.5 rounded-xl bg-[#111317] border border-white/[0.08] cursor-pointer select-none">
+              <input type="checkbox" id="id_is_primary" name="is_primary"
+                     {% if adminform.form.is_primary.value %}checked{% endif %}
+                     class="mt-0.5 w-4 h-4 rounded accent-emerald-500 bg-[#0d0e10] border-[#21242d] cursor-pointer">
+              <div>
+                <span class="block text-xs font-semibold text-white font-sans">Primary Dispatch Hub</span>
+                <span class="block text-[11px] text-[#9ca3af] font-sans mt-0.5">Default fallback warehouse when no local pincode matches.</span>
+              </div>
+            </label>
+
+            <div>
+              <label for="id_display_order" class="block text-[11px] font-mono uppercase tracking-wider text-[#9ca3af] mb-1.5">Display Order</label>
+              <input type="number" id="id_display_order" name="display_order" min="0"
+                     value="{{ adminform.form.display_order.value|default:0 }}"
+                     class="glass-input w-full px-3.5 py-2 text-sm font-mono">
+            </div>
+
+            <div class="space-y-2.5 pt-2 border-t border-white/[0.06]">
+              <button type="submit" name="_save" class="btn-primary-atelier w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold font-sans cursor-pointer transition" style="color: #07080a !important;">
+                <span>Save Warehouse</span>
+              </button>
+              <button type="submit" name="_addanother" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#171920] hover:bg-[#21242d] border border-[#21242d] text-xs font-medium text-[#e5e5e5] hover:text-white cursor-pointer transition">
+                <span>Save &amp; Add Another</span>
+              </button>
+              <button type="submit" name="_continue" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#171920] hover:bg-[#21242d] border border-[#21242d] text-xs font-medium text-[#e5e5e5] hover:text-white cursor-pointer transition">
+                <span>Save &amp; Continue Editing</span>
+              </button>
+              <a href="{% url 'admin:core_warehouse_changelist' %}" class="w-full inline-flex items-center justify-center px-4 py-2 rounded-lg bg-[#111317] hover:bg-[#171920] border border-[#21242d] text-xs font-medium text-[#9ca3af] hover:text-white transition">
+                Back to Warehouses
+              </a>
+            </div>
+
+            {% if not add and original and has_delete_permission %}
+            <div class="pt-3 border-t border-white/[0.06]">
+              <a href="{% url opts|admin_urlname:'delete' original.pk|admin_urlquote %}" class="w-full inline-flex items-center justify-center px-4 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-xs font-medium text-[#f87171] hover:text-red-300 transition">
+                Delete Warehouse
+              </a>
+            </div>
+            {% endif %}
+          </section>
+        </div>
+      </form>
+
+    </main>
+  </div>
+</div>
+
+{% include "admin/includes/atelier_nav_scripts.html" %}
+
+</body>
+</html>

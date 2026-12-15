@@ -692,3 +692,88 @@ class DashboardSiteSettingsTests(TestCase):
         })
         self.assertEqual(post_reg.status_code, 200)
         self.assertFalse(CustomUser.objects.filter(email='blocked@example.com').exists())
+
+
+class WarehouseManagementTests(TestCase):
+    def setUp(self):
+        self.superuser = CustomUser.objects.create_superuser(
+            username='wh_admin',
+            email='wh_admin@fixpare.com',
+            password='AdminPassword123!',
+        )
+
+    def test_admin_can_create_unlimited_warehouses_and_auto_generate_codes(self):
+        from core.models import Warehouse
+
+        self.client.force_login(self.superuser)
+        initial_count = Warehouse.objects.count()
+
+        cities = [
+            ('Hyderabad Hub', 'Hyderabad', 'Telangana', '500016'),
+            ('Pune Deccan Hub', 'Pune', 'Maharashtra', '411004'),
+            ('Chennai Ritchie Hub', 'Chennai', 'Tamil Nadu', '600002'),
+            ('Kolkata Chandni Hub', 'Kolkata', 'West Bengal', '700072'),
+            ('Ahmedabad Satellite Hub', 'Ahmedabad', 'Gujarat', '380015'),
+        ]
+        for name, city, state, pin in cities:
+            resp = self.client.post(
+                reverse('admin:core_warehouse_quick_create'),
+                data=json.dumps({
+                    'name': name,
+                    'city': city,
+                    'state': state,
+                    'pincode': pin,
+                    'supports_60_min_dispatch': True,
+                }),
+                content_type='application/json',
+            )
+            self.assertEqual(resp.status_code, 200)
+            body = resp.json()
+            self.assertEqual(body['status'], 'ok')
+            self.assertTrue(body['warehouse']['code'].startswith('WH-'))
+
+        self.assertEqual(Warehouse.objects.count(), initial_count + len(cities))
+
+        # Admin changelist and add form render cleanly and storefront lists new hubs
+        cl_resp = self.client.get(reverse('admin:core_warehouse_changelist'))
+        self.assertEqual(cl_resp.status_code, 200)
+        self.assertContains(cl_resp, 'Hyderabad Hub')
+        self.assertContains(cl_resp, 'Ahmedabad Satellite Hub')
+
+        add_resp = self.client.get(reverse('admin:core_warehouse_add'))
+        self.assertEqual(add_resp.status_code, 200)
+
+        home_resp = self.client.get(reverse('core:home'))
+        self.assertEqual(home_resp.status_code, 200)
+        self.assertContains(home_resp, 'Hyderabad (500016)')
+        self.assertContains(home_resp, 'fixpare-warehouses-json')
+
+    def test_warehouse_pincode_matching_and_toggle_primary(self):
+        from core.models import Warehouse
+
+        self.client.force_login(self.superuser)
+        wh = Warehouse.objects.create(
+            name='Surat Ring Road Hub',
+            city='Surat',
+            state='Gujarat',
+            pincode='395002',
+            serviceable_pincodes='395002, 395003, 395',
+            supports_60_min_dispatch=True,
+            is_active=True,
+        )
+        matched = Warehouse.match_for_pincode('395007')
+        self.assertIsNotNone(matched)
+        self.assertEqual(matched.pk, wh.pk)
+
+        toggle_resp = self.client.post(reverse('admin:core_warehouse_toggle_active', args=[wh.pk]))
+        self.assertEqual(toggle_resp.status_code, 200)
+        wh.refresh_from_db()
+        self.assertFalse(wh.is_active)
+        self.assertIsNone(Warehouse.match_for_pincode('395007'))
+
+        primary_resp = self.client.post(reverse('admin:core_warehouse_set_primary', args=[wh.pk]))
+        self.assertEqual(primary_resp.status_code, 200)
+        wh.refresh_from_db()
+        self.assertTrue(wh.is_primary)
+        self.assertTrue(wh.is_active)
+        self.assertEqual(Warehouse.objects.filter(is_primary=True).count(), 1)

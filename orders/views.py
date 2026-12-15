@@ -217,6 +217,17 @@ def checkout(request):
 
         total_amount = max(0.00, subtotal - discount_amount)
 
+        matched_warehouse = None
+        try:
+            from core.models import Warehouse
+            matched_warehouse = (
+                Warehouse.match_for_pincode(zip_code)
+                or Warehouse.objects.filter(is_active=True, is_primary=True).first()
+                or Warehouse.objects.filter(is_active=True).first()
+            )
+        except Exception:
+            matched_warehouse = None
+
         # Create Order
         order = Order.objects.create(
             user=request.user if request.user.is_authenticated else None,
@@ -234,6 +245,7 @@ def checkout(request):
             status='PENDING',
             payment_status='PAID',
             payment_method=payment_method,
+            warehouse=matched_warehouse,
             carrier='Fixpare Express B2B Courier',
             subtotal=subtotal,
             shipping_cost=0.00,
@@ -258,12 +270,13 @@ def checkout(request):
             )
 
         # Create Initial Order Status Milestone
+        hub_loc = matched_warehouse.name if matched_warehouse else 'Fixpare Central Parts Hub'
         OrderStatusUpdate.objects.create(
             order=order,
             status='PENDING',
             title='Wholesale Order Confirmed & Queued for QC',
             description='Order logged into Fixpare warehouse queue for bench testing and ESD anti-static packing.',
-            location='Fixpare Central Parts Hub'
+            location=hub_loc
         )
 
         # Automated Shiprocket Dispatch (create order + assign AWB + label + pickup)

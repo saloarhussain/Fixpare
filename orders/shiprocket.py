@@ -179,10 +179,16 @@ def build_shiprocket_order_payload(order):
     is_cod = ("cod" in pay_method_lower or "cash on delivery" in pay_method_lower) and order.payment_status != "PAID"
     sub_total_inr = max(1.0, round(float(order.total_amount or 0) * inr_rate, 2))
 
+    pickup_loc = (
+        (order.warehouse.shiprocket_pickup_location or order.warehouse.name)
+        if getattr(order, "warehouse", None)
+        else ""
+    ) or getattr(settings, "SHIPROCKET_PICKUP_LOCATION", "Primary") or "Primary"
+
     payload = {
         "order_id": order.order_number,
         "order_date": (order.created_at.strftime("%Y-%m-%d %H:%M") if order.created_at else ""),
-        "pickup_location": getattr(settings, "SHIPROCKET_PICKUP_LOCATION", "Primary") or "Primary",
+        "pickup_location": pickup_loc,
         "billing_customer_name": first_name,
         "billing_last_name": last_name,
         "billing_address": (order.shipping_street or "")[:190],
@@ -401,6 +407,11 @@ def sync_order_to_shiprocket(
             except ShiprocketError as exc:
                 result["warnings"].append(f"Pickup scheduling deferred: {exc}")
 
+        hub_location = (
+            order.warehouse.name
+            if getattr(order, "warehouse", None)
+            else getattr(settings, "SHIPROCKET_PICKUP_LOCATION", "Fixpare Central Hub")
+        )
         if result["awb_assigned"]:
             OrderStatusUpdate.objects.create(
                 order=order,
@@ -414,7 +425,7 @@ def sync_order_to_shiprocket(
                         else "."
                     )
                 ),
-                location=getattr(settings, "SHIPROCKET_PICKUP_LOCATION", "Luckjary Atelier"),
+                location=hub_location,
             )
         elif result["order_created"]:
             OrderStatusUpdate.objects.create(
@@ -422,7 +433,7 @@ def sync_order_to_shiprocket(
                 status=order.status,
                 title="Synced to Shiprocket Logistics",
                 description=f"Shiprocket Order #{order.shiprocket_order_id} created and queued for dispatch.",
-                location=getattr(settings, "SHIPROCKET_PICKUP_LOCATION", "Luckjary Atelier"),
+                location=hub_location,
             )
 
         return result

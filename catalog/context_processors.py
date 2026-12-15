@@ -71,6 +71,7 @@ def catalog_context(request):
         total_products = 0
         total_orders = 0
         open_inquiries_count = 0
+        total_warehouses = 0
         if not is_api:
             try:
                 from .models import Product
@@ -87,6 +88,11 @@ def catalog_context(request):
                 open_inquiries_count = ContactInquiry.objects.filter(is_resolved=False).count()
             except Exception:
                 open_inquiries_count = 0
+            try:
+                from core.models import Warehouse
+                total_warehouses = Warehouse.objects.count()
+            except Exception:
+                total_warehouses = 0
 
         return {
             'wishlist_count': 0,
@@ -101,7 +107,28 @@ def catalog_context(request):
             'total_products': total_products,
             'total_orders': total_orders,
             'open_inquiries_count': open_inquiries_count,
+            'total_warehouses': total_warehouses,
         }
+
+    active_warehouses = []
+    active_warehouses_data = []
+    try:
+        from core.models import Warehouse
+        active_warehouses = list(Warehouse.objects.filter(is_active=True))
+        active_warehouses_data = [
+            {
+                'name': w.name,
+                'code': w.code,
+                'city': w.city,
+                'pincode': w.pincode,
+                'supports_60_min': w.supports_60_min_dispatch,
+                'tokens': w.get_serviceable_tokens(),
+            }
+            for w in active_warehouses
+        ]
+    except Exception:
+        active_warehouses = []
+        active_warehouses_data = []
 
     return {
         'nav_categories': Category.objects.all(),
@@ -117,4 +144,6 @@ def catalog_context(request):
         'active_currency': active_currency,
         'supported_currencies': SUPPORTED_CURRENCIES,
         'homepage_content': homepage_content,
+        'active_warehouses': active_warehouses,
+        'active_warehouses_data': active_warehouses_data,
     }

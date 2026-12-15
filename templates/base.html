@@ -407,14 +407,21 @@
         <button type="submit" class="px-4 py-2 rounded bg-light-primary hover:bg-light-primary-container text-light-on-primary font-label text-label-md cursor-pointer">Check</button>
       </form>
       <div class="flex flex-wrap gap-2 font-mono text-mono-sm">
+        {% for wh in active_warehouses %}
+        <button type="button" onclick="setQuickPincode('{{ wh.pincode|escapejs }}', '{{ wh.city|escapejs }}')" class="px-2.5 py-1 rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface hover:border-light-primary cursor-pointer">{{ wh.city }} ({{ wh.pincode }})</button>
+        {% empty %}
         <button type="button" onclick="setQuickPincode('400001', 'Mumbai')" class="px-2.5 py-1 rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface hover:border-light-primary cursor-pointer">Mumbai (400001)</button>
         <button type="button" onclick="setQuickPincode('110005', 'Delhi Karol Bagh')" class="px-2.5 py-1 rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface hover:border-light-primary cursor-pointer">Delhi (110005)</button>
         <button type="button" onclick="setQuickPincode('560002', 'Bengaluru SP Rd')" class="px-2.5 py-1 rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface hover:border-light-primary cursor-pointer">Bengaluru (560002)</button>
+        {% endfor %}
       </div>
       <div id="pincodeFeedback" class="hidden"></div>
     </div>
   </div>
 
+  {% if active_warehouses_data %}
+  {{ active_warehouses_data|json_script:"fixpare-warehouses-json" }}
+  {% endif %}
   <script src="{% static 'js/main.js' %}"></script>
   <script>
     (function() {

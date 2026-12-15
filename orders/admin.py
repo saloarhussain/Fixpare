@@ -93,7 +93,7 @@ class OrderAdmin(admin.ModelAdmin):
         'gift_pill', 
         'created_display'
     )
-    list_filter = ('status', 'payment_status', 'carrier', 'gift_wrapping', 'created_at')
+    list_filter = ('status', 'payment_status', 'warehouse', 'carrier', 'gift_wrapping', 'created_at')
     search_fields = ('order_number', 'full_name', 'email', 'tracking_number', 'shipping_street', 'shipping_city')
     inlines = [OrderItemInline, OrderStatusUpdateInline]
     actions = [
@@ -105,7 +105,7 @@ class OrderAdmin(admin.ModelAdmin):
     ]
 
     def get_queryset(self, request):
-        return super().get_queryset(request).select_related('user').prefetch_related('items')
+        return super().get_queryset(request).select_related('user', 'warehouse').prefetch_related('items')
 
     def get_urls(self):
         urls = super().get_urls()
@@ -194,8 +194,9 @@ class OrderAdmin(admin.ModelAdmin):
                 ('Order Telemetry & Stage', {
                     'fields': (
                         ('status', 'payment_status'),
-                        ('carrier', 'tracking_number'),
-                        ('tracking_url', 'estimated_delivery'),
+                        ('warehouse', 'carrier'),
+                        ('tracking_number', 'estimated_delivery'),
+                        'tracking_url',
                     ),
                     'classes': ('lux-fieldset', 'lux-logistics-card'),
                 }),

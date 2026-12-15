@@ -25,6 +25,104 @@ class ContactInquiry(models.Model):
         return f"{self.subject} from {self.name}"
 
 
+class Warehouse(models.Model):
+    """Dispatch warehouse / regional parts hub configurable by admin (unlimited)."""
+
+    name = models.CharField(max_length=120, help_text="e.g. Mumbai Central Hub")
+    code = models.CharField(
+        max_length=32,
+        unique=True,
+        blank=True,
+        help_text="Unique warehouse code (e.g. WH-MUM-01). Auto-generated if left blank.",
+    )
+    city = models.CharField(max_length=80)
+    state = models.CharField(max_length=80, blank=True)
+    pincode = models.CharField(max_length=20, db_index=True)
+    address = models.TextField(blank=True)
+    phone = models.CharField(max_length=30, blank=True)
+    email = models.EmailField(blank=True)
+    manager_name = models.CharField(max_length=120, blank=True, verbose_name="Hub Manager")
+    shiprocket_pickup_location = models.CharField(
+        max_length=120,
+        blank=True,
+        help_text="Shiprocket pickup location nickname used when dispatching orders from this hub.",
+    )
+    supports_60_min_dispatch = models.BooleanField(
+        default=True,
+        verbose_name="60-Min Rapid Local Dispatch",
+        help_text="Offer 60-minute urgent local repair dispatch for matching pincodes.",
+    )
+    serviceable_pincodes = models.TextField(
+        blank=True,
+        help_text="Comma-separated pincodes or 3-digit prefixes for 60-min local dispatch (e.g. 400001, 400004, 400).",
+    )
+    cutoff_time = models.CharField(max_length=40, default='5:00 PM IST', blank=True)
+    is_primary = models.BooleanField(default=False, verbose_name="Primary Hub")
+    is_active = models.BooleanField(default=True, verbose_name="Active")
+    display_order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Warehouse"
+        verbose_name_plural = "Warehouses"
+        ordering = ['-is_primary', 'display_order', 'name']
+
+    def save(self, *args, **kwargs):
+        if not self.code:
+            city_prefix = re.sub(r'[^A-Z0-9]', '', (self.city or self.name or 'HUB').upper())[:3] or 'HUB'
+            seq = 1
+            while True:
+                candidate = f"WH-{city_prefix}-{seq:02d}"
+                qs = Warehouse.objects.filter(code=candidate)
+                if self.pk:
+                    qs = qs.exclude(pk=self.pk)
+                if not qs.exists():
+                    self.code = candidate
+                    break
+                seq += 1
+        else:
+            self.code = self.code.strip().upper()
+
+        super().save(*args, **kwargs)
+        if self.is_primary:
+            Warehouse.objects.exclude(pk=self.pk).filter(is_primary=True).update(is_primary=False)
+
+    def get_serviceable_tokens(self):
+        tokens = [
+            t.strip()
+            for t in re.split(r'[\s,;]+', self.serviceable_pincodes or '')
+            if t.strip()
+        ]
+        if self.pincode and self.pincode.strip() not in tokens:
+            tokens.insert(0, self.pincode.strip())
+        return tokens
+
+    def matches_pincode(self, raw_pincode):
+        pin = re.sub(r'\s+', '', str(raw_pincode or ''))
+        if not pin:
+            return False
+        for token in self.get_serviceable_tokens():
+            if len(token) <= 4:
+                if pin.startswith(token):
+                    return True
+            elif pin == token:
+                return True
+        return False
+
+    @classmethod
+    def match_for_pincode(cls, raw_pincode):
+        """Return the best active warehouse matching the given pincode (or None)."""
+        active = list(cls.objects.filter(is_active=True))
+        for wh in active:
+            if wh.matches_pincode(raw_pincode):
+                return wh
+        return None
+
+    def __str__(self):
+        return f"{self.name} ({self.code})"
+
+
 def ensure_core_migrated():
     """Ensure core migrations are applied (needed on Vercel where build skips migrate)."""
     from django.db import connection
