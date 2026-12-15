@@ -7,13 +7,13 @@
          data-card-id="{{ prod.id }}"
          data-images='{{ prod.images_json|safe }}'
          data-current="0">
-      <a href="{{ prod.get_absolute_url }}" class="block" tabindex="-1">
+      <a href="{{ prod.get_absolute_url }}" class="block bg-white aspect-square flex items-center justify-center p-2" tabindex="-1">
         <img src="{{ prod.primary_image }}"
              alt="{{ prod.title }}"
              id="card-img-{{ prod.id }}"
              data-primary="{{ prod.primary_image }}"
              data-secondary="{{ prod.secondary_image }}"
-             class="w-full h-44 object-cover"
+             class="w-full h-full object-contain"
              onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1597740985671-2a8a3b80502e?auto=format&fit=crop&w=800&q=80';"
              loading="lazy">
       </a>
