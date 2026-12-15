@@ -1680,7 +1680,7 @@ def scrape_ecommerce_product(url=None, raw_html=None, raw_json=None, raw_csv=Non
     }
 
 
-def inspect_ecommerce_link(url):
+def inspect_ecommerce_link(url, metadata_only=False, per_page=250):
     """
     Lightweight pre-flight analyzer for any product or collection URL.
     Detects total products, total pages, items per page, currency, resolved JSON endpoint,
@@ -1691,6 +1691,11 @@ def inspect_ecommerce_link(url):
     target_url = (url or '').strip()
     if not target_url:
         return {'success': False, 'error': 'Please enter a URL to inspect.'}
+
+    try:
+        per_page = max(1, min(int(per_page or 250), 250))
+    except (TypeError, ValueError):
+        per_page = 250
 
     parsed = urllib.parse.urlparse(target_url)
     scheme = parsed.scheme or 'https'
@@ -1717,6 +1722,20 @@ def inspect_ecommerce_link(url):
                     except (TypeError, ValueError):
                         pass
                 break
+
+    if metadata_only and total_products is not None:
+        return {
+            'success': True,
+            'url': target_url,
+            'is_collection': True,
+            'collection_title': collection_title or (collection_handle or 'Collection').replace('-', ' ').title(),
+            'collection_handle': collection_handle or '',
+            'total_products': total_products,
+            'default_per_page': per_page,
+            'total_pages': max(1, math.ceil(total_products / per_page)),
+            'supports_custom_per_page': True,
+            'per_page_options': [250, 150, 100, 50],
+        }
 
     # 2. Sample probe (limit=10 -> fast <1s, gets sample product, currency, resolved_json_url, & HTML fallback)
     probe = scrape_ecommerce_product(url=target_url, page=1, limit=10)

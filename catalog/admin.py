@@ -541,8 +541,10 @@ class ProductAdmin(admin.ModelAdmin):
         try:
             data = json.loads(request.body.decode('utf-8')) if request.content_type == 'application/json' else request.POST
             url = (data.get('url') or '').strip()
+            metadata_only = bool(data.get('metadata_only', False))
+            per_page = data.get('per_page', 250)
             from .scraper import inspect_ecommerce_link
-            info = inspect_ecommerce_link(url)
+            info = inspect_ecommerce_link(url, metadata_only=metadata_only, per_page=per_page)
             if not info or not info.get('success'):
                 status_code = 429 if info and info.get('http_status') == 429 else 400
                 return JsonResponse({

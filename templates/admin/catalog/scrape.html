@@ -430,12 +430,20 @@ a, a *, a:hover, a:hover *, a:focus, a:active, button, button * {
       </section>
 
       <!-- Scraping Feedback Banner (hidden by default) -->
-      <div id="scrapeFeedbackBanner" class="hidden p-4 rounded-xl border flex items-center justify-between text-xs font-sans">
-        <div class="flex items-center gap-3">
+      <div id="scrapeFeedbackBanner" class="hidden p-4 rounded-xl border flex flex-wrap items-center justify-between gap-3 text-xs font-sans">
+        <div class="flex items-center gap-3 min-w-0">
           <div id="feedbackIcon" class="w-6 h-6 rounded-full flex items-center justify-center shrink-0"></div>
-          <span id="feedbackText" class="font-medium"></span>
+          <div class="min-w-0">
+            <span id="feedbackText" class="font-medium block"></span>
+            <span id="feedbackPageStats" class="hidden text-[11px] font-mono text-emerald-300 mt-1 block"></span>
+          </div>
         </div>
-        <button type="button" onclick="document.getElementById('scrapeFeedbackBanner').classList.add('hidden')" class="text-neutral-400 hover:text-white cursor-pointer">✕</button>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="feedbackNextBatchBtn" type="button" onclick="scrapeNextUnscrapedBatch()" class="hidden btn-primary px-3.5 py-1.5 rounded-lg text-xs font-bold font-sans flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+            <span>Scrape Next Batch (Pg <span id="feedbackNextPageNum">1</span>)</span>
+          </button>
+          <button type="button" onclick="document.getElementById('scrapeFeedbackBanner').classList.add('hidden')" class="text-neutral-400 hover:text-white cursor-pointer px-1">✕</button>
+        </div>
       </div>
 
       <!-- Collection Tabs Bar (Switches between Bulk Collection View and Single Product Studio) -->
@@ -450,8 +458,14 @@ a, a *, a:hover, a:hover *, a:focus, a:active, button, button * {
             <span>Single Piece Studio / Inspector</span>
           </button>
         </div>
-        <div class="flex items-center gap-3 text-xs font-mono text-neutral-400">
+        <div class="flex flex-wrap items-center gap-3 text-xs font-mono text-neutral-400">
+          <span id="collectionPagesBadge" class="hidden px-2.5 py-1 rounded-lg bg-[#111317] border border-[#21242d] text-neutral-300">
+            Scraped: <strong id="collectionScrapedPagesCount" class="text-emerald-400">0</strong><span id="collectionTotalPagesSpan"></span>
+          </span>
           <span>Total Variants: <strong id="headerTotalVariants" class="text-amber-300">0</strong></span>
+          <button id="tabsNextBatchBtn" type="button" onclick="scrapeNextUnscrapedBatch()" class="hidden btn-secondary px-3 py-1.5 rounded-lg text-[11px] font-sans font-semibold text-emerald-400 border-emerald-500/30 hover:border-emerald-400 cursor-pointer whitespace-nowrap">
+            ⚡ Scrape Next Batch (Pg <span id="tabsNextPageNum">1</span>)
+          </button>
         </div>
       </div>
 
@@ -954,19 +968,43 @@ function handleSourceFileUpload(inputEl) {
 }
 
 // Show Feedback Alert
-function showFeedback(message, isError = false) {
+function showFeedback(message, isError = false, options = {}) {
   const banner = document.getElementById('scrapeFeedbackBanner');
   const icon = document.getElementById('feedbackIcon');
   const text = document.getElementById('feedbackText');
+  const statsEl = document.getElementById('feedbackPageStats');
+  const nextBtn = document.getElementById('feedbackNextBatchBtn');
+  const nextNumEl = document.getElementById('feedbackNextPageNum');
+
   banner.classList.remove('hidden');
   text.textContent = message;
 
+  if (statsEl) {
+    if (options && options.pageStatsText) {
+      statsEl.textContent = options.pageStatsText;
+      statsEl.classList.remove('hidden');
+    } else {
+      statsEl.textContent = '';
+      statsEl.classList.add('hidden');
+    }
+  }
+  if (nextBtn) {
+    if (options && options.nextBatchPage) {
+      if (nextNumEl) nextNumEl.textContent = options.nextBatchPage;
+      nextBtn.classList.remove('hidden');
+      nextBtn.classList.add('flex');
+    } else {
+      nextBtn.classList.add('hidden');
+      nextBtn.classList.remove('flex');
+    }
+  }
+
   if (isError) {
-    banner.className = 'p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 flex items-center justify-between text-xs font-sans';
+    banner.className = 'p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 flex flex-wrap items-center justify-between gap-3 text-xs font-sans';
     icon.className = 'w-6 h-6 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0';
     icon.innerHTML = '!';
   } else {
-    banner.className = 'p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 flex items-center justify-between text-xs font-sans';
+    banner.className = 'p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 flex flex-wrap items-center justify-between gap-3 text-xs font-sans';
     icon.className = 'w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0';
     icon.innerHTML = '✓';
   }
@@ -1295,6 +1333,24 @@ function saveScrapeCheckpoint(url, perPage, { addScrapedPages = [], addImportedP
   return { scrapedPages: mergedScraped, importedPages: mergedImported, seenKeys: mergedSeen };
 }
 
+function getSavedLinkMeta(url) {
+  const norm = normalizeScrapeUrl(url);
+  try {
+    const raw = localStorage.getItem(`fixpare_scrape_meta_v1:${norm}`);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return {};
+}
+
+function saveLinkMeta(url, patch) {
+  const norm = normalizeScrapeUrl(url);
+  const next = { ...getSavedLinkMeta(url), ...patch, updatedAt: Date.now() };
+  try {
+    localStorage.setItem(`fixpare_scrape_meta_v1:${norm}`, JSON.stringify(next));
+  } catch (e) {}
+  return next;
+}
+
 function resetLinkCheckpoint() {
   const url = document.getElementById('targetUrlInput')?.value.trim();
   if (!url) return;
@@ -1341,8 +1397,11 @@ function computeNextUnscrapedPage(scrapedPages, totalPages) {
 
 function refreshCheckpointUi(url, perPage) {
   const cp = getScrapeCheckpoint(url, perPage);
-  const totalProducts = currentInspection?.total_products || 0;
-  const totalPages = totalProducts > 0 ? Math.max(1, Math.ceil(totalProducts / perPage)) : (currentInspection?.total_pages || 0);
+  const savedMeta = getSavedLinkMeta(url);
+  const totalProducts = currentInspection?.total_products || savedMeta?.totalProducts || 0;
+  const totalPages = totalProducts > 0
+    ? Math.max(1, Math.ceil(totalProducts / perPage))
+    : (currentInspection?.total_pages || 0);
   const nextPage = computeNextUnscrapedPage(cp.scrapedPages, totalPages);
 
   const statusEl = document.getElementById('inspectCheckpointStatus');
@@ -1353,20 +1412,21 @@ function refreshCheckpointUi(url, perPage) {
 
   if (cp.scrapedPages.length === 0 && cp.seenKeys.length === 0) {
     if (statusEl) statusEl.textContent = 'No pages scraped for this link yet.';
-    if (subEl) subEl.textContent = 'Ready to start at Page 1';
+    if (subEl) subEl.textContent = totalPages > 0 ? `Total Pages: ${totalPages} • Ready to start at Page 1` : 'Ready to start at Page 1';
     if (contBtn) contBtn.classList.add('hidden');
     if (resetBtn) resetBtn.classList.add('hidden');
   } else {
     const allDone = totalPages > 0 && cp.scrapedPages.length >= totalPages;
     const scrapedTxt = formatPageRanges(cp.scrapedPages);
     const savedTxt = cp.importedPages.length > 0 ? `Saved: Pg ${formatPageRanges(cp.importedPages)}` : 'Not saved to Fixpare yet';
-    if (statusEl) statusEl.textContent = `Scraped Pages: ${scrapedTxt} (${cp.seenKeys.length.toLocaleString()} items tracked)`;
+    const countOfTotal = totalPages > 0 ? `${cp.scrapedPages.length} of ${totalPages} pages` : `${cp.scrapedPages.length} pages`;
+    if (statusEl) statusEl.textContent = `Scraped: ${countOfTotal} (Pg ${scrapedTxt}) • ${cp.seenKeys.length.toLocaleString()} items tracked`;
     if (subEl) subEl.textContent = allDone ? `All ${totalPages} pages scraped • ${savedTxt}` : `${savedTxt} • Next unscraped: Page ${nextPage}`;
     if (contNum) contNum.textContent = nextPage;
     if (contBtn) contBtn.classList.toggle('hidden', allDone);
     if (resetBtn) resetBtn.classList.remove('hidden');
   }
-  return { cp, nextPage, totalPages };
+  return { cp, nextPage, totalPages, totalProducts };
 }
 
 function applyContinueFromNextPage() {
@@ -1446,6 +1506,9 @@ async function analyzeTargetLink() {
 
     const info = data.inspection;
     currentInspection = info;
+    if (info.total_products) {
+      saveLinkMeta(url, { totalProducts: info.total_products, collectionTitle: info.collection_title || '' });
+    }
 
     const card = document.getElementById('linkInspectorCard');
     if (card) {
@@ -1511,15 +1574,21 @@ async function scrapeNextUnscrapedBatch() {
   const url = document.getElementById('targetUrlInput')?.value.trim();
   if (!url) return;
   const perPage = getSelectedPerPage();
-  const { nextPage } = refreshCheckpointUi(url, perPage);
+  const { cp, nextPage, totalPages } = refreshCheckpointUi(url, perPage);
+  if (totalPages > 0 && cp.scrapedPages.length >= totalPages) {
+    showFeedback(`All ${totalPages} pages (${cp.seenKeys.length.toLocaleString()} products) have already been scraped for this link.`);
+    return;
+  }
   const fromEl = document.getElementById('scrapeFromPage');
   const toEl = document.getElementById('scrapeToPage');
   if (fromEl) fromEl.value = nextPage;
   if (toEl) {
-    const prevRunLen = (lastScrapedRunMeta && lastScrapedRunMeta.pages && lastScrapedRunMeta.pages.length > 0)
+    const prevLen = (lastScrapedRunMeta && lastScrapedRunMeta.pages && lastScrapedRunMeta.pages.length > 0)
       ? lastScrapedRunMeta.pages.length
-      : 0;
-    toEl.value = prevRunLen > 0 ? String(nextPage + prevRunLen - 1) : '';
+      : 2;
+    const batchLen = Math.min(Math.max(prevLen, 2), 3);
+    const targetEnd = totalPages > 0 ? Math.min(totalPages, nextPage + batchLen - 1) : (nextPage + batchLen - 1);
+    toEl.value = String(targetEnd);
   }
   const skipEl = document.getElementById('skipScrapedPagesCheckbox');
   if (skipEl) skipEl.checked = true;
@@ -1549,6 +1618,7 @@ async function handleScrapeSubmit(e) {
   const toPage = Number.isFinite(toInput) && toInput >= fromPage ? toInput : null;
 
   const checkpoint = getScrapeCheckpoint(url, selectedPerPage);
+  const savedMeta = getSavedLinkMeta(url);
   const scrapedPagesSet = new Set(skipExisting ? checkpoint.scrapedPages : []);
   const seenKeys = new Set(skipExisting ? checkpoint.seenKeys : []);
   const hadPreseededSeenKeys = seenKeys.size > 0;
@@ -1564,8 +1634,11 @@ async function handleScrapeSubmit(e) {
   let firstProductPayload = null;
   let page = fromPage;
   let resolvedJsonUrl = currentInspection?.resolved_json_url || null;
-  let knownTotalPages = (isInspected && currentInspection.total_products > 0)
-    ? Math.max(1, Math.ceil(currentInspection.total_products / selectedPerPage))
+  let knownTotalProducts = (isInspected && currentInspection.total_products > 0)
+    ? currentInspection.total_products
+    : (savedMeta?.totalProducts || 0);
+  let knownTotalPages = knownTotalProducts > 0
+    ? Math.max(1, Math.ceil(knownTotalProducts / selectedPerPage))
     : (currentInspection?.total_pages || null);
   let pagesFetched = 0;
   let skippedPagesCount = 0;
@@ -1574,6 +1647,22 @@ async function handleScrapeSubmit(e) {
   let serverErrorMsg = null;
 
   try {
+    // Fast metadata-only lookup (500-byte /collections/{handle}.json) if total pages isn't known yet
+    if (!knownTotalPages && !scrapeCancelled) {
+      try {
+        const metaRes = await fetch('/admin/catalog/product/api/scrape-inspect/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+          body: JSON.stringify({ url, metadata_only: true, per_page: selectedPerPage })
+        });
+        const metaData = await parseApiResponseSafe(metaRes);
+        if (metaRes.ok && metaData?.status === 'ok' && metaData.inspection?.total_products) {
+          knownTotalProducts = metaData.inspection.total_products;
+          knownTotalPages = metaData.inspection.total_pages || Math.max(1, Math.ceil(knownTotalProducts / selectedPerPage));
+          saveLinkMeta(url, { totalProducts: knownTotalProducts, collectionTitle: metaData.inspection.collection_title || '' });
+        }
+      } catch (metaErr) {}
+    }
     while (!scrapeCancelled) {
       if (toPage && page > toPage) {
         break;
@@ -1755,26 +1844,52 @@ async function handleScrapeSubmit(e) {
       return;
     }
 
+    let cpAfter = checkpoint;
     if (thisRunScrapedPages.length > 0) {
-      saveScrapeCheckpoint(url, selectedPerPage, {
+      cpAfter = saveScrapeCheckpoint(url, selectedPerPage, {
         addScrapedPages: thisRunScrapedPages,
         addSeenKeys: newlySeenKeys
       });
     }
 
-    const { nextPage } = refreshCheckpointUi(url, selectedPerPage);
+    const { nextPage, totalPages } = refreshCheckpointUi(url, selectedPerPage);
+    const effectiveTotalPages = knownTotalPages || totalPages || null;
     const fromEl = document.getElementById('scrapeFromPage');
     if (fromEl && nextPage) fromEl.value = nextPage;
     const toEl = document.getElementById('scrapeToPage');
     if (toEl && toPage && nextPage > toPage) toEl.value = '';
+
+    const hasRemaining = effectiveTotalPages
+      ? cpAfter.scrapedPages.length < effectiveTotalPages
+      : Boolean(partialError || scrapeCancelled || (toPage && thisRunScrapedPages.includes(toPage)));
 
     lastScrapedRunMeta = {
       url,
       perPage: selectedPerPage,
       pages: thisRunScrapedPages,
       nextSuggestedPage: nextPage,
-      hasMore: knownTotalPages ? (nextPage <= knownTotalPages) : true
+      hasMore: hasRemaining
     };
+
+    // Update top tabs bar Page Telemetry & Next Batch button
+    const pagesBadge = document.getElementById('collectionPagesBadge');
+    const scrapedPagesCountEl = document.getElementById('collectionScrapedPagesCount');
+    const totalPagesSpanEl = document.getElementById('collectionTotalPagesSpan');
+    const tabsNextBtn = document.getElementById('tabsNextBatchBtn');
+    const tabsNextNum = document.getElementById('tabsNextPageNum');
+
+    if (pagesBadge && scrapedPagesCountEl && totalPagesSpanEl) {
+      pagesBadge.classList.remove('hidden');
+      scrapedPagesCountEl.textContent = `${cpAfter.scrapedPages.length}`;
+      totalPagesSpanEl.textContent = effectiveTotalPages
+        ? ` / ${effectiveTotalPages} total pages (Pg ${formatPageRanges(cpAfter.scrapedPages)})`
+        : ` page(s) total (Pg ${formatPageRanges(cpAfter.scrapedPages)})`;
+    }
+    const showNextBatch = Boolean(nextPage) && (!effectiveTotalPages || cpAfter.scrapedPages.length < effectiveTotalPages);
+    if (tabsNextBtn) {
+      if (tabsNextNum) tabsNextNum.textContent = nextPage;
+      tabsNextBtn.classList.toggle('hidden', !showNextBatch);
+    }
 
     if (accumulatedProducts.length > 0 && firstProductPayload) {
       const totalVariants = accumulatedProducts.reduce((sum, item) => sum + (item.variants ? item.variants.length : 0), 0);
@@ -1789,19 +1904,32 @@ async function handleScrapeSubmit(e) {
         ? ` (Skipped ${skippedPagesCount} scraped pg, ${skippedDupProducts} duplicate items)`
         : '';
 
+      const pageStatsText = effectiveTotalPages
+        ? `Total Link Pages: ${effectiveTotalPages}${knownTotalProducts ? ` (${knownTotalProducts.toLocaleString()} products)` : ''} • Total Scraped: ${cpAfter.scrapedPages.length} of ${effectiveTotalPages} pages (Pg ${formatPageRanges(cpAfter.scrapedPages)}) • This Batch: ${pagesFetched} page(s)`
+        : `Total Scraped: ${cpAfter.scrapedPages.length} page(s) (Pg ${formatPageRanges(cpAfter.scrapedPages)}) • This Batch: ${pagesFetched} page(s)`;
+
+      const fbOpts = { pageStatsText, nextBatchPage: showNextBatch ? nextPage : null };
+
       if (scrapeCancelled) {
-        showFeedback(`Scraping paused at page ${page}. Kept ${accumulatedProducts.length.toLocaleString()} products (${totalVariants.toLocaleString()} variants) from page(s) ${pgSummary}.${dupNote}`);
+        showFeedback(`Scraping paused at page ${page}. Kept ${accumulatedProducts.length.toLocaleString()} products (${totalVariants.toLocaleString()} variants) from page(s) ${pgSummary}.${dupNote}`, false, fbOpts);
       } else if (partialError) {
-        showFeedback(`Scraped ${accumulatedProducts.length.toLocaleString()} products across page(s) ${pgSummary} before notice: ${partialError}${dupNote}`);
+        showFeedback(`Scraped ${accumulatedProducts.length.toLocaleString()} products across page(s) ${pgSummary} before notice: ${partialError}${dupNote}`, false, fbOpts);
       } else {
-        showFeedback(`Scraped ${accumulatedProducts.length.toLocaleString()} products (${totalVariants.toLocaleString()} variants) from page(s) ${pgSummary}!${dupNote}`);
+        showFeedback(`Scraped ${accumulatedProducts.length.toLocaleString()} products (${totalVariants.toLocaleString()} variants) from page(s) ${pgSummary}!${dupNote}`, false, fbOpts);
       }
 
       loadScrapedDataIntoStudio(firstProductPayload);
       saveToHistory(firstProductPayload);
     } else if (!scrapeCancelled) {
       if (skippedPagesCount > 0 || skippedDupProducts > 0) {
-        showFeedback(`All products in the selected page range (${fromPage}${toPage ? `–${toPage}` : '+'}) were already scraped previously! Try starting from Page ${nextPage} or Reset History.`);
+        showFeedback(
+          `All products in the selected page range (${fromPage}${toPage ? `–${toPage}` : '+'}) were already scraped previously!`,
+          false,
+          {
+            pageStatsText: effectiveTotalPages ? `Total Link Pages: ${effectiveTotalPages} • Total Scraped: ${cpAfter.scrapedPages.length} of ${effectiveTotalPages} pages` : '',
+            nextBatchPage: showNextBatch ? nextPage : null
+          }
+        );
       } else {
         showFeedback(serverErrorMsg || 'No products could be extracted from the provided URL.', true);
       }

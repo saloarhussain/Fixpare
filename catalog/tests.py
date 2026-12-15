@@ -873,6 +873,15 @@ class ScraperImportCurrencyTests(TestCase):
             self.assertIn('products.json', info['resolved_json_url'])
             self.assertEqual(info['sample_product']['title'], 'Atelier Piece 1')
 
+            meta_info = inspect_ecommerce_link(
+                'https://www.sparelelo.shop/collections/all-products',
+                metadata_only=True,
+                per_page=100,
+            )
+            self.assertTrue(meta_info['success'])
+            self.assertEqual(meta_info['total_products'], 2189)
+            self.assertEqual(meta_info['total_pages'], 22)
+
     def test_api_scrape_inspect_view_returns_inspection_json(self):
         from django.contrib import admin as django_admin
         from django.test import RequestFactory
