@@ -5,16 +5,16 @@
     <div class="relative overflow-hidden rounded-sm bg-light-surface-container-low"
          id="card-media-{{ prod.id }}"
          data-card-id="{{ prod.id }}"
-         data-images='{{ prod.images_json|safe }}'
+         data-images='{{ prod.card_images_json|safe }}'
          data-current="0">
       <a href="{{ prod.get_absolute_url }}" class="block bg-white aspect-square flex items-center justify-center p-2" tabindex="-1">
-        <img src="{{ prod.primary_image }}"
+        <img src="{{ prod.card_primary_image }}"
              alt="{{ prod.title }}"
              id="card-img-{{ prod.id }}"
-             data-primary="{{ prod.primary_image }}"
-             data-secondary="{{ prod.secondary_image }}"
+             data-primary="{{ prod.card_primary_image }}"
+             data-secondary="{{ prod.card_secondary_image }}"
              class="w-full h-full object-contain"
-             onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1597740985671-2a8a3b80502e?auto=format&fit=crop&w=800&q=80';"
+             onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1597740985671-2a8a3b80502e?auto=format&fit=crop&w=600&q=80';"
              loading="lazy">
       </a>
 

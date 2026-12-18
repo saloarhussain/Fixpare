@@ -160,8 +160,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&family=Source+Code+Pro:wght@500;600&family=Syne:wght@600;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'css/custom.css' %}">
+    {% if is_edge_cacheable %}<meta name="fxp-edge-cached" content="1">{% endif %}
     {% block extra_head %}{% endblock %}
 </head>
 <body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-secondary-container selection:text-light-on-secondary-container overflow-x-clip">
@@ -229,20 +230,18 @@
 
         <!-- Utility Actions -->
         <div class="order-2 md:order-3 flex items-center gap-gutter-sm shrink-0">
-          <a href="{% url 'core:wishlist' %}" aria-label="Saved shop parts" class="relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:text-light-primary hover:border-light-primary transition-colors duration-state-change ease-state-change" title="Saved Parts">
+          <a id="wishlist-link" href="{% url 'core:wishlist' %}" aria-label="Saved shop parts" class="relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:text-light-primary hover:border-light-primary transition-colors duration-state-change ease-state-change" title="Saved Parts">
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bookmark</span>
-            {% if wishlist_count %}
-            <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-light-primary text-light-on-primary font-mono text-[10px] font-semibold flex items-center justify-center">{{ wishlist_count }}</span>
-            {% endif %}
+            <span id="wishlist-count-badge" class="{% if not wishlist_count %}hidden {% endif %}absolute -top-1 -right-1 w-4 h-4 rounded-full bg-light-primary text-light-on-primary font-mono text-[10px] font-semibold flex items-center justify-center">{{ wishlist_count|default:0 }}</span>
           </a>
 
           {% if request.user.is_authenticated %}
-          <a href="{% url 'accounts:profile' %}" class="hidden sm:inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-md hover:border-light-primary transition-colors duration-state-change ease-state-change">
+          <a id="header-account-link" href="{% url 'accounts:profile' %}" class="hidden sm:inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-md hover:border-light-primary transition-colors duration-state-change ease-state-change">
             <span class="w-2 h-2 rounded-full bg-success inline-block"></span>
             <span class="max-w-[110px] truncate">{{ request.user.shop_name|default:request.user.first_name|default:"Shop" }}</span>
           </a>
           {% else %}
-          <a href="{% url 'accounts:login' %}" class="hidden sm:inline-flex items-center justify-center px-3.5 py-2 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-md hover:border-light-primary transition-colors duration-state-change ease-state-change">
+          <a id="header-account-link" href="{% url 'accounts:login' %}" class="hidden sm:inline-flex items-center justify-center px-3.5 py-2 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-md hover:border-light-primary transition-colors duration-state-change ease-state-change">
             <span>Shop Sign In</span>
           </a>
           {% endif %}
@@ -368,13 +367,13 @@
   <div id="cartOverlay" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 hidden"></div>
   <aside id="cartDrawer" class="fixed top-0 right-0 h-full w-80 sm:w-96 bg-light-surface-container-lowest border-l border-light-outline-variant z-50 translate-x-full transition-transform duration-300 flex flex-col justify-between p-5">
     <div class="flex items-center justify-between pb-4 border-b border-light-surface-container">
-      <h3 class="font-headline text-title-lg text-light-on-surface">Parts Cart ({{ cart_count|default:0 }})</h3>
+      <h3 id="cart-drawer-title" class="font-headline text-title-lg text-light-on-surface">Parts Cart ({{ cart_count|default:0 }})</h3>
       <button id="closeCartDrawer" type="button" class="p-1.5 rounded text-light-on-surface-variant hover:text-light-on-surface">✕</button>
     </div>
-    <div class="flex-1 overflow-y-auto py-4 space-y-3">
+    <div id="cart-drawer-items" class="flex-1 overflow-y-auto py-4 space-y-3">
       {% for item in cart_items %}
       <div class="p-3 rounded bg-light-surface-container-low border border-light-outline-variant flex items-center gap-3">
-        <img src="{{ item.product.primary_image }}" alt="{{ item.product.title }}" class="w-14 h-14 rounded-sm object-cover bg-white">
+        <img src="{{ item.product.card_primary_image }}" alt="{{ item.product.title }}" class="w-14 h-14 rounded-sm object-cover bg-white">
         <div class="min-w-0 flex-1">
           <div class="font-title text-body-md font-semibold text-light-on-surface truncate">{{ item.product.title }}</div>
           <div class="font-mono text-mono-sm text-light-on-surface-variant">{{ item.material }} • Qty {{ item.quantity }}</div>
@@ -388,7 +387,7 @@
     <div class="pt-4 border-t border-light-surface-container space-y-3">
       <div class="flex justify-between font-mono text-mono-md">
         <span class="text-light-on-surface-variant">Subtotal</span>
-        <span class="text-light-on-surface font-semibold tabular-nums">₹{{ cart_subtotal_inr|default:"0" }}</span>
+        <span id="cart-drawer-subtotal" class="text-light-on-surface font-semibold tabular-nums">₹{{ cart_subtotal_inr|default:"0" }}</span>
       </div>
       <a href="{% url 'orders:cart' %}" class="block w-full text-center py-2.5 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-md hover:border-light-primary">View Full Cart</a>
       <a href="{% url 'orders:checkout' %}" class="block w-full text-center py-2.5 rounded bg-light-primary hover:bg-light-primary-container text-light-on-primary font-label text-label-md">Proceed to Checkout →</a>

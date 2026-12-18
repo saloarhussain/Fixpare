@@ -1,28 +1,49 @@
 from django.shortcuts import render, get_object_or_404, redirect
-from django.http import HttpResponse
+from django.http import HttpResponse, Http404
 from django.db import OperationalError, ProgrammingError
 from django.db.models import Q, Avg
 from django.contrib import messages
 from django.core.paginator import Paginator
+from core.cache_utils import (
+    get_cached_active_collections,
+    get_cached_categories,
+    get_cached_materials,
+    mark_public_edge_cache,
+)
 from .models import Product, Category, CategoryThumbnail, Material, Collection, ProductReview, ensure_catalog_migrated
 import json
 
 
+def _find_by_slug_or_404(items, slug, label):
+    match = next((item for item in items if item.slug == slug), None)
+    if match is None:
+        raise Http404(f"No {label} matches the given query.")
+    return match
+
+
 def product_list(request):
-    products = Product.objects.filter(is_available=True)
+    products = (
+        Product.objects.filter(is_available=True)
+        .select_related('collection', 'category')
+        .prefetch_related('images')
+    )
+
+    all_categories = get_cached_categories()
+    all_materials = get_cached_materials()
+    all_collections = get_cached_active_collections()
 
     # 1. Category Filter (Part Category: Screens, Batteries, Flex, Cameras, Tools)
     category_slug = request.GET.get('category')
     selected_category = None
     if category_slug:
-        selected_category = get_object_or_404(Category, slug=category_slug)
+        selected_category = _find_by_slug_or_404(all_categories, category_slug, 'Category')
         products = products.filter(category=selected_category)
 
     # 2. Material / Quality Grade Filter
     material_slug = request.GET.get('material')
     selected_material = None
     if material_slug:
-        selected_material = get_object_or_404(Material, slug=material_slug)
+        selected_material = _find_by_slug_or_404(all_materials, material_slug, 'Material')
         products = products.filter(materials=selected_material)
 
     # 3. Component Style / Type Filter
@@ -34,7 +55,7 @@ def product_list(request):
     collection_slug = request.GET.get('collection')
     selected_collection = None
     if collection_slug:
-        selected_collection = get_object_or_404(Collection, slug=collection_slug)
+        selected_collection = _find_by_slug_or_404(all_collections, collection_slug, 'Collection')
         products = products.filter(collection=selected_collection)
 
     # 5. Price Range Filter
@@ -81,10 +102,6 @@ def product_list(request):
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
 
-    all_categories = Category.objects.all()
-    all_materials = Material.objects.all()
-    all_collections = Collection.objects.filter(is_active=True)
-
     page_title = "Wholesale Phone Parts & Components"
     page_desc = "Browse OEM screens, zero-cycle batteries, charging flex cables, and micro-soldering tools for mobile repair shops."
     if selected_category:
@@ -99,7 +116,7 @@ def product_list(request):
     context = {
         'products': page_obj,
         'page_obj': page_obj,
-        'total_count': products.count(),
+        'total_count': page_obj.paginator.count,
         'all_categories': all_categories,
         'all_materials': all_materials,
         'all_collections': all_collections,
@@ -114,12 +131,18 @@ def product_list(request):
         'meta_title': f"{page_title} | Fixpare B2B Supply",
         'meta_description': page_desc[:160],
     }
-    return render(request, 'catalog/product_list.html', context)
+    resp = render(request, 'catalog/product_list.html', context)
+    return mark_public_edge_cache(request, resp, s_maxage=60, swr=300)
 
 
 def category_products(request, category_slug):
-    category = get_object_or_404(Category, slug=category_slug)
-    products = Product.objects.filter(category=category, is_available=True)
+    all_categories = get_cached_categories()
+    category = _find_by_slug_or_404(all_categories, category_slug, 'Category')
+    products = (
+        Product.objects.filter(category=category, is_available=True)
+        .select_related('collection', 'category')
+        .prefetch_related('images')
+    )
 
     sort_by = request.GET.get('sort', 'featured')
     if sort_by == 'price_asc':
@@ -138,26 +161,34 @@ def category_products(request, category_slug):
         'category': category,
         'products': page_obj,
         'page_obj': page_obj,
-        'total_count': products.count(),
+        'total_count': page_obj.paginator.count,
         'selected_category': category,
-        'all_categories': Category.objects.all(),
-        'all_materials': Material.objects.all(),
-        'all_collections': Collection.objects.filter(is_active=True),
+        'all_categories': all_categories,
+        'all_materials': get_cached_materials(),
+        'all_collections': get_cached_active_collections(),
         'selected_sort': sort_by,
         'meta_title': category.meta_title or f"{category.name} | Fixpare B2B Supply",
         'meta_description': category.meta_description or f"Wholesale {category.name.lower()} for mobile repair shops with 6-month DOA warranty.",
     }
-    return render(request, 'catalog/product_list.html', context)
+    resp = render(request, 'catalog/product_list.html', context)
+    return mark_public_edge_cache(request, resp, s_maxage=60, swr=300)
 
 
 def product_detail(request, slug):
+    base_qs = Product.objects.select_related('collection', 'category').prefetch_related('images')
     if request.user.is_authenticated and request.user.is_staff:
-        product = get_object_or_404(Product, slug=slug)
+        product = get_object_or_404(base_qs, slug=slug)
     else:
-        product = get_object_or_404(Product, slug=slug, is_available=True)
-    images = product.images.all()
-    reviews = product.reviews.filter(is_approved=True)
-    related_products = Product.objects.filter(category=product.category, is_available=True).exclude(id=product.id)[:4]
+        product = get_object_or_404(base_qs, slug=slug, is_available=True)
+    images = product._ordered_images()
+    reviews = list(product.reviews.filter(is_approved=True))
+    product._cached_approved_reviews = reviews
+    related_products = list(
+        Product.objects.filter(category=product.category, is_available=True)
+        .exclude(id=product.id)
+        .select_related('collection', 'category')
+        .prefetch_related('images')[:4]
+    )
 
     if request.method == 'POST' and 'submit_review' in request.POST:
         author_name = request.POST.get('author_name', '').strip()
@@ -185,7 +216,7 @@ def product_detail(request, slug):
                 pass
         messages.error(request, "Please fill in all review fields.")
 
-    image_urls = [img.image_url for img in images] if images.exists() else [product.primary_image]
+    image_urls = [img.image_url for img in images if img.image_url] or [product.primary_image]
     schema_data = {
         "@context": "https://schema.org/",
         "@type": "Product",
@@ -224,7 +255,8 @@ def product_detail(request, slug):
         'meta_description': product.meta_description or product.description[:160],
         'og_image': product.primary_image,
     }
-    return render(request, 'catalog/product_detail.html', context)
+    resp = render(request, 'catalog/product_detail.html', context)
+    return mark_public_edge_cache(request, resp, s_maxage=60, swr=300)
 
 
 def serve_category_thumbnail(request, category_id):
@@ -236,5 +268,5 @@ def serve_category_thumbnail(request, category_id):
         thumb = get_object_or_404(CategoryThumbnail, category_id=category_id)
 
     resp = HttpResponse(bytes(thumb.data), content_type=thumb.content_type or 'image/webp')
-    resp['Cache-Control'] = 'public, max-age=86400'
+    resp['Cache-Control'] = 'public, max-age=86400, s-maxage=86400'
     return resp

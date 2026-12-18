@@ -6,11 +6,23 @@ from pathlib import Path
 from django.conf import settings
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponse, JsonResponse
+from django.template.loader import render_to_string
 from django.contrib import messages
+from django.middleware.csrf import get_token
+from django.urls import reverse
+from django.views.decorators.cache import never_cache
+from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.db import OperationalError, ProgrammingError
 from django.db.models import Q
+from core.cache_utils import (
+    get_cached_active_collections,
+    get_cached_categories,
+    get_cached_home_products,
+    get_cached_theme_settings,
+    mark_public_edge_cache,
+)
 from catalog.models import Product, Category, Collection, Material
 from .models import (
     NewsletterSubscriber,
@@ -24,61 +36,36 @@ from .models import (
 
 @xframe_options_sameorigin
 def home(request):
-    featured_products = Product.objects.filter(is_available=True, is_featured=True)
-    if not featured_products.exists():
-        featured_products = Product.objects.filter(is_available=True)
-
-    bestsellers = Product.objects.filter(is_available=True, is_bestseller=True)[:8]
-    new_arrivals = Product.objects.filter(is_available=True, is_new_arrival=True)[:8]
-    categories = Category.objects.filter(is_featured=True)[:6]
-    collections = Collection.objects.filter(is_active=True)[:6]
-    materials = Material.objects.all()[:6]
-    total_sku_count = Product.objects.filter(is_available=True).count()
-    theme_settings = StorefrontThemeSettings.get_solo()
-    homepage_content = theme_settings.get_homepage_content()
-    all_hero_slides = (homepage_content.get('hero') or {}).get('slides') or []
-    hero_slides = [
-        dict(s, raw_index=idx)
-        for idx, s in enumerate(all_hero_slides)
-        if s.get('enabled', True)
-    ]
-    if not hero_slides and all_hero_slides:
-        hero_slides = [dict(all_hero_slides[0], raw_index=0)]
-    hero_slider_data = dict(homepage_content.get('hero') or {}, slides=hero_slides)
+    featured_products = get_cached_home_products()
+    categories = [c for c in get_cached_categories() if c.is_featured][:6]
+    collections = get_cached_active_collections()[:6]
+    theme_settings = get_cached_theme_settings()
 
     context = {
-        'featured_products': featured_products[:8],
-        'bestsellers': bestsellers,
-        'new_arrivals': new_arrivals,
+        'featured_products': featured_products,
         'categories': categories,
         'collections': collections,
-        'materials': materials,
-        'total_sku_count': total_sku_count,
         'theme_settings': theme_settings,
-        'hero_pin_on_scroll': theme_settings.get_hero_pin_on_scroll(),
-        'spotlight_bento': theme_settings.get_spotlight_bento(),
-        'price_cards': theme_settings.get_price_cards(),
-        'personalised_section': theme_settings.get_personalised_section(),
-        'homepage_content': homepage_content,
-        'hero_slides': hero_slides,
-        'hero_slider_data': hero_slider_data,
         'is_builder_preview': request.GET.get('builder_preview') == '1',
         'meta_title': 'Fixpare | Wholesale Phone Parts & Components for Repair Shops',
         'meta_description': 'B2B supplier of bench-tested OLED screens, zero-cycle batteries, charging flex cables, and micro-soldering tools for mobile repair shops.',
     }
-    return render(request, 'core/home.html', context)
+    resp = render(request, 'core/home.html', context)
+    return mark_public_edge_cache(request, resp, s_maxage=60, swr=300)
 
 def about(request):
-    return render(request, 'core/about.html', {
+    resp = render(request, 'core/about.html', {
         'meta_title': 'About Fixpare | B2B Phone Parts Hub & Quality Lab',
         'meta_description': 'Learn how Fixpare tests, stocks, and dispatches OEM and aftermarket phone parts to repair shops nationwide.',
     })
+    return mark_public_edge_cache(request, resp, s_maxage=300, swr=600)
 
 def faq(request):
-    return render(request, 'core/faq.html', {
+    resp = render(request, 'core/faq.html', {
         'meta_title': 'Wholesale FAQ, Warranty & RMA Policy | Fixpare',
         'meta_description': 'Answers on OLED quality grades, 6-month DOA warranty, GST invoicing, bulk tier discounts, and same-day dispatch.',
     })
+    return mark_public_edge_cache(request, resp, s_maxage=300, swr=600)
 
 def contact(request):
     if request.method == 'POST':
@@ -161,26 +148,74 @@ def wishlist_view(request):
 
 def robots_txt(request):
     try:
-        site_settings = StorefrontThemeSettings.get_solo().get_site_settings()
+        site_settings = get_cached_theme_settings().get_site_settings()
         if (site_settings.get('reading') or {}).get('discourage_search_engines'):
-            return HttpResponse("User-agent: *\nDisallow: /\n", content_type="text/plain")
+            resp = HttpResponse("User-agent: *\nDisallow: /\n", content_type="text/plain")
+            resp['Cache-Control'] = 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400'
+            return resp
         site_url = ((site_settings.get('general') or {}).get('site_address') or 'https://www.fixpare.com').rstrip('/')
     except Exception:
         site_url = 'https://www.fixpare.com'
     content = f"User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /oms/\nDisallow: /checkout/\nDisallow: /accounts/\n\nSitemap: {site_url}/sitemap.xml\n"
-    return HttpResponse(content, content_type="text/plain")
+    resp = HttpResponse(content, content_type="text/plain")
+    resp['Cache-Control'] = 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400'
+    return resp
 
 def sitemap_xml(request):
-    products = Product.objects.filter(is_available=True)
-    categories = Category.objects.all()
-    collections = Collection.objects.filter(is_active=True)
-    
-    xml_content = render(request, 'core/sitemap.xml', {
+    products = Product.objects.filter(is_available=True).only('slug', 'updated_at')
+    categories = Category.objects.all().only('slug')
+    collections = Collection.objects.filter(is_active=True).only('slug')
+
+    xml_content = render_to_string('core/sitemap.xml', {
         'products': products,
         'categories': categories,
         'collections': collections,
     })
-    return HttpResponse(xml_content, content_type="application/xml")
+    resp = HttpResponse(xml_content, content_type="application/xml")
+    resp['Cache-Control'] = 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400'
+    return resp
+
+
+@never_cache
+@ensure_csrf_cookie
+@require_http_methods(["GET"])
+def session_state_api(request):
+    """Return uncached user/cart/wishlist state and fresh CSRF token for edge-cached pages."""
+    from orders.context_processors import cart_context
+
+    cart_data = cart_context(request)
+    wishlist = request.session.get('wishlist', []) if getattr(request, 'session', None) else []
+    user = getattr(request, 'user', None)
+    is_auth = bool(user is not None and user.is_authenticated)
+    shop_name = ''
+    if is_auth:
+        shop_name = (
+            getattr(user, 'shop_name', '')
+            or getattr(user, 'first_name', '')
+            or 'Shop'
+        )
+
+    serialized_items = [
+        {
+            'title': item['product'].title,
+            'image': item['product'].card_primary_image,
+            'material': item['material'],
+            'quantity': item['quantity'],
+            'line_total_inr_display': item['line_total_inr_display'],
+        }
+        for item in cart_data['cart_items']
+    ]
+
+    return JsonResponse({
+        'authenticated': is_auth,
+        'shop_name': shop_name,
+        'profile_url': reverse('accounts:profile') if is_auth else reverse('accounts:login'),
+        'cart_count': cart_data['cart_count'],
+        'cart_subtotal_inr': cart_data['cart_subtotal_inr'],
+        'cart_items': serialized_items,
+        'wishlist_count': len(wishlist),
+        'csrf_token': get_token(request),
+    })
 
 
 def set_currency(request):
@@ -642,7 +677,7 @@ def serve_site_image(request, image_key):
         asset = get_object_or_404(SiteImageAsset, key=image_key)
 
     resp = HttpResponse(bytes(asset.data), content_type=asset.content_type or 'image/webp')
-    resp['Cache-Control'] = 'public, max-age=86400'
+    resp['Cache-Control'] = 'public, max-age=86400, s-maxage=86400'
     return resp
 
 

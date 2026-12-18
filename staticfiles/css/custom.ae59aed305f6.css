@@ -1,0 +1,112 @@
+/* Fixpare — Light Industrial Material Design System */
+
+:root {
+    --fxp-primary: #0037B0;
+    --fxp-primary-hover: #1D4ED8;
+    --fxp-surface: #F7F9FB;
+    --fxp-card: #FFFFFF;
+    --fxp-container-low: #F2F4F6;
+    --fxp-ink: #191C1E;
+    --fxp-ink-variant: #434655;
+    --fxp-outline-variant: #C4C5D7;
+    --fxp-success: #047857;
+    --fxp-accent: #D97707;
+}
+
+html, body {
+    background-color: var(--fxp-surface);
+    color: var(--fxp-ink);
+    font-family: 'Commissioner', -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+}
+
+.material-symbols-outlined,
+.material-symbols-rounded,
+.material-symbols-sharp,
+.material-icons {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    line-height: 1 !important;
+    box-sizing: content-box;
+    overflow: hidden;
+    white-space: nowrap;
+    direction: ltr;
+    vertical-align: middle;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Shared Surface & Control Helpers for Storefront Pages */
+.card-surface {
+    background-color: #FFFFFF;
+    border: 1px solid #C4C5D7;
+    color: #191C1E;
+}
+
+.glass-input {
+    background-color: #F2F4F6 !important;
+    color: #191C1E !important;
+    border: 1px solid #C4C5D7 !important;
+}
+
+.glass-input::placeholder {
+    color: #434655 !important;
+}
+
+.glass-input:focus {
+    background-color: #FFFFFF !important;
+    border-color: #0037B0 !important;
+    box-shadow: 0 0 0 1px #0037B0 !important;
+    outline: none !important;
+}
+
+.btn-primary {
+    background-color: #0037B0;
+    color: #FFFFFF !important;
+    font-weight: 600;
+    transition: background-color 120ms ease-out;
+}
+
+.btn-primary:hover {
+    background-color: #1D4ED8;
+    color: #FFFFFF !important;
+}
+
+.btn-secondary {
+    background-color: #FFFFFF;
+    color: #191C1E;
+    border: 1px solid #C4C5D7;
+    font-weight: 600;
+    transition: border-color 120ms ease-out;
+}
+
+.btn-secondary:hover {
+    border-color: #0037B0;
+}
+
+/* Hide scrollbars cleanly on horizontal mobile strips */
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+/* Product Detail Zoom */
+.interactive-zoom {
+    position: relative;
+    overflow: hidden;
+    cursor: crosshair;
+}
+.interactive-zoom img {
+    transition: transform 0.2s ease-out;
+}

@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initSearchPlaceholderRotation();
     initCardTouchSwiping();
     initNavDropdowns();
+    initEdgeSessionHydration();
 });
 
 // 1. High-Resolution Magnifying Zoom for Product Detail Page
@@ -390,5 +391,137 @@ function initNavDropdowns() {
         if (!e.target.closest('.nav-dropdown-trigger')) {
             dropdownTriggers.forEach(t => t.classList.remove('open'));
         }
+    });
+}
+
+// 10. Hydrate user/cart/wishlist UI and CSRF tokens on edge-cached public pages
+function initEdgeSessionHydration() {
+    const isEdgeCached = Boolean(document.querySelector('meta[name="fxp-edge-cached"]'));
+    if (!isEdgeCached) return;
+
+    let sessionSyncPromise = null;
+    let csrfSynced = false;
+
+    function syncSessionState() {
+        if (sessionSyncPromise) return sessionSyncPromise;
+        sessionSyncPromise = fetch('/api/session-state/', {
+            credentials: 'same-origin',
+            headers: { 'Accept': 'application/json' },
+        })
+            .then(resp => (resp.ok ? resp.json() : null))
+            .then(data => {
+                if (!data) return null;
+                applySessionState(data);
+                csrfSynced = true;
+                return data;
+            })
+            .catch(() => null);
+        return sessionSyncPromise;
+    }
+
+    function applySessionState(data) {
+        if (data.csrf_token) {
+            document.querySelectorAll('input[name="csrfmiddlewaretoken"]').forEach(input => {
+                input.value = data.csrf_token;
+            });
+        }
+
+        const cartCountEl = document.getElementById('cart-count');
+        if (cartCountEl && typeof data.cart_count === 'number') {
+            cartCountEl.textContent = String(data.cart_count);
+        }
+
+        const drawerTitle = document.getElementById('cart-drawer-title');
+        if (drawerTitle && typeof data.cart_count === 'number') {
+            drawerTitle.textContent = `Parts Cart (${data.cart_count})`;
+        }
+
+        const drawerSubtotal = document.getElementById('cart-drawer-subtotal');
+        if (drawerSubtotal && data.cart_subtotal_inr !== undefined) {
+            drawerSubtotal.textContent = `₹${data.cart_subtotal_inr}`;
+        }
+
+        const drawerItems = document.getElementById('cart-drawer-items');
+        if (drawerItems && Array.isArray(data.cart_items)) {
+            drawerItems.textContent = '';
+            if (data.cart_items.length === 0) {
+                const empty = document.createElement('p');
+                empty.className = 'font-body text-body-md text-light-on-surface-variant text-center py-10';
+                empty.textContent = 'Your wholesale parts cart is empty.';
+                drawerItems.appendChild(empty);
+            } else {
+                data.cart_items.forEach(item => {
+                    const row = document.createElement('div');
+                    row.className = 'p-3 rounded bg-light-surface-container-low border border-light-outline-variant flex items-center gap-3';
+
+                    const img = document.createElement('img');
+                    img.src = item.image || '';
+                    img.alt = item.title || '';
+                    img.className = 'w-14 h-14 rounded-sm object-cover bg-white';
+
+                    const info = document.createElement('div');
+                    info.className = 'min-w-0 flex-1';
+
+                    const title = document.createElement('div');
+                    title.className = 'font-title text-body-md font-semibold text-light-on-surface truncate';
+                    title.textContent = item.title || '';
+
+                    const meta = document.createElement('div');
+                    meta.className = 'font-mono text-mono-sm text-light-on-surface-variant';
+                    meta.textContent = `${item.material || ''} • Qty ${item.quantity || 1}`;
+
+                    const price = document.createElement('div');
+                    price.className = 'font-mono text-body-sm font-semibold text-light-primary mt-1';
+                    price.textContent = `₹${item.line_total_inr_display || '0'}`;
+
+                    info.appendChild(title);
+                    info.appendChild(meta);
+                    info.appendChild(price);
+                    row.appendChild(img);
+                    row.appendChild(info);
+                    drawerItems.appendChild(row);
+                });
+            }
+        }
+
+        const wishlistBadge = document.getElementById('wishlist-count-badge');
+        if (wishlistBadge && typeof data.wishlist_count === 'number') {
+            wishlistBadge.textContent = String(data.wishlist_count);
+            wishlistBadge.classList.toggle('hidden', data.wishlist_count <= 0);
+        }
+
+        const accountLink = document.getElementById('header-account-link');
+        if (accountLink && data.authenticated) {
+            accountLink.href = data.profile_url || '/accounts/profile/';
+            accountLink.className = 'hidden sm:inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-md hover:border-light-primary transition-colors duration-state-change ease-state-change';
+            accountLink.textContent = '';
+
+            const dot = document.createElement('span');
+            dot.className = 'w-2 h-2 rounded-full bg-success inline-block';
+            const label = document.createElement('span');
+            label.className = 'max-w-[110px] truncate';
+            label.textContent = data.shop_name || 'Shop';
+
+            accountLink.appendChild(dot);
+            accountLink.appendChild(label);
+        }
+    }
+
+    if (document.cookie.split('; ').some(c => c === 'fxp_session_ui=1')) {
+        syncSessionState();
+    }
+
+    document.addEventListener('submit', (e) => {
+        const form = e.target;
+        if (!(form instanceof HTMLFormElement)) return;
+        if ((form.method || 'GET').toUpperCase() !== 'POST') return;
+        if (csrfSynced) return;
+        const csrfInput = form.querySelector('input[name="csrfmiddlewaretoken"]');
+        if (!csrfInput) return;
+
+        e.preventDefault();
+        syncSessionState().then(() => {
+            form.submit();
+        });
     });
 }

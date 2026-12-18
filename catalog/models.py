@@ -3,6 +3,31 @@ from django.utils.text import slugify
 from django.urls import reverse
 from django.conf import settings
 from decimal import Decimal
+import json
+from urllib.parse import urlparse, parse_qs
+
+
+DEFAULT_PRODUCT_IMAGE_URL = (
+    "https://images.unsplash.com/photo-1597740985671-2a8a3b80502e?auto=format&fit=crop&w=1000&q=80"
+)
+
+
+def optimize_image_url(url, width=600):
+    """Return a width-constrained CDN image URL for Shopify/Unsplash thumbnails."""
+    if not url or not isinstance(url, str):
+        return url
+    trimmed = url.strip()
+    lower = trimmed.lower()
+    if 'cdn.shopify.com' in lower or '/cdn/shop/' in lower:
+        parsed = urlparse(trimmed)
+        params = parse_qs(parsed.query, keep_blank_values=True)
+        if 'width' not in params:
+            sep = '&' if parsed.query else '?'
+            return f"{trimmed}{sep}width={int(width)}"
+    elif 'images.unsplash.com' in lower and 'w=' not in lower:
+        sep = '&' if '?' in trimmed else '?'
+        return f"{trimmed}{sep}w={int(width)}"
+    return trimmed
 
 
 def ensure_catalog_migrated():
@@ -313,33 +338,64 @@ class Product(models.Model):
             return int((diff / self.compare_at_price) * 100)
         return 0
 
+    def _ordered_images(self):
+        """Return ordered ProductImage list using self.images.all() so prefetch_related is honored."""
+        cached = getattr(self, '_cached_ordered_images', None)
+        if cached is None:
+            imgs = list(self.images.all())
+            imgs.sort(key=lambda img: (not img.is_primary, img.order, img.id or 0))
+            cached = imgs
+            self._cached_ordered_images = cached
+        return cached
+
     @property
     def primary_image(self):
-        first = self.images.filter(is_primary=True).first() or self.images.first()
-        return first.image_url if first else "https://images.unsplash.com/photo-1597740985671-2a8a3b80502e?auto=format&fit=crop&w=1000&q=80"
+        for img in self._ordered_images():
+            if img.image_url:
+                return img.image_url
+        return DEFAULT_PRODUCT_IMAGE_URL
 
     @property
     def secondary_image(self):
-        sec = self.images.filter(is_primary=False).first()
-        return sec.image_url if sec else self.primary_image
+        imgs = self._ordered_images()
+        for img in imgs:
+            if not img.is_primary and img.image_url:
+                return img.image_url
+        urls = [img.image_url for img in imgs if img.image_url]
+        if len(urls) > 1:
+            return urls[1]
+        return self.primary_image
 
     @property
     def image_list(self):
-        urls = [img.image_url for img in self.images.all() if img.image_url]
+        urls = [img.image_url for img in self._ordered_images() if img.image_url]
         if not urls:
-            if self.primary_image:
-                urls.append(self.primary_image)
-            if self.secondary_image and self.secondary_image not in urls:
-                urls.append(self.secondary_image)
+            urls.append(self.primary_image)
         return urls
 
     @property
     def images_json(self):
-        import json
         return json.dumps(self.image_list)
 
     @property
+    def card_primary_image(self):
+        return optimize_image_url(self.primary_image, width=600)
+
+    @property
+    def card_secondary_image(self):
+        return optimize_image_url(self.secondary_image, width=600)
+
+    @property
+    def card_images_json(self):
+        return json.dumps([optimize_image_url(u, width=600) for u in self.image_list])
+
+    @property
     def average_rating(self):
+        cached_reviews = getattr(self, '_cached_approved_reviews', None)
+        if cached_reviews is not None:
+            if not cached_reviews:
+                return 4.9
+            return round(sum(r.rating for r in cached_reviews) / len(cached_reviews), 1)
         approved = self.reviews.filter(is_approved=True)
         if approved.exists():
             avg = approved.aggregate(models.Avg('rating'))['rating__avg']
@@ -348,6 +404,9 @@ class Product(models.Model):
 
     @property
     def review_count(self):
+        cached_reviews = getattr(self, '_cached_approved_reviews', None)
+        if cached_reviews is not None:
+            return len(cached_reviews)
         return self.reviews.filter(is_approved=True).count()
 
     def __str__(self):

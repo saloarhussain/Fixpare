@@ -16,4 +16,5 @@ urlpatterns = [
     path('set-currency/', views.set_currency, name='set_currency'),
     path('hero-video/<int:asset_id>/', views.serve_hero_video, name='serve_hero_video'),
     path('site-image/<slug:image_key>/', views.serve_site_image, name='serve_site_image'),
+    path('api/session-state/', views.session_state_api, name='session_state_api'),
 ]

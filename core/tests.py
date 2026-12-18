@@ -1001,3 +1001,124 @@ class WarehouseManagementTests(TestCase):
         self.assertEqual(edit_resp.status_code, 200)
         self.assertContains(edit_resp, 'Warehouse Stock &amp; Bin Allocation')
         self.assertContains(edit_resp, 'RACK-M1-02')
+
+
+class StorefrontPerformanceAndCachingTests(TestCase):
+    def setUp(self):
+        from django.core.cache import cache
+        from catalog.models import Category, Collection, Material, Product, ProductImage
+
+        cache.clear()
+        self.category = Category.objects.create(
+            name='OLED Displays',
+            slug='oled-displays',
+            is_featured=True,
+        )
+        self.collection = Collection.objects.create(name='Apple iPhone', slug='apple-iphone', is_active=True)
+        self.material = Material.objects.create(name='Soft OLED', slug='soft-oled')
+        for idx in range(12):
+            prod = Product.objects.create(
+                title=f'iPhone {idx + 10} OLED Display',
+                slug=f'iphone-{idx + 10}-oled-display',
+                sku=f'FXP-TEST-{idx:03d}',
+                category=self.category,
+                collection=self.collection,
+                price=80 + idx,
+                inventory=25,
+                is_available=True,
+                is_featured=True,
+                description='Bench-tested OLED assembly.',
+            )
+            prod.materials.add(self.material)
+            ProductImage.objects.create(
+                product=prod,
+                image_url=f'https://cdn.shopify.com/s/files/1/0001/part_{idx}.png?v=1234',
+                is_primary=True,
+            )
+            ProductImage.objects.create(
+                product=prod,
+                image_url=f'https://cdn.shopify.com/s/files/1/0001/part_{idx}_alt.png?v=1234',
+                is_primary=False,
+            )
+
+    def test_home_and_shop_avoid_n_plus_one_queries(self):
+        from django.core.cache import cache
+        from core.models import StorefrontThemeSettings
+
+        StorefrontThemeSettings.get_solo()
+        cache.clear()
+        # Cold cache: home should issue bounded queries regardless of 8 product cards
+        with self.assertNumQueries(6):
+            resp = self.client.get(reverse('core:home'))
+        self.assertEqual(resp.status_code, 200)
+
+        # Warm cache: home should execute 0 DB queries
+        with self.assertNumQueries(0):
+            warm_resp = self.client.get(reverse('core:home'))
+        self.assertEqual(warm_resp.status_code, 200)
+
+        # Shop catalog with 12 products: 4 queries on first load (materials, COUNT, products+joins, prefetched images)
+        with self.assertNumQueries(4):
+            shop_resp = self.client.get(reverse('catalog:product_list'))
+        self.assertEqual(shop_resp.status_code, 200)
+        self.assertContains(shop_resp, 'width=600')
+
+        # Subsequent /shop/ load with warm facet cache executes only 3 queries
+        with self.assertNumQueries(3):
+            warm_shop_resp = self.client.get(reverse('catalog:product_list'))
+        self.assertEqual(warm_shop_resp.status_code, 200)
+
+    def test_edge_cache_headers_for_anonymous_vs_authenticated_requests(self):
+        anon_resp = self.client.get(reverse('core:home'))
+        self.assertEqual(anon_resp.status_code, 200)
+        self.assertIn('s-maxage=60', anon_resp.get('Cache-Control', ''))
+        self.assertNotIn('Cookie', anon_resp.get('Vary', ''))
+        self.assertNotIn('csrftoken', anon_resp.cookies)
+        self.assertContains(anon_resp, 'name="fxp-edge-cached"')
+        self.assertContains(anon_resp, 'Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap')
+
+        user = CustomUser.objects.create_user(
+            username='shop_buyer',
+            email='buyer@fixpare.com',
+            password='BuyerPassword123!',
+            shop_name='Apex Mobile Fix',
+        )
+        self.client.force_login(user)
+        auth_resp = self.client.get(reverse('core:home'))
+        self.assertEqual(auth_resp.status_code, 200)
+        self.assertEqual(auth_resp.get('Cache-Control'), 'private, no-store')
+        self.assertEqual(auth_resp.cookies.get('fxp_session_ui').value, '1')
+        self.assertNotContains(auth_resp, 'name="fxp-edge-cached"')
+
+        state_resp = self.client.get(reverse('core:session_state_api'))
+        self.assertEqual(state_resp.status_code, 200)
+        self.assertIn('no-store', state_resp.get('Cache-Control', ''))
+        payload = json.loads(state_resp.content.decode('utf-8'))
+        self.assertTrue(payload['authenticated'])
+        self.assertEqual(payload['shop_name'], 'Apex Mobile Fix')
+        self.assertTrue(payload['csrf_token'])
+
+    def test_shopify_image_resize_and_cache_invalidation(self):
+        from catalog.models import Product
+
+        prod = Product.objects.prefetch_related('images').first()
+        self.assertEqual(prod.primary_image, 'https://cdn.shopify.com/s/files/1/0001/part_11.png?v=1234')
+        self.assertEqual(prod.card_primary_image, 'https://cdn.shopify.com/s/files/1/0001/part_11.png?v=1234&width=600')
+
+        # Warm cache, then mutate product and confirm signal invalidation refreshes homepage
+        self.client.get(reverse('core:home'))
+        prod.title = 'Updated Flagship OLED Assembly'
+        prod.save()
+        refreshed = self.client.get(reverse('core:home'))
+        self.assertContains(refreshed, 'Updated Flagship OLED Assembly')
+
+    def test_sitemap_and_robots_edge_cache_headers(self):
+        robots_resp = self.client.get(reverse('core:robots_txt'))
+        self.assertEqual(robots_resp.status_code, 200)
+        self.assertIn('s-maxage=3600', robots_resp.get('Cache-Control', ''))
+
+        sitemap_resp = self.client.get(reverse('core:sitemap_xml'))
+        self.assertEqual(sitemap_resp.status_code, 200)
+        self.assertIn('s-maxage=3600', sitemap_resp.get('Cache-Control', ''))
+        self.assertNotIn('Cookie', sitemap_resp.get('Vary', ''))
+

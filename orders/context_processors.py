@@ -1,15 +1,34 @@
 from decimal import Decimal
 from catalog.models import Product
+from core.cache_utils import has_active_session_cookie
 from core.telemetry import USD_TO_INR, format_indian_number
 
+
 def cart_context(request):
+    if not has_active_session_cookie(request):
+        return {
+            'cart_items': [],
+            'cart_count': 0,
+            'cart_subtotal': Decimal('0.00'),
+            'cart_discount': Decimal('0.00'),
+            'cart_total': Decimal('0.00'),
+            'cart_subtotal_inr': '0',
+            'cart_discount_inr': '0',
+            'cart_total_inr': '0',
+            'active_coupon': None,
+        }
+
     cart_session = request.session.get('cart', {})
     cart_items = []
     total_qty = 0
     subtotal = Decimal('0.00')
 
     product_ids = [int(pid) for pid in cart_session.keys() if pid.isdigit()]
-    products = {p.id: p for p in Product.objects.filter(id__in=product_ids)}
+    products = (
+        {p.id: p for p in Product.objects.filter(id__in=product_ids).prefetch_related('images')}
+        if product_ids
+        else {}
+    )
 
     for pid_str, item_info in cart_session.items():
         if not pid_str.isdigit():

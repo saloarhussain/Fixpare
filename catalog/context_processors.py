@@ -1,4 +1,10 @@
-from .models import Category, Material, Collection
+from core.cache_utils import (
+    get_cached_active_warehouses,
+    get_cached_categories,
+    get_cached_theme_settings,
+    has_active_session_cookie,
+    is_public_cacheable_request,
+)
 
 SUPPORTED_CURRENCIES = {
     'INR': {
@@ -33,11 +39,12 @@ SUPPORTED_CURRENCIES = {
     },
 }
 
+
 def catalog_context(request):
     wishlist = []
     currency_code = None
 
-    if hasattr(request, 'session') and request.session is not None:
+    if has_active_session_cookie(request):
         wishlist = request.session.get('wishlist', [])
         currency_code = request.session.get('currency')
 
@@ -48,14 +55,14 @@ def catalog_context(request):
         currency_code = 'INR'
 
     active_currency = SUPPORTED_CURRENCIES[currency_code]
+    is_admin_path = hasattr(request, 'path') and request.path.startswith('/admin/')
 
     site_settings = None
     homepage_content = None
     try:
-        from core.models import StorefrontThemeSettings
-        theme_solo = StorefrontThemeSettings.get_solo()
+        theme_solo = get_cached_theme_settings()
         site_settings = theme_solo.get_site_settings()
-        if not (hasattr(request, 'path') and request.path.startswith('/admin/')):
+        if is_admin_path:
             homepage_content = theme_solo.get_homepage_content()
     except Exception:
         site_settings = None
@@ -65,8 +72,8 @@ def catalog_context(request):
     site_name = general_cfg.get('site_title') or 'Fixpare'
     site_tagline = general_cfg.get('site_tagline') or 'B2B Phone Parts & Repair Shop Wholesale Supply'
 
-    # For admin requests, skip storefront categories/materials/collections; provide live sidebar counts for HTML pages
-    if hasattr(request, 'path') and request.path.startswith('/admin/'):
+    # For admin requests, skip storefront categories/warehouses; provide live sidebar counts for HTML pages
+    if is_admin_path:
         is_api = '/api/' in request.path or request.headers.get('x-requested-with') == 'XMLHttpRequest'
         total_products = 0
         total_orders = 0
@@ -108,32 +115,14 @@ def catalog_context(request):
             'total_orders': total_orders,
             'open_inquiries_count': open_inquiries_count,
             'total_warehouses': total_warehouses,
+            'homepage_content': homepage_content,
+            'is_edge_cacheable': False,
         }
 
-    active_warehouses = []
-    active_warehouses_data = []
-    try:
-        from core.models import Warehouse
-        active_warehouses = list(Warehouse.objects.filter(is_active=True))
-        active_warehouses_data = [
-            {
-                'name': w.name,
-                'code': w.code,
-                'city': w.city,
-                'pincode': w.pincode,
-                'supports_60_min': w.supports_60_min_dispatch,
-                'tokens': w.get_serviceable_tokens(),
-            }
-            for w in active_warehouses
-        ]
-    except Exception:
-        active_warehouses = []
-        active_warehouses_data = []
+    active_warehouses, active_warehouses_data = get_cached_active_warehouses()
 
     return {
-        'nav_categories': Category.objects.all(),
-        'nav_materials': Material.objects.all()[:6],
-        'nav_collections': Collection.objects.filter(is_active=True)[:4],
+        'nav_categories': get_cached_categories(),
         'wishlist_count': len(wishlist),
         'site_name': site_name,
         'site_tagline': site_tagline,
@@ -143,7 +132,7 @@ def catalog_context(request):
         'currency_symbol': active_currency['symbol'],
         'active_currency': active_currency,
         'supported_currencies': SUPPORTED_CURRENCIES,
-        'homepage_content': homepage_content,
         'active_warehouses': active_warehouses,
         'active_warehouses_data': active_warehouses_data,
+        'is_edge_cacheable': is_public_cacheable_request(request),
     }
