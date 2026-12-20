@@ -1069,3 +1069,202 @@ class ScraperImportCurrencyTests(TestCase):
         clear_req.user = superuser
         prod_admin.api_scrape_cache_clear_view(clear_req)
         self.assertEqual(ScrapeCacheBatch.objects.count(), 0)
+
+    def test_scrape_shopify_collection_attaches_collection_and_category_to_each_product(self):
+        from .scraper import parse_shopify_collection
+
+        prods = [
+            {
+                'id': 101,
+                'handle': 'vivo-y20-display',
+                'title': 'Vivo Y20 Display',
+                'vendor': 'Sparelelo',
+                'product_type': 'Mobile Displays',
+                'tags': ['Vivo', 'LCD'],
+                'variants': [{'title': 'Display / Black', 'sku': 'VY20-DSP', 'price': '610.00', 'available': True}],
+                'images': [],
+            }
+        ]
+        res = parse_shopify_collection(prods, 'vivo-parts', 'https://www.sparelelo.shop/collections/vivo-parts', 'www.sparelelo.shop', currency_override='INR')
+        p0 = res['collection_products'][0]
+        self.assertEqual(p0['product_type'], 'Mobile Displays')
+        self.assertEqual(p0['category_name'], 'Mobile Displays')
+        self.assertEqual(p0['collection_name'], 'Vivo Parts')
+        self.assertIn('Vivo Parts', p0['collections'])
+        self.assertIn('vivo-parts', p0['collection_handles'])
+
+        # Generic meta-collection ('all-products') should NOT pollute collection_name
+        res_all = parse_shopify_collection(prods, 'all-products', 'https://www.sparelelo.shop/collections/all-products', 'www.sparelelo.shop', currency_override='INR')
+        p_all = res_all['collection_products'][0]
+        self.assertEqual(p_all['collection_name'], '')
+        self.assertEqual(p_all['collections'], [])
+
+    def test_json_ld_breadcrumbs_and_shopify_csv_collections(self):
+        from .scraper import scrape_ecommerce_product, parse_shopify_csv
+
+        ld_blocks = [
+            json.dumps({
+                '@context': 'https://schema.org',
+                '@type': 'BreadcrumbList',
+                'itemListElement': [
+                    {'@type': 'ListItem', 'position': 1, 'name': 'Home'},
+                    {'@type': 'ListItem', 'position': 2, 'name': 'Samsung Galaxy'},
+                    {'@type': 'ListItem', 'position': 3, 'name': 'Back Glass'},
+                    {'@type': 'ListItem', 'position': 4, 'name': 'Samsung S23 Back Glass'},
+                ],
+            }),
+            json.dumps({
+                '@context': 'https://schema.org',
+                '@type': 'Product',
+                'name': 'Samsung S23 Back Glass',
+                'sku': 'SM-S23-BG',
+                'offers': {'price': '850', 'priceCurrency': 'INR', 'availability': 'https://schema.org/InStock'},
+            }),
+        ]
+        html = ''.join(f'<script type="application/ld+json">{b}</script>' for b in ld_blocks)
+        res = scrape_ecommerce_product(url='https://example.in/products/samsung-s23-back-glass', raw_html=html)
+        self.assertTrue(res['success'])
+        self.assertEqual(res['collection_name'], 'Samsung Galaxy')
+        self.assertIn('Back Glass', res['collections'])
+        self.assertIn('Back Glass', res['categories'])
+
+        csv_text = (
+            "Handle,Title,Vendor,Product Category,Type,Collection,Tags,Option1 Name,Option1 Value,Variant SKU,Variant Price,Image Src\n"
+            "iphone-15-battery,iPhone 15 Battery,Fixpare,Electronics > Batteries,,Apple iPhone,\"battery,oem\",Pack,1 pc,IP15-BAT,1200,https://cdn.example.com/bat.jpg\n"
+        )
+        csv_res = parse_shopify_csv(csv_text)
+        self.assertTrue(csv_res['success'])
+        p0 = csv_res['collection_products'][0]
+        self.assertEqual(p0['product_type'], 'Batteries')
+        self.assertEqual(p0['collection_name'], 'Apple iPhone')
+        self.assertIn('Apple iPhone', p0['collections'])
+
+    def test_fetch_shopify_store_collections_and_member_ids_and_admin_apis(self):
+        from django.contrib import admin as django_admin
+        from accounts.models import CustomUser
+        from .scraper import fetch_shopify_store_collections, fetch_shopify_collection_member_ids
+        from .models import Product
+
+        def fake_http_get(url, timeout=12):
+            if '/collections.json' in url:
+                return json.dumps({
+                    'collections': [
+                        {'id': 1, 'title': 'All Products', 'handle': 'all-products', 'products_count': 200},
+                        {'id': 2, 'title': 'Vivo', 'handle': 'vivo', 'products_count': 45},
+                        {'id': 3, 'title': 'Samsung', 'handle': 'samsung', 'products_count': 120},
+                        {'id': 4, 'title': 'Empty Col', 'handle': 'empty-col', 'products_count': 0},
+                    ]
+                }), 200
+            if '/collections/vivo/products.json' in url:
+                return json.dumps({
+                    'products': [
+                        {'id': 101, 'handle': 'vivo-y20'},
+                        {'id': 102, 'handle': 'vivo-y21'},
+                    ]
+                }), 200
+            return '', 404
+
+        with patch('catalog.scraper.http_get', side_effect=fake_http_get):
+            cols = fetch_shopify_store_collections('https://www.sparelelo.shop/collections/all-products')
+            self.assertTrue(cols['success'])
+            handles = [c['handle'] for c in cols['collections']]
+            self.assertEqual(handles, ['vivo', 'samsung'])
+
+            members = fetch_shopify_collection_member_ids(cols['origin'], 'vivo', page=1, limit=250)
+            self.assertTrue(members['success'])
+            self.assertEqual(members['product_ids'], [101, 102])
+            self.assertEqual(members['product_handles'], ['vivo-y20', 'vivo-y21'])
+            self.assertFalse(members['has_more'])
+
+            superuser = CustomUser.objects.create_superuser(
+                username='colmap_admin',
+                email='colmap_admin@fixpare.com',
+                password='AdminPassword123!',
+            )
+            factory = RequestFactory()
+            prod_admin = django_admin.site._registry[Product]
+
+            req_cols = factory.post(
+                '/admin/catalog/product/api/scrape-collections/',
+                data=json.dumps({'url': 'https://www.sparelelo.shop/collections/all-products'}),
+                content_type='application/json',
+            )
+            req_cols.user = superuser
+            cols_resp = prod_admin.api_scrape_collections_view(req_cols)
+            self.assertEqual(cols_resp.status_code, 200)
+            self.assertEqual(json.loads(cols_resp.content)['total_collections'], 2)
+
+            req_mem = factory.post(
+                '/admin/catalog/product/api/scrape-collection-members/',
+                data=json.dumps({'origin': 'https://www.sparelelo.shop', 'handle': 'vivo', 'page': 1}),
+                content_type='application/json',
+            )
+            req_mem.user = superuser
+            mem_resp = prod_admin.api_scrape_collection_members_view(req_mem)
+            self.assertEqual(mem_resp.status_code, 200)
+            self.assertEqual(json.loads(mem_resp.content)['product_ids'], [101, 102])
+
+    def test_bulk_import_auto_assigns_per_product_category_and_collection(self):
+        from django.contrib import admin as django_admin
+        from accounts.models import CustomUser
+        from .models import Product, Category, Collection
+
+        superuser = CustomUser.objects.create_superuser(
+            username='auto_tax_admin',
+            email='auto_tax_admin@fixpare.com',
+            password='AdminPassword123!',
+        )
+        factory = RequestFactory()
+        req = factory.post(
+            '/admin/catalog/product/api/bulk-import-scraped/',
+            data=json.dumps({
+                'category_id': 'auto',
+                'collection_id': 'auto',
+                'items': [
+                    {
+                        'title': 'Vivo Y20 Screen',
+                        'sku': 'AUTO-VY20',
+                        'price': 610.0,
+                        'currency': 'INR',
+                        'is_jewelry': False,
+                        'product_type': 'LCD Displays',
+                        'category_name': 'LCD Displays',
+                        'collection_name': 'Vivo',
+                        'collections': ['Vivo', 'Displays'],
+                        'variants': [{'title': 'Standard', 'price': 610.0}],
+                        'images': [],
+                    },
+                    {
+                        'title': 'Samsung A52 Battery',
+                        'sku': 'AUTO-A52-BAT',
+                        'price': 450.0,
+                        'currency': 'INR',
+                        'is_jewelry': False,
+                        'product_type': 'Batteries',
+                        'category_name': 'Batteries',
+                        'collection_name': 'Samsung',
+                        'collections': ['Samsung'],
+                        'variants': [{'title': 'Standard', 'price': 450.0}],
+                        'images': [],
+                    },
+                ],
+            }),
+            content_type='application/json',
+        )
+        req.user = superuser
+        prod_admin = django_admin.site._registry[Product]
+        resp = prod_admin.api_bulk_import_scraped_view(req)
+        self.assertEqual(resp.status_code, 200)
+        body = json.loads(resp.content)
+        self.assertEqual(body['imported_count'], 2)
+        self.assertEqual(body['categories_count'], 2)
+        self.assertEqual(body['collections_count'], 2)
+
+        p1 = Product.objects.get(sku='AUTO-VY20')
+        p2 = Product.objects.get(sku='AUTO-A52-BAT')
+        self.assertEqual(p1.category.name, 'LCD Displays')
+        self.assertEqual(p1.collection.name, 'Vivo')
+        self.assertEqual(p2.category.name, 'Batteries')
+        self.assertEqual(p2.collection.name, 'Samsung')
+        self.assertTrue(Category.objects.filter(name='LCD Displays').exists())
+        self.assertTrue(Collection.objects.filter(name='Samsung').exists())

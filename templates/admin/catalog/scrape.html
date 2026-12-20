@@ -280,6 +280,7 @@ a, a *, a:hover, a:hover *, a:focus, a:active, button, button * {
                 <span class="text-[10px] font-mono uppercase tracking-wider text-neutral-400 block">Sample Product Detected</span>
                 <p id="inspectSampleTitle" class="text-xs font-semibold text-white truncate">Sample item title</p>
                 <p id="inspectSampleMeta" class="text-[11px] font-mono text-emerald-400 truncate mt-0.5">₹0 • 0 variants • 0 photos</p>
+                <div id="inspectSampleTaxonomy" class="hidden flex-wrap items-center gap-1 mt-1"></div>
               </div>
             </div>
 
@@ -469,11 +470,12 @@ a, a *, a:hover, a:hover *, a:focus, a:active, button, button * {
               </p>
             </div>
 
-            <!-- Category Selector & Primary Bulk Import CTA -->
+            <!-- Category & Collection Selectors + Primary Bulk Import CTA -->
             <div class="flex flex-wrap items-center gap-2.5">
               <div class="flex items-center gap-2">
                 <label for="bulkCategorySelect" class="text-xs text-neutral-400 font-sans hidden sm:inline">Category:</label>
                 <select id="bulkCategorySelect" class="luxury-input py-2 px-3 rounded-xl text-xs font-sans cursor-pointer">
+                  <option value="auto" selected>Auto (Each Product's Category)</option>
                   {% for cat in categories %}
                     <option value="{{ cat.id }}">{{ cat.name }}</option>
                   {% empty %}
@@ -482,6 +484,22 @@ a, a *, a:hover, a:hover *, a:focus, a:active, button, button * {
                   {% endfor %}
                 </select>
               </div>
+
+              <div class="flex items-center gap-2">
+                <label for="bulkCollectionSelect" class="text-xs text-neutral-400 font-sans hidden sm:inline">Collection:</label>
+                <select id="bulkCollectionSelect" class="luxury-input py-2 px-3 rounded-xl text-xs font-sans cursor-pointer">
+                  <option value="auto" selected>Auto (Each Product's Collection)</option>
+                  <option value="none">None</option>
+                  {% for col in collections %}
+                    <option value="{{ col.id }}">{{ col.name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <button id="mapCollectionsBtn" onclick="mapStoreCollections()" type="button" class="btn-secondary py-2 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer font-sans hover:border-emerald-500/40" title="Fetch Shopify /collections.json and tag every product with the exact collections it belongs to">
+                <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z" /></svg>
+                <span id="mapCollectionsBtnText">Map Collections</span>
+              </button>
 
               <label class="flex items-center gap-1.5 text-xs text-neutral-300 font-sans cursor-pointer px-2.5 py-2 rounded-xl bg-[#111317] border border-[#21242d]" title="Skip saving items whose title or SKU already exists in Fixpare">
                 <input type="checkbox" id="bulkSkipDuplicatesCheckbox" class="rounded border-obsidian-700 bg-obsidian-900 text-emerald-500 focus:ring-emerald-500" checked>
@@ -526,8 +544,27 @@ a, a *, a:hover, a:hover *, a:focus, a:active, button, button * {
             </div>
           </div>
 
+          <!-- Collection Mapping Progress Banner -->
+          <div id="mapCollectionsProgressBanner" class="hidden flex-col gap-2 p-3.5 rounded-xl bg-[#0c0d10] border border-champagne-500/30">
+            <div class="flex items-center justify-between gap-3 text-xs font-mono">
+              <span class="text-neutral-200 flex items-center gap-2 min-w-0">
+                <span id="mapCollectionsSpinner" class="inline-block animate-spin text-champagne-400 shrink-0">↻</span>
+                <span id="mapCollectionsProgressText" class="truncate">Discovering store collections...</span>
+              </span>
+              <div class="flex items-center gap-3 shrink-0">
+                <span id="mapCollectionsProgressCount" class="text-champagne-400 font-bold">0 / 0</span>
+                <button id="stopMapCollectionsBtn" type="button" onclick="stopCollectionMapping()" class="btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-sans cursor-pointer">
+                  Stop &amp; Keep
+                </button>
+              </div>
+            </div>
+            <div class="w-full bg-[#171920] rounded-full h-1.5 overflow-hidden border border-[#21242d]">
+              <div id="mapCollectionsProgressBar" class="bg-champagne-400 h-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
           <!-- Filter & Selection Bar -->
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-white/[0.06] text-xs">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-2 border-t border-white/[0.06] text-xs">
             <div class="flex items-center gap-3">
               <label class="flex items-center gap-2 cursor-pointer font-mono font-semibold text-neutral-300">
                 <input type="checkbox" id="selectAllBulkCheckbox" onchange="toggleSelectAllBulk(this.checked)" class="rounded border-obsidian-700 bg-obsidian-900 text-emerald-500 focus:ring-emerald-500" checked>
@@ -537,10 +574,15 @@ a, a *, a:hover, a:hover *, a:focus, a:active, button, button * {
               <span id="bulkSelectionStatus" class="font-mono text-emerald-400">0 of 0 Selected</span>
             </div>
 
-            <!-- In-Collection Search Input -->
-            <div class="relative w-full sm:w-72">
-              <input type="text" id="filterCollectionInput" oninput="filterCollectionItems(this.value)" placeholder="Filter by title, model, SKU..." class="luxury-input w-full pl-8 pr-3 py-1.5 rounded-lg text-xs font-sans placeholder-neutral-500">
-              <svg class="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <!-- In-Collection Taxonomy Filter + Search Input -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto">
+              <select id="filterTaxonomySelect" onchange="filterCollectionItems(document.getElementById('filterCollectionInput').value)" class="luxury-input py-1.5 px-2.5 rounded-lg text-xs font-sans cursor-pointer sm:w-52">
+                <option value="">All Categories &amp; Collections</option>
+              </select>
+              <div class="relative w-full sm:w-64">
+                <input type="text" id="filterCollectionInput" oninput="filterCollectionItems(this.value)" placeholder="Filter by title, category, collection, SKU..." class="luxury-input w-full pl-8 pr-3 py-1.5 rounded-lg text-xs font-sans placeholder-neutral-500">
+                <svg class="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              </div>
             </div>
           </div>
         </div>
@@ -554,6 +596,7 @@ a, a *, a:hover, a:hover *, a:focus, a:active, button, button * {
                   <th class="py-3 px-4 w-10 text-center">#</th>
                   <th class="py-3 px-3 w-16">Photo</th>
                   <th class="py-3 px-4">Piece Title &amp; Specification</th>
+                  <th class="py-3 px-4">Category &amp; Collection</th>
                   <th class="py-3 px-4">Price (₹ INR)</th>
                   <th class="py-3 px-4">Variants Matrix</th>
                   <th class="py-3 px-4">Primary SKU</th>
@@ -633,8 +676,8 @@ a, a *, a:hover, a:hover *, a:focus, a:active, button, button * {
                 </div>
               </div>
 
-              <!-- SKU, Price, Compare-At Price, and Category -->
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <!-- SKU, Category & Collection -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <div class="flex items-center justify-between mb-1.5">
                     <label class="text-xs font-semibold text-neutral-300 font-sans" for="fieldSku">Vault SKU</label>
@@ -656,6 +699,23 @@ a, a *, a:hover, a:hover *, a:focus, a:active, button, button * {
                     {% endfor %}
                   </select>
                 </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-neutral-300 mb-1.5 font-sans" for="fieldCollection">Collection / Brand</label>
+                  <select id="fieldCollection" class="luxury-input w-full p-2.5 rounded-xl font-sans text-xs cursor-pointer">
+                    <option value="none">None</option>
+                    {% for col in collections %}
+                      <option value="{{ col.id }}">{{ col.name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+
+              <!-- Scraped Collections & Categories Badges -->
+              <div>
+                <label class="block text-xs font-semibold text-neutral-300 mb-1.5 font-sans" for="fieldCollectionsInput">Scraped Collections / Belongs To</label>
+                <div id="fieldCollectionsPills" class="hidden flex-wrap items-center gap-1.5 mb-2"></div>
+                <input id="fieldCollectionsInput" type="text" class="luxury-input w-full p-2.5 rounded-xl font-sans text-xs text-neutral-200" placeholder="e.g. Vivo, Displays, All Spare Parts (comma-separated)">
               </div>
 
               <!-- Pricing Matrix with Live Rupee Telemetry -->
@@ -1639,6 +1699,28 @@ async function analyzeTargetLink() {
       const curSym = (sample.currency || info.currency) === 'INR' ? '₹' : '$';
       const pVal = sample.price ? `${curSym}${Math.round(sample.price).toLocaleString('en-IN')}` : '₹0';
       document.getElementById('inspectSampleMeta').textContent = `${pVal} • ${sample.variants_count || 1} variants • ${sample.images_count || 0} photos${sample.sku ? ` • SKU ${sample.sku}` : ''}`;
+      const taxBox = document.getElementById('inspectSampleTaxonomy');
+      if (taxBox) {
+        const pills = [];
+        if (sample.category_name) {
+          pills.push(`<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono text-[10px]">Cat: ${escapeHtml(sample.category_name)}</span>`);
+        }
+        const sampleCols = Array.isArray(sample.collections) && sample.collections.length > 0
+          ? sample.collections
+          : (sample.collection_name ? [sample.collection_name] : []);
+        sampleCols.slice(0, 3).forEach(col => {
+          pills.push(`<span class="px-1.5 py-0.5 rounded bg-[#171920] border border-champagne-500/30 text-champagne-300 font-mono text-[10px]">Col: ${escapeHtml(col)}</span>`);
+        });
+        if (pills.length > 0) {
+          taxBox.innerHTML = pills.join('');
+          taxBox.classList.remove('hidden');
+          taxBox.classList.add('flex');
+        } else {
+          taxBox.innerHTML = '';
+          taxBox.classList.add('hidden');
+          taxBox.classList.remove('flex');
+        }
+      }
       if (sampleImg && sample.first_image) {
         sampleImg.src = sample.first_image;
         sampleImg.classList.remove('hidden');
@@ -2164,11 +2246,15 @@ function loadScrapedDataIntoStudio(product, options = {}) {
   document.getElementById('fieldSku').value = product.sku || generateSkuString(product.title);
 
   // Category (match existing or add Auto-Create option for detected category)
-  const applyCategorySelection = (selectEl, suggestedId, suggestedName) => {
+  const applyTaxonomySelection = (selectEl, suggestedId, suggestedName, allowAuto = false) => {
     if (!selectEl) return;
     Array.from(selectEl.options).forEach(opt => {
       if (String(opt.value).startsWith('new:')) opt.remove();
     });
+    if (allowAuto && Array.from(selectEl.options).some(opt => opt.value === 'auto')) {
+      selectEl.value = 'auto';
+      return;
+    }
     if (suggestedId) {
       selectEl.value = String(suggestedId);
     } else if (suggestedName) {
@@ -2186,16 +2272,49 @@ function loadScrapedDataIntoStudio(product, options = {}) {
       }
     }
   };
-  applyCategorySelection(
+  applyTaxonomySelection(
     document.getElementById('fieldCategory'),
     product.suggested_category_id,
-    product.suggested_category_name || product.category_name
+    product.suggested_category_name || product.product_type || product.category_name
   );
+  const detectedCollections = Array.isArray(product.collections)
+    ? product.collections.filter(Boolean)
+    : (product.collection_name ? [product.collection_name] : []);
+  applyTaxonomySelection(
+    document.getElementById('fieldCollection'),
+    product.suggested_collection_id,
+    product.suggested_collection_name || product.collection_name || detectedCollections[0] || ''
+  );
+  const colsInput = document.getElementById('fieldCollectionsInput');
+  if (colsInput) {
+    colsInput.value = detectedCollections.join(', ');
+  }
+  const colsPills = document.getElementById('fieldCollectionsPills');
+  if (colsPills) {
+    if (detectedCollections.length > 0) {
+      colsPills.innerHTML = detectedCollections.map(c =>
+        `<span class="px-2 py-0.5 rounded-full bg-[#171920] border border-champagne-500/30 text-champagne-300 font-mono text-[10px]">${escapeHtml(c)}</span>`
+      ).join('');
+      colsPills.classList.remove('hidden');
+      colsPills.classList.add('flex');
+    } else {
+      colsPills.innerHTML = '';
+      colsPills.classList.add('hidden');
+      colsPills.classList.remove('flex');
+    }
+  }
   if (product.is_collection) {
-    applyCategorySelection(
+    applyTaxonomySelection(
       document.getElementById('bulkCategorySelect'),
       product.suggested_category_id,
-      product.suggested_category_name || product.category_name
+      product.suggested_category_name || product.category_name,
+      true
+    );
+    applyTaxonomySelection(
+      document.getElementById('bulkCollectionSelect'),
+      product.suggested_collection_id,
+      product.suggested_collection_name || product.collection_name,
+      true
     );
   }
 
@@ -2262,6 +2381,7 @@ function loadScrapedDataIntoStudio(product, options = {}) {
       : '';
     document.getElementById('bulkTotalBadge').textContent = `${collectionProducts.length.toLocaleString()} PIECES${pgBadgeSuffix}`;
 
+    populateTaxonomyFilter();
     renderCollectionTable();
     switchCollectionTab('bulk');
   } else if (options && options.preserveCollection && collectionProducts.length > 0) {
@@ -2312,6 +2432,247 @@ function switchCollectionTab(tab) {
   }
 }
 
+let mappingCollectionsCancelled = false;
+
+function stopCollectionMapping() {
+  mappingCollectionsCancelled = true;
+  const stopBtn = document.getElementById('stopMapCollectionsBtn');
+  if (stopBtn) {
+    stopBtn.disabled = true;
+    stopBtn.textContent = 'Stopping...';
+  }
+}
+
+function populateTaxonomyFilter() {
+  const sel = document.getElementById('filterTaxonomySelect');
+  if (!sel) return;
+  const prev = sel.value;
+  const catCounts = new Map();
+  const colCounts = new Map();
+  collectionProducts.forEach(p => {
+    const cat = (p.product_type || p.category_name || '').trim();
+    if (cat) catCounts.set(cat, (catCounts.get(cat) || 0) + 1);
+    const cols = Array.isArray(p.collections) && p.collections.length > 0
+      ? p.collections
+      : (p.collection_name ? [p.collection_name] : []);
+    cols.forEach(c => {
+      const name = String(c || '').trim();
+      if (name) colCounts.set(name, (colCounts.get(name) || 0) + 1);
+    });
+  });
+
+  sel.innerHTML = '<option value="">All Categories &amp; Collections</option>';
+  if (colCounts.size > 0) {
+    const grp = document.createElement('optgroup');
+    grp.label = 'Collections';
+    Array.from(colCounts.entries()).sort((a, b) => b[1] - a[1]).forEach(([name, cnt]) => {
+      const opt = document.createElement('option');
+      opt.value = `col:${name}`;
+      opt.textContent = `${name} (${cnt})`;
+      grp.appendChild(opt);
+    });
+    sel.appendChild(grp);
+  }
+  if (catCounts.size > 0) {
+    const grp = document.createElement('optgroup');
+    grp.label = 'Categories / Types';
+    Array.from(catCounts.entries()).sort((a, b) => b[1] - a[1]).forEach(([name, cnt]) => {
+      const opt = document.createElement('option');
+      opt.value = `cat:${name}`;
+      opt.textContent = `${name} (${cnt})`;
+      grp.appendChild(opt);
+    });
+    sel.appendChild(grp);
+  }
+  if (prev && Array.from(sel.options).some(o => o.value === prev)) {
+    sel.value = prev;
+  }
+}
+
+async function mapStoreCollections() {
+  if (!Array.isArray(collectionProducts) || collectionProducts.length === 0) {
+    showFeedback('Scrape or open a collection batch before mapping store collections.', true);
+    return;
+  }
+  const sourceUrl = (
+    currentProduct?.scraped_source_url
+    || resolveCollectionUrlForCachedItem(currentProduct || {})
+    || document.getElementById('targetUrlInput')?.value.trim()
+    || currentProduct?.source_url
+    || ''
+  ).trim();
+  if (!sourceUrl) {
+    showFeedback('Target store URL is missing. Paste the store URL in the input box above first.', true);
+    return;
+  }
+
+  mappingCollectionsCancelled = false;
+  const btn = document.getElementById('mapCollectionsBtn');
+  const btnText = document.getElementById('mapCollectionsBtnText');
+  const banner = document.getElementById('mapCollectionsProgressBanner');
+  const spinner = document.getElementById('mapCollectionsSpinner');
+  const progressText = document.getElementById('mapCollectionsProgressText');
+  const progressCount = document.getElementById('mapCollectionsProgressCount');
+  const progressBar = document.getElementById('mapCollectionsProgressBar');
+  const stopBtn = document.getElementById('stopMapCollectionsBtn');
+
+  if (btn) btn.disabled = true;
+  if (btnText) btnText.textContent = 'Mapping...';
+  if (banner) {
+    banner.classList.remove('hidden');
+    banner.classList.add('flex');
+  }
+  if (spinner) {
+    spinner.textContent = '↻';
+    spinner.className = 'inline-block animate-spin text-champagne-400 shrink-0';
+  }
+  if (stopBtn) {
+    stopBtn.disabled = false;
+    stopBtn.textContent = 'Stop & Keep';
+  }
+  if (progressText) progressText.textContent = 'Discovering store collections (/collections.json)...';
+  if (progressCount) progressCount.textContent = '...';
+  if (progressBar) progressBar.style.width = '0%';
+
+  const csrfToken = getCsrfToken();
+
+  try {
+    // 1. Discover all public Shopify collections
+    const colsRes = await fetch('/admin/catalog/product/api/scrape-collections/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+      body: JSON.stringify({ url: sourceUrl })
+    });
+    const colsData = await parseApiResponseSafe(colsRes);
+    if (!colsRes.ok || !colsData || colsData.status !== 'ok') {
+      throw new Error((colsData && colsData.message) || 'Could not discover collections from this store.');
+    }
+
+    const storeCollections = Array.isArray(colsData.collections) ? colsData.collections : [];
+    const origin = colsData.origin || sourceUrl;
+    if (storeCollections.length === 0) {
+      showFeedback('No specific public collections found on this store.', false);
+      return;
+    }
+
+    // Build fast lookup maps for loaded products by id and handle
+    const byId = new Map();
+    const byHandle = new Map();
+    collectionProducts.forEach((p, idx) => {
+      if (p.id != null) byId.set(String(p.id), idx);
+      if (p.handle) byHandle.set(String(p.handle).toLowerCase(), idx);
+    });
+
+    let matchedLinksCount = 0;
+    let mappedCollectionsCount = 0;
+    let rateLimitHits = 0;
+
+    for (let cIdx = 0; cIdx < storeCollections.length && !mappingCollectionsCancelled; cIdx++) {
+      const col = storeCollections[cIdx];
+      const pct = Math.round(((cIdx + 1) / storeCollections.length) * 100);
+      if (progressText) progressText.textContent = `Scanning "${col.title}" (${matchedLinksCount.toLocaleString()} product links tagged)...`;
+      if (progressCount) progressCount.textContent = `${cIdx + 1} / ${storeCollections.length}`;
+      if (progressBar) progressBar.style.width = `${pct}%`;
+
+      let page = 1;
+      let hasMore = true;
+      while (hasMore && !mappingCollectionsCancelled && page <= 40) {
+        if (cIdx > 0 || page > 1) {
+          await new Promise(r => setTimeout(r, 350));
+        }
+        if (mappingCollectionsCancelled) break;
+
+        let memData = null;
+        let retryWait = 2500;
+        for (let attempt = 0; attempt < 3 && !mappingCollectionsCancelled; attempt++) {
+          const memRes = await fetch('/admin/catalog/product/api/scrape-collection-members/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+            body: JSON.stringify({ origin, handle: col.handle, page, limit: 250 })
+          });
+          memData = await parseApiResponseSafe(memRes);
+          if (memRes.ok && memData && memData.status === 'ok') break;
+          if (memRes.status === 429 && attempt < 2) {
+            rateLimitHits++;
+            if (progressText) progressText.textContent = `Rate-limited on "${col.title}", retrying in ${(retryWait / 1000).toFixed(1)}s...`;
+            await new Promise(r => setTimeout(r, retryWait));
+            retryWait *= 2;
+            continue;
+          }
+          memData = null;
+          break;
+        }
+        if (!memData) break;
+
+        const matchedIndices = new Set();
+        (memData.product_ids || []).forEach(pid => {
+          const idx = byId.get(String(pid));
+          if (idx !== undefined) matchedIndices.add(idx);
+        });
+        (memData.product_handles || []).forEach(h => {
+          const idx = byHandle.get(String(h).toLowerCase());
+          if (idx !== undefined) matchedIndices.add(idx);
+        });
+
+        matchedIndices.forEach(idx => {
+          const prod = collectionProducts[idx];
+          if (!prod) return;
+          if (!Array.isArray(prod.collections)) prod.collections = [];
+          if (!Array.isArray(prod.collection_handles)) prod.collection_handles = [];
+          if (!prod.collection_handles.includes(col.handle)) {
+            prod.collection_handles.push(col.handle);
+            prod.collections.push(col.title);
+            matchedLinksCount++;
+          }
+          if (!prod.collection_name) {
+            prod.collection_name = col.title;
+          }
+        });
+
+        hasMore = Boolean(memData.has_more);
+        page = memData.next_page || (page + 1);
+      }
+      mappedCollectionsCount++;
+    }
+
+    // Re-render table & filter dropdown
+    populateTaxonomyFilter();
+    renderCollectionTable(document.getElementById('filterCollectionInput')?.value || '');
+
+    // Persist enriched products to IndexedDB and server cache so user never loses mapped collections
+    if (currentProduct && Array.isArray(collectionProducts) && collectionProducts.length > 0) {
+      currentProduct.collection_products = collectionProducts;
+      if (currentProduct.cache_batch_key) {
+        saveBatchToIdb(currentProduct.cache_batch_key, collectionProducts);
+      }
+      mergeLinkProductsIntoIdb(sourceUrl, collectionProducts);
+      saveBatchToServerCache(currentProduct);
+    }
+
+    const taggedProductsCount = collectionProducts.filter(p => (Array.isArray(p.collections) && p.collections.length > 0) || p.collection_name).length;
+    if (spinner) {
+      spinner.textContent = '✓';
+      spinner.className = 'inline-block text-emerald-400 font-bold shrink-0';
+    }
+    if (progressText) {
+      progressText.textContent = `${mappingCollectionsCancelled ? 'Paused' : 'Done'}: ${taggedProductsCount.toLocaleString()} / ${collectionProducts.length.toLocaleString()} products tagged across ${mappedCollectionsCount} collections!`;
+    }
+    showFeedback(
+      `${mappingCollectionsCancelled ? 'Collection mapping paused — kept results!' : 'Collections mapped!'} Tagged ${taggedProductsCount.toLocaleString()} products (${matchedLinksCount.toLocaleString()} collection links) across ${mappedCollectionsCount} collection(s)${rateLimitHits > 0 ? ` (${rateLimitHits} rate-limit pauses handled)` : ''}.`
+    );
+  } catch (err) {
+    if (spinner) {
+      spinner.textContent = '✕';
+      spinner.className = 'inline-block text-rose-400 font-bold shrink-0';
+    }
+    if (progressText) progressText.textContent = `Mapping failed: ${err.message}`;
+    showFeedback(`Collection mapping error: ${err.message}`, true);
+  } finally {
+    if (btn) btn.disabled = false;
+    if (btnText) btnText.textContent = 'Map Collections';
+  }
+}
+
 // Render Collection Table (paginated at 100 items/page with lazy variant rendering)
 function renderCollectionTable(filterText = '') {
   const tbody = document.getElementById('collectionTableBody');
@@ -2320,8 +2681,29 @@ function renderCollectionTable(filterText = '') {
   tbody.innerHTML = '';
 
   const q = (filterText || '').toLowerCase().trim();
+  const taxFilter = (document.getElementById('filterTaxonomySelect')?.value || '').trim();
   const filtered = collectionProducts.map((p, idx) => ({ ...p, origIndex: idx }))
-    .filter(p => !q || (p.title || '').toLowerCase().includes(q) || (p.sku || '').toLowerCase().includes(q) || (p.handle || '').toLowerCase().includes(q));
+    .filter(p => {
+      if (taxFilter.startsWith('col:')) {
+        const wantCol = taxFilter.slice(4).toLowerCase();
+        const pCols = Array.isArray(p.collections) ? p.collections : (p.collection_name ? [p.collection_name] : []);
+        if (!pCols.some(c => String(c || '').toLowerCase() === wantCol)) return false;
+      } else if (taxFilter.startsWith('cat:')) {
+        const wantCat = taxFilter.slice(4).toLowerCase();
+        const pCat = (p.product_type || p.category_name || '').trim().toLowerCase();
+        if (pCat !== wantCat) return false;
+      }
+      if (!q) return true;
+      const colsText = Array.isArray(p.collections) ? p.collections.join(' ').toLowerCase() : (p.collection_name || '').toLowerCase();
+      const catText = `${p.category_name || ''} ${p.product_type || ''}`.toLowerCase();
+      const tagsText = Array.isArray(p.tags) ? p.tags.join(' ').toLowerCase() : String(p.tags || '').toLowerCase();
+      return (p.title || '').toLowerCase().includes(q)
+        || (p.sku || '').toLowerCase().includes(q)
+        || (p.handle || '').toLowerCase().includes(q)
+        || colsText.includes(q)
+        || catText.includes(q)
+        || tagsText.includes(q);
+    });
 
   document.getElementById('bulkSelectionStatus').textContent = `${selectedBulkIndices.size.toLocaleString()} of ${collectionProducts.length.toLocaleString()} Selected`;
   document.getElementById('bulkSelectedCount').textContent = selectedBulkIndices.size.toLocaleString();
@@ -2332,7 +2714,7 @@ function renderCollectionTable(filterText = '') {
       pagBar.classList.add('hidden');
       pagBar.classList.remove('flex');
     }
-    tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-neutral-500 font-sans text-xs">No pieces found matching "${escapeHtml(filterText)}"</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-neutral-500 font-sans text-xs">No pieces found matching filter</td></tr>`;
     return;
   }
 
@@ -2393,6 +2775,19 @@ function renderCollectionTable(filterText = '') {
     const skuHtml = activeFields.sku ? escapeHtml(p.sku || 'LCK-SCR') : '<span class="text-neutral-500 text-[10px]">Auto-Gen</span>';
     const imgBadge = !activeFields.images ? 'opacity-30 grayscale' : '';
 
+    const catLabel = (p.product_type || p.category_name || '').trim();
+    const pCols = Array.isArray(p.collections) && p.collections.length > 0
+      ? p.collections
+      : (p.collection_name ? [p.collection_name] : []);
+    const taxHtml = activeFields.brand_category
+      ? `<div class="flex flex-col gap-1 min-w-[140px] max-w-[230px]">
+           ${catLabel ? `<span class="inline-flex w-fit items-center px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 font-mono text-[10px] truncate max-w-full" title="Category: ${escapeHtml(catLabel)}">${escapeHtml(catLabel)}</span>` : ''}
+           ${pCols.length > 0
+             ? `<div class="flex flex-wrap gap-1">${pCols.slice(0, 2).map(c => `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-[#171920] border border-champagne-500/25 text-champagne-300 font-mono text-[10px] truncate max-w-[180px]" title="Collection: ${escapeHtml(c)}">${escapeHtml(c)}</span>`).join('')}${pCols.length > 2 ? `<span class="font-mono text-[10px] text-neutral-400" title="${escapeHtml(pCols.slice(2).join(', '))}">+${pCols.length - 2}</span>` : ''}</div>`
+             : `<span class="font-mono text-[10px] text-neutral-500">Unmapped</span>`}
+         </div>`
+      : `<span class="font-mono text-[10px] text-neutral-500">Excluded</span>`;
+
     const tr = document.createElement('tr');
     tr.id = `bulk-row-${idx}`;
     tr.className = `hover:bg-[#111317]/80 transition-colors ${isSelected ? 'bg-emerald-500/[0.04]' : ''}`;
@@ -2403,10 +2798,11 @@ function renderCollectionTable(filterText = '') {
       <td class="py-3 px-3">
         <img src="${escapeHtml(thumb)}" alt="" class="w-11 h-11 rounded-lg object-cover bg-obsidian-900 border border-[#21242d] ${imgBadge}" onerror="this.src='https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=200&q=80'">
       </td>
-      <td class="py-3 px-4 min-w-[240px]">
+      <td class="py-3 px-4 min-w-[220px]">
         <div class="font-semibold text-white font-sans text-xs hover:text-emerald-400 transition-colors cursor-pointer" onclick="inspectSinglePiece(${idx})">${escapeHtml(p.title)}</div>
         <div class="text-[10px] text-neutral-400 font-sans mt-0.5">${activeFields.brand_category ? escapeHtml(p.brand || 'Boutique Import') : 'Auto-Detect Off'} • <span class="font-mono text-neutral-500">${escapeHtml(p.handle || '')}</span></div>
       </td>
+      <td class="py-3 px-4 align-middle">${taxHtml}</td>
       <td class="py-3 px-4 whitespace-nowrap">${priceHtml}</td>
       <td class="py-3 px-4 whitespace-nowrap">${variantHtml}</td>
       <td class="py-3 px-4 whitespace-nowrap font-mono text-xs text-neutral-300">${skuHtml}</td>
@@ -2442,7 +2838,7 @@ function toggleVariantsDropdown(idx) {
     if (p) {
       const varCount = p.variants ? p.variants.length : 1;
       row.innerHTML = `
-        <td colspan="7" class="p-3 pl-16">
+        <td colspan="8" class="p-3 pl-16">
           <div class="p-3.5 rounded-xl bg-[#111317] border border-[#21242d] flex flex-col gap-2.5">
             <div class="flex items-center justify-between text-[11px] font-sans font-semibold text-neutral-300">
               <span>Detected Variant Specifications for "${escapeHtml(p.title)}":</span>
@@ -2530,6 +2926,7 @@ async function executeBulkImport() {
   }
 
   const categoryId = document.getElementById('bulkCategorySelect').value;
+  const collectionId = document.getElementById('bulkCollectionSelect')?.value || 'auto';
   const skipExisting = document.getElementById('bulkSkipDuplicatesCheckbox')?.checked ?? true;
   const importFields = getSelectedImportFields();
   const progressContainer = document.getElementById('bulkProgressContainer');
@@ -2559,6 +2956,8 @@ async function executeBulkImport() {
   const batchSize = 25;
   let importedTotal = 0;
   let skippedTotal = 0;
+  const assignedCategories = new Set();
+  const assignedCollections = new Set();
   const csrfToken = getCsrfToken();
 
   try {
@@ -2575,6 +2974,7 @@ async function executeBulkImport() {
         body: JSON.stringify({
           items: batch,
           category_id: categoryId,
+          collection_id: collectionId,
           skip_existing: skipExisting,
           import_fields: importFields
         })
@@ -2584,6 +2984,12 @@ async function executeBulkImport() {
       if (res.ok && data.status === 'ok') {
         importedTotal += (typeof data.imported_count === 'number') ? data.imported_count : batch.length;
         skippedTotal += (typeof data.skipped_count === 'number') ? data.skipped_count : 0;
+        if (Array.isArray(data.products)) {
+          data.products.forEach(pr => {
+            if (pr.category_name) assignedCategories.add(pr.category_name);
+            if (pr.collection_name) assignedCollections.add(pr.collection_name);
+          });
+        }
         const processedTotal = Math.min(selected.length, importedTotal + skippedTotal);
         const pct = Math.round((processedTotal / selected.length) * 100);
         progressBar.style.width = `${pct}%`;
@@ -2605,8 +3011,11 @@ async function executeBulkImport() {
       progressSpinner.className = 'inline-block text-emerald-400 font-bold';
     }
     const skipSummary = skippedTotal > 0 ? ` (${skippedTotal.toLocaleString()} duplicate(s) skipped)` : '';
-    progressTitle.textContent = `Import complete: ${importedTotal.toLocaleString()} pieces added to catalog${skipSummary}.`;
-    showFeedback(`Bulk Import Complete: ${importedTotal.toLocaleString()} pieces saved into Fixpare${skipSummary}!`);
+    const taxSummary = (assignedCategories.size > 0 || assignedCollections.size > 0)
+      ? ` across ${assignedCategories.size} categor${assignedCategories.size === 1 ? 'y' : 'ies'}${assignedCollections.size > 0 ? ` & ${assignedCollections.size} collection${assignedCollections.size === 1 ? '' : 's'}` : ''}`
+      : '';
+    progressTitle.textContent = `Import complete: ${importedTotal.toLocaleString()} pieces added${taxSummary}${skipSummary}.`;
+    showFeedback(`Bulk Import Complete: ${importedTotal.toLocaleString()} pieces saved into Fixpare${taxSummary}${skipSummary}!`);
 
     // Mark scraped pages from this run as saved/imported in checkpoint & server cache
     if (lastScrapedRunMeta && lastScrapedRunMeta.url && lastScrapedRunMeta.pages?.length > 0) {
@@ -2885,6 +3294,11 @@ async function handleImportToVault() {
   const price = parseFloat(document.getElementById('fieldPrice').value) || 0;
   const comparePrice = parseFloat(document.getElementById('fieldComparePrice').value) || null;
   const categoryId = document.getElementById('fieldCategory').value;
+  const collectionId = document.getElementById('fieldCollection')?.value || 'none';
+  const collectionsInputVal = (document.getElementById('fieldCollectionsInput')?.value || '').trim();
+  const parsedCollections = collectionsInputVal
+    ? collectionsInputVal.split(',').map(s => s.trim()).filter(Boolean)
+    : [];
   const description = document.getElementById('fieldDescription').value;
   const metal = document.getElementById('fieldMetal').value;
   const gemstone = document.getElementById('fieldGemstone').value;
@@ -2906,6 +3320,10 @@ async function handleImportToVault() {
     ? String(categoryId).slice(4)
     : (currentProduct?.suggested_category_name || currentProduct?.category_name || '');
 
+  const resolvedCollectionName = String(collectionId || '').startsWith('new:')
+    ? String(collectionId).slice(4)
+    : (parsedCollections[0] || currentProduct?.suggested_collection_name || currentProduct?.collection_name || '');
+
   const importPayload = {
     title: title,
     sku: sku,
@@ -2914,6 +3332,9 @@ async function handleImportToVault() {
     currency: (currentProduct && currentProduct.currency) ? currentProduct.currency : 'USD',
     category: categoryId,
     category_name: resolvedCategoryName,
+    collection: collectionId,
+    collection_name: resolvedCollectionName,
+    collections: parsedCollections,
     is_jewelry: isJewelry,
     description: description,
     karat_metal: metal !== undefined && metal !== '' ? metal : (isJewelry ? 'OEM Service Pack' : resolvedCategoryName || 'Standard'),

@@ -503,6 +503,8 @@ class ProductAdmin(admin.ModelAdmin):
         custom_urls = [
             path('scrape/', self.admin_site.admin_view(self.scrape_view), name='catalog_product_scrape'),
             path('api/scrape-inspect/', self.admin_site.admin_view(self.api_scrape_inspect_view), name='catalog_product_api_scrape_inspect'),
+            path('api/scrape-collections/', self.admin_site.admin_view(self.api_scrape_collections_view), name='catalog_product_api_scrape_collections'),
+            path('api/scrape-collection-members/', self.admin_site.admin_view(self.api_scrape_collection_members_view), name='catalog_product_api_scrape_collection_members'),
             path('api/scrape/', self.admin_site.admin_view(self.api_scrape_view), name='catalog_product_api_scrape'),
             path('api/import-scraped/', self.admin_site.admin_view(self.api_import_scraped_view), name='catalog_product_api_import_scraped'),
             path('api/bulk-import-scraped/', self.admin_site.admin_view(self.api_bulk_import_scraped_view), name='catalog_product_api_bulk_import_scraped'),
@@ -528,12 +530,14 @@ class ProductAdmin(admin.ModelAdmin):
             total_orders = 4
 
         categories = Category.objects.all()
+        collections = Collection.objects.all().order_by('name')
         total_products = Product.objects.count()
 
         context = {
             'title': 'E-Commerce Product Scraper',
             'active_nav': 'scrape',
             'categories': categories,
+            'collections': collections,
             'total_products': total_products,
             'total_orders': total_orders,
             'is_scraper': True,
@@ -559,6 +563,58 @@ class ProductAdmin(admin.ModelAdmin):
                     'message': (info or {}).get('error', 'Unable to inspect link.'),
                 }, status=status_code)
             return JsonResponse({'status': 'ok', 'inspection': info})
+        except Exception as e:
+            return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+
+    def api_scrape_collections_view(self, request):
+        if request.method != 'POST':
+            return JsonResponse({'status': 'error', 'message': 'POST required'}, status=405)
+        try:
+            data = json.loads(request.body.decode('utf-8')) if request.content_type == 'application/json' else request.POST
+            url = (data.get('url') or '').strip()
+            include_generic = bool(data.get('include_generic', False))
+            from .scraper import fetch_shopify_store_collections
+            res = fetch_shopify_store_collections(url, include_generic=include_generic)
+            if not res or not res.get('success'):
+                status_code = 429 if res and res.get('http_status') == 429 else 400
+                return JsonResponse({
+                    'status': 'error',
+                    'retryable': bool(res and res.get('retryable')),
+                    'http_status': res.get('http_status') if res else None,
+                    'message': (res or {}).get('error', 'Could not discover collections for this store.'),
+                }, status=status_code)
+            return JsonResponse({
+                'status': 'ok',
+                'origin': res.get('origin'),
+                'total_collections': res.get('total_collections', 0),
+                'collections': res.get('collections', []),
+            })
+        except Exception as e:
+            return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+
+    def api_scrape_collection_members_view(self, request):
+        if request.method != 'POST':
+            return JsonResponse({'status': 'error', 'message': 'POST required'}, status=405)
+        try:
+            data = json.loads(request.body.decode('utf-8')) if request.content_type == 'application/json' else request.POST
+            origin_url = (data.get('origin') or data.get('url') or '').strip()
+            collection_handle = (data.get('handle') or '').strip()
+            page = data.get('page', 1)
+            limit = data.get('limit', 250)
+            from .scraper import fetch_shopify_collection_member_ids
+            res = fetch_shopify_collection_member_ids(origin_url, collection_handle, page=page, limit=limit)
+            if not res or not res.get('success'):
+                status_code = 429 if res and res.get('http_status') == 429 else 400
+                return JsonResponse({
+                    'status': 'error',
+                    'retryable': bool(res and res.get('retryable')),
+                    'http_status': res.get('http_status') if res else None,
+                    'message': (res or {}).get('error', 'Could not fetch collection members.'),
+                }, status=status_code)
+            return JsonResponse({
+                'status': 'ok',
+                **res,
+            })
         except Exception as e:
             return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
 
@@ -648,6 +704,21 @@ class ProductAdmin(admin.ModelAdmin):
             scraped['suggested_category_name'] = matched_cat.name if matched_cat else cat_name
             scraped['is_new_category'] = matched_cat is None
 
+            # Best match collection / device brand based on scraped collection metadata
+            col_name = (scraped.get('collection_name') or '').strip()
+            if not col_name and isinstance(scraped.get('collections'), list) and scraped['collections']:
+                col_name = str(scraped['collections'][0] or '').strip()
+            matched_col = None
+            if col_name:
+                col_slug = slugify(col_name)[:140]
+                matched_col = (
+                    Collection.objects.filter(slug__iexact=col_slug).first()
+                    or Collection.objects.filter(name__iexact=col_name[:120]).first()
+                )
+            scraped['suggested_collection_id'] = matched_col.id if matched_col else None
+            scraped['suggested_collection_name'] = matched_col.name if matched_col else col_name
+            scraped['is_new_collection'] = bool(col_name) and (matched_col is None)
+
             return JsonResponse({
                 'status': 'ok',
                 'product': scraped
@@ -657,7 +728,9 @@ class ProductAdmin(admin.ModelAdmin):
 
     def _resolve_or_create_category(self, raw_category, fallback_name=None):
         raw_str = str(raw_category or '').strip()
-        if raw_str.startswith('new:'):
+        if raw_str.lower() == 'auto':
+            cat_name = (fallback_name or '').strip()
+        elif raw_str.startswith('new:'):
             cat_name = raw_str[4:].strip() or (fallback_name or 'General Merchandise')
         elif raw_str.isdigit():
             found = Category.objects.filter(id=int(raw_str)).first()
@@ -682,6 +755,40 @@ class ProductAdmin(admin.ModelAdmin):
             return cat_obj
 
         return Category.objects.first()
+
+    def _resolve_or_create_collection(self, raw_collection, fallback_name=None):
+        raw_str = str(raw_collection or '').strip()
+        if raw_str.lower() == 'none':
+            return None
+        if raw_str.lower() == 'auto':
+            col_name = (fallback_name or '').strip()
+        elif raw_str.startswith('new:'):
+            col_name = raw_str[4:].strip() or (fallback_name or '').strip()
+        elif raw_str.isdigit():
+            found = Collection.objects.filter(id=int(raw_str)).first()
+            if found:
+                return found
+            col_name = (fallback_name or '').strip()
+        else:
+            col_name = raw_str or (fallback_name or '').strip()
+
+        if not col_name:
+            return None
+
+        col_slug = slugify(col_name)[:140]
+        if not col_slug:
+            return None
+        existing = (
+            Collection.objects.filter(slug__iexact=col_slug).first()
+            or Collection.objects.filter(name__iexact=col_name[:120]).first()
+        )
+        if existing:
+            return existing
+        col_obj, _ = Collection.objects.get_or_create(
+            slug=col_slug,
+            defaults={'name': col_name[:120], 'is_active': True}
+        )
+        return col_obj
 
     def api_import_scraped_view(self, request):
         if request.method != 'POST':
@@ -726,6 +833,13 @@ class ProductAdmin(admin.ModelAdmin):
                 data.get('category'),
                 fallback_name=data.get('category_name')
             )
+            raw_col_fallback = (data.get('collection_name') or '').strip()
+            if not raw_col_fallback and isinstance(data.get('collections'), list) and data['collections']:
+                raw_col_fallback = str(data['collections'][0] or '').strip()
+            collection = self._resolve_or_create_collection(
+                data.get('collection'),
+                fallback_name=raw_col_fallback
+            )
 
             sku = (data.get('sku') or '').strip()
             if not sku:
@@ -762,6 +876,7 @@ class ProductAdmin(admin.ModelAdmin):
             product = Product.objects.create(
                 title=title,
                 category=category,
+                collection=collection,
                 price=price,
                 compare_at_price=compare_price,
                 inventory=inventory,
@@ -834,9 +949,13 @@ class ProductAdmin(admin.ModelAdmin):
             if not items:
                 return JsonResponse({'status': 'error', 'message': 'No products provided for bulk import.'}, status=400)
 
-            raw_category_id = data.get('category_id')
+            raw_category_id = str(data.get('category_id') or '').strip()
+            is_auto_category = (not raw_category_id) or raw_category_id.lower() == 'auto'
+            raw_collection_id = str(data.get('collection_id') if data.get('collection_id') is not None else 'auto').strip()
+            is_auto_collection = raw_collection_id.lower() == 'auto'
             fallback_bulk_cat_name = data.get('category_name') or (items[0].get('category_name') if isinstance(items[0], dict) else None)
-            target_category = self._resolve_or_create_category(raw_category_id, fallback_name=fallback_bulk_cat_name)
+            target_category = None if is_auto_category else self._resolve_or_create_category(raw_category_id, fallback_name=fallback_bulk_cat_name)
+            target_collection = None if (is_auto_collection or raw_collection_id.lower() in ('', 'none')) else self._resolve_or_create_collection(raw_collection_id, fallback_name=data.get('collection_name'))
             skip_existing = data.get('skip_existing', True)
             if isinstance(skip_existing, str):
                 skip_existing = skip_existing.strip().lower() in ('1', 'true', 'yes', 'on')
@@ -848,6 +967,10 @@ class ProductAdmin(admin.ModelAdmin):
                 return bool(import_fields[name])
 
             silver_mat = None
+            category_cache = {}
+            collection_cache = {}
+            used_categories = set()
+            used_collections = set()
 
             created_products = []
             skipped_count = 0
@@ -870,9 +993,37 @@ class ProductAdmin(admin.ModelAdmin):
                         skipped_count += 1
                         continue
 
-                item_cat = target_category
-                if _field_on('brand_category', True) and not raw_category_id and item.get('category_name'):
-                    item_cat = self._resolve_or_create_category(None, fallback_name=item.get('category_name'))
+                if is_auto_category and _field_on('brand_category', True):
+                    cat_hint = (item.get('product_type') or item.get('category_name') or fallback_bulk_cat_name or '').strip()
+                    cat_key = cat_hint.lower()
+                    if cat_key in category_cache:
+                        item_cat = category_cache[cat_key]
+                    else:
+                        item_cat = self._resolve_or_create_category('auto', fallback_name=cat_hint)
+                        category_cache[cat_key] = item_cat
+                else:
+                    item_cat = target_category or self._resolve_or_create_category(None, fallback_name=fallback_bulk_cat_name)
+
+                if is_auto_collection and _field_on('brand_category', True):
+                    col_hint = (item.get('collection_name') or '').strip()
+                    if not col_hint and isinstance(item.get('collections'), list) and item['collections']:
+                        col_hint = str(item['collections'][0] or '').strip()
+                    if col_hint:
+                        col_key = col_hint.lower()
+                        if col_key in collection_cache:
+                            item_col = collection_cache[col_key]
+                        else:
+                            item_col = self._resolve_or_create_collection('auto', fallback_name=col_hint)
+                            collection_cache[col_key] = item_col
+                    else:
+                        item_col = None
+                else:
+                    item_col = target_collection
+
+                if item_cat:
+                    used_categories.add(item_cat.name)
+                if item_col:
+                    used_collections.add(item_col.name)
 
                 # Unique SKU check
                 base_sku = sku
@@ -929,6 +1080,7 @@ class ProductAdmin(admin.ModelAdmin):
                 product = Product.objects.create(
                     title=title,
                     category=item_cat,
+                    collection=item_col,
                     price=price,
                     compare_at_price=comp,
                     inventory=25,
@@ -977,6 +1129,8 @@ class ProductAdmin(admin.ModelAdmin):
                     'title': product.title,
                     'sku': product.sku,
                     'price': float(product.price),
+                    'category_name': item_cat.name if item_cat else '',
+                    'collection_name': item_col.name if item_col else '',
                     'edit_url': f'/admin/catalog/product/{product.id}/change/'
                 })
 
@@ -984,8 +1138,10 @@ class ProductAdmin(admin.ModelAdmin):
                 'status': 'ok',
                 'imported_count': len(created_products),
                 'skipped_count': skipped_count,
+                'categories_count': len(used_categories),
+                'collections_count': len(used_collections),
                 'total_products': Product.objects.count(),
-                'message': f"Imported {len(created_products)} new pieces ({skipped_count} duplicates skipped).",
+                'message': f"Imported {len(created_products)} new pieces across {len(used_categories)} categor(ies) & {len(used_collections)} collection(s) ({skipped_count} duplicates skipped).",
                 'products': created_products
             })
         except Exception as e:
@@ -1253,6 +1409,7 @@ class ProductAdmin(admin.ModelAdmin):
             product = Product.objects.create(
                 title=title,
                 category=category,
+                collection=collection,
                 price=price,
                 compare_at_price=compare_price,
                 inventory=inventory,

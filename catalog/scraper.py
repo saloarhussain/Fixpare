@@ -105,6 +105,7 @@ class FastMetaHTMLParser(HTMLParser):
     - <meta> tags (og:*, twitter:*, product:*, description)
     - <script type="application/ld+json"> blocks
     - <img> tags with src, data-src, srcset
+    - Breadcrumb navigation labels (categories/collections)
     """
     def __init__(self):
         super().__init__()
@@ -117,9 +118,28 @@ class FastMetaHTMLParser(HTMLParser):
         self.in_json_ld = False
         self.current_json_ld = []
         self.images = []
+        self.breadcrumbs = []
+        self._breadcrumb_depth = 0
+        self._in_breadcrumb_link = False
+        self._current_breadcrumb = []
 
     def handle_starttag(self, tag, attrs):
         attr_dict = {k.lower(): v for k, v in attrs if v is not None}
+
+        if self._breadcrumb_depth > 0:
+            self._breadcrumb_depth += 1
+            if tag == 'a':
+                self._in_breadcrumb_link = True
+                self._current_breadcrumb = []
+        else:
+            cls = (attr_dict.get('class') or '').lower()
+            aria = (attr_dict.get('aria-label') or '').lower()
+            role = (attr_dict.get('role') or '').lower()
+            if (tag in ('nav', 'ol', 'ul', 'div') and (
+                'breadcrumb' in aria or re.search(r'\bbreadcrumbs?\b', cls)
+                or (role == 'navigation' and 'crumb' in aria)
+            )):
+                self._breadcrumb_depth = 1
 
         if tag == 'title' and not self.title:
             self.in_title = True
@@ -162,6 +182,15 @@ class FastMetaHTMLParser(HTMLParser):
             if raw:
                 self.json_ld_scripts.append(raw)
 
+        if self._breadcrumb_depth > 0:
+            if tag == 'a' and self._in_breadcrumb_link:
+                self._in_breadcrumb_link = False
+                label = re.sub(r'\s+', ' ', ''.join(self._current_breadcrumb)).strip()
+                if label:
+                    self.breadcrumbs.append(label)
+                self._current_breadcrumb = []
+            self._breadcrumb_depth = max(0, self._breadcrumb_depth - 1)
+
     def handle_data(self, data):
         if self.in_title:
             self.title += data
@@ -169,6 +198,8 @@ class FastMetaHTMLParser(HTMLParser):
             self.h1 += data
         elif self.in_json_ld:
             self.current_json_ld.append(data)
+        if self._in_breadcrumb_link and data:
+            self._current_breadcrumb.append(data)
 
 
 def clean_price(val):
@@ -375,6 +406,152 @@ def infer_product_classification(
         'material_secondary': material_secondary,
         'spec_primary_label': spec_primary_label,
         'spec_secondary_label': spec_secondary_label,
+    }
+
+
+GENERIC_COLLECTION_HANDLES = {
+    'all', 'all-products', 'frontpage', 'home', 'shop', 'shop-all', 'products',
+    'catalog', 'catalogue', 'store', 'collection', 'pasted-collection',
+    'shopify-csv-export', 'featured', 'featured-products', 'best-sellers',
+    'bestsellers', 'new-arrivals',
+}
+
+GENERIC_BREADCRUMB_LABELS = {
+    'home', 'shop', 'store', 'all', 'all products', 'products', 'catalog',
+    'catalogue', 'collections', 'categories', 'frontpage',
+}
+
+
+def _slug_handle(name):
+    return re.sub(r'[^a-z0-9]+', '-', str(name or '').lower()).strip('-')
+
+
+def _clean_breadcrumb_items(raw_items, product_title=''):
+    """Deduplicates and removes generic nav labels & the product's own title from breadcrumbs."""
+    title_norm = re.sub(r'\s+', ' ', str(product_title or '')).strip().lower()
+    cleaned = []
+    seen = set()
+    for item in (raw_items or []):
+        label = re.sub(r'\s+', ' ', str(item or '')).strip()
+        if not label:
+            continue
+        low = label.lower()
+        if low in GENERIC_BREADCRUMB_LABELS:
+            continue
+        if title_norm and (low == title_norm or (len(title_norm) > 8 and title_norm in low)):
+            continue
+        if low in seen:
+            continue
+        seen.add(low)
+        cleaned.append(label)
+    return cleaned
+
+
+def _extract_json_ld_breadcrumbs(scripts_list):
+    """Extracts breadcrumb label names from Schema.org BreadcrumbList JSON-LD blocks."""
+    labels = []
+    for raw in (scripts_list or []):
+        try:
+            data = json.loads(raw)
+        except Exception:
+            continue
+        nodes = data if isinstance(data, list) else (
+            data.get('@graph', []) if isinstance(data, dict) and isinstance(data.get('@graph'), list) else [data]
+        )
+        for node in nodes:
+            if not isinstance(node, dict):
+                continue
+            if node.get('@type') == 'BreadcrumbList' and isinstance(node.get('itemListElement'), list):
+                sorted_els = sorted(
+                    [el for el in node['itemListElement'] if isinstance(el, dict)],
+                    key=lambda el: el.get('position') if isinstance(el.get('position'), (int, float)) else 999,
+                )
+                for el in sorted_els:
+                    item_obj = el.get('item')
+                    name = el.get('name') or (item_obj.get('name') if isinstance(item_obj, dict) else '')
+                    if name:
+                        labels.append(str(name).strip())
+    return labels
+
+
+def _is_generic_collection(handle='', title=''):
+    h = _slug_handle(handle or title)
+    return (not h) or (h in GENERIC_COLLECTION_HANDLES)
+
+
+def _derive_taxonomy_fields(
+    product_type='',
+    category_name='',
+    collections=None,
+    collection_handles=None,
+    breadcrumbs=None,
+    brand='',
+    source_collection_title='',
+    source_collection_handle='',
+):
+    """Builds standardized category/collection metadata attached to every scraped product."""
+    col_titles = []
+    col_handles = []
+    seen_handles = set()
+
+    def _add_col(title_val, handle_val=''):
+        t = re.sub(r'\s+', ' ', str(title_val or '')).strip()
+        h = _slug_handle(handle_val or t)
+        if not t and h:
+            t = h.replace('-', ' ').title()
+        if not t or not h:
+            return
+        if h in seen_handles:
+            return
+        seen_handles.add(h)
+        col_titles.append(t)
+        col_handles.append(h)
+
+    if isinstance(collections, list):
+        for idx, c in enumerate(collections):
+            if isinstance(c, dict):
+                _add_col(c.get('title') or c.get('name'), c.get('handle') or c.get('slug'))
+            elif c:
+                h_hint = collection_handles[idx] if isinstance(collection_handles, list) and idx < len(collection_handles) else ''
+                _add_col(c, h_hint)
+    elif isinstance(collections, str) and collections.strip():
+        for part in re.split(r'[;|,]+', collections):
+            _add_col(part)
+
+    if source_collection_title or source_collection_handle:
+        if not _is_generic_collection(source_collection_handle, source_collection_title):
+            _add_col(source_collection_title or source_collection_handle.replace('-', ' ').title(), source_collection_handle)
+
+    clean_crumbs = _clean_breadcrumb_items(breadcrumbs or [])
+    for cr in clean_crumbs:
+        if not _is_generic_collection(cr, cr):
+            _add_col(cr)
+
+    specific_cols = [
+        (t, h) for t, h in zip(col_titles, col_handles)
+        if not _is_generic_collection(h, t)
+    ]
+    primary_collection = specific_cols[0][0] if specific_cols else ''
+
+    # Build category list preserving specificity (product_type / breadcrumb / inferred category)
+    categories = []
+    seen_cats = set()
+    for c_cand in ([product_type] + clean_crumbs + [category_name]):
+        label = re.sub(r'\s+', ' ', str(c_cand or '')).strip()
+        if not label:
+            continue
+        low = label.lower()
+        if low in seen_cats:
+            continue
+        seen_cats.add(low)
+        categories.append(label)
+
+    return {
+        'collections': col_titles,
+        'collection_handles': col_handles,
+        'collection_name': primary_collection,
+        'categories': categories,
+        'breadcrumbs': clean_crumbs,
     }
 
 
@@ -692,10 +869,13 @@ def try_shopify_endpoints(target_url, page=None, limit=250, currency_override=No
 def parse_shopify_collection(products_list, col_handle, source_url, domain, currency_override=None):
     """
     Parses a Shopify collection into:
-    - Complete list of all collection products with variants, SKUs, and images
+    - Complete list of all collection products with variants, SKUs, images, and category/collection metadata
     - Primary product for studio view
     - Aggregate metrics (total items, total variants)
     """
+    col_name = col_handle.replace('-', ' ').title()
+    col_context = {'title': col_name, 'handle': col_handle} if not _is_generic_collection(col_handle, col_name) else None
+
     formatted_products = []
     total_variants_count = 0
     for p in products_list:
@@ -703,12 +883,12 @@ def parse_shopify_collection(products_list, col_handle, source_url, domain, curr
             p,
             f"https://{domain}/products/{p.get('handle', '')}",
             currency_override=currency_override,
+            collection_context=col_context,
         )
         formatted_products.append(parsed)
         total_variants_count += len(parsed.get('variants', []))
 
     primary = dict(formatted_products[0]) if formatted_products else {}
-    col_name = col_handle.replace('-', ' ').title()
 
     primary['is_collection'] = True
     primary['collection_title'] = col_name
@@ -720,8 +900,8 @@ def parse_shopify_collection(products_list, col_handle, source_url, domain, curr
     return primary
 
 
-def parse_shopify_product_dict(prod, source_url, currency_override=None):
-    """Formats Shopify JSON dictionary into standardized Luckjary scraper output."""
+def parse_shopify_product_dict(prod, source_url, currency_override=None, collection_context=None):
+    """Formats Shopify JSON dictionary into standardized Fixpare scraper output."""
     title = prod.get('title', '')
     body_html = prod.get('body_html', '') or ''
     description = clean_html_text(body_html)
@@ -819,6 +999,26 @@ def parse_shopify_product_dict(prod, source_url, currency_override=None):
         source_url=source_url,
     )
 
+    # Detect collection hint from product URL path (/collections/{col}/products/{handle}) or explicit payload/context
+    url_col_match = re.search(r'/collections/([^/?#]+)/products/', source_url or '')
+    url_col_handle = url_col_match.group(1) if url_col_match else ''
+    explicit_cols = prod.get('collections') if isinstance(prod.get('collections'), (list, str)) else []
+    ctx_title = collection_context.get('title', '') if isinstance(collection_context, dict) else ''
+    ctx_handle = collection_context.get('handle', '') if isinstance(collection_context, dict) else ''
+    if not ctx_handle and url_col_handle and not _is_generic_collection(url_col_handle):
+        ctx_handle = url_col_handle
+        ctx_title = url_col_handle.replace('-', ' ').title()
+
+    taxonomy = _derive_taxonomy_fields(
+        product_type=product_type,
+        category_name=classification['category_name'],
+        collections=explicit_cols,
+        breadcrumbs=prod.get('breadcrumbs') if isinstance(prod.get('breadcrumbs'), list) else None,
+        brand=vendor,
+        source_collection_title=ctx_title,
+        source_collection_handle=ctx_handle,
+    )
+
     default_desc = (
         f"Exquisite handcrafted {title} featuring master gemstone setting and premium fine finishes."
         if classification['is_jewelry']
@@ -847,11 +1047,12 @@ def parse_shopify_product_dict(prod, source_url, currency_override=None):
         'images': images,
         'available': any(v.get('available') for v in variants) if variants else True,
         **classification,
+        **taxonomy,
         'success': True,
     }
 
 
-def parse_json_ld_scripts(scripts_list, source_url):
+def parse_json_ld_scripts(scripts_list, source_url, html_breadcrumbs=None):
     """Finds Schema.org Product objects in JSON-LD script blocks."""
     product_obj = None
 
@@ -952,16 +1153,34 @@ def parse_json_ld_scripts(scripts_list, source_url):
     raw_cat = product_obj.get('category') or ''
     if isinstance(raw_cat, dict):
         raw_cat = raw_cat.get('name') or ''
+    elif isinstance(raw_cat, list):
+        raw_cat = ' > '.join(str(c) for c in raw_cat if c)
     raw_mat = product_obj.get('material') or ''
+
+    ld_breadcrumbs = _clean_breadcrumb_items(
+        _extract_json_ld_breadcrumbs(scripts_list) + (html_breadcrumbs or []),
+        product_title=title,
+    )
+    effective_cat_hint = str(raw_cat).strip() or (ld_breadcrumbs[-1] if ld_breadcrumbs else '')
 
     classification = infer_product_classification(
         title=title,
-        product_type=str(raw_cat),
+        product_type=effective_cat_hint,
         description=description,
         brand=brand,
         variants=variants,
         source_url=source_url,
         raw_material=str(raw_mat),
+    )
+
+    url_col_match = re.search(r'/collections/([^/?#]+)/products/', source_url or '')
+    url_col_handle = url_col_match.group(1) if url_col_match else ''
+    taxonomy = _derive_taxonomy_fields(
+        product_type=str(raw_cat).strip(),
+        category_name=classification['category_name'],
+        breadcrumbs=ld_breadcrumbs,
+        brand=brand,
+        source_collection_handle=url_col_handle if not _is_generic_collection(url_col_handle) else '',
     )
 
     if currency == 'USD' and ('.in' in source_url or 'sparelelo' in source_url or 'india' in source_url):
@@ -991,11 +1210,12 @@ def parse_json_ld_scripts(scripts_list, source_url):
         'images': images,
         'available': any(v.get('available') for v in variants) if variants else True,
         **classification,
+        **taxonomy,
         'success': True,
     }
 
 
-def parse_opengraph_fallback(meta_tags, images_found, title_found, source_url):
+def parse_opengraph_fallback(meta_tags, images_found, title_found, source_url, html_breadcrumbs=None):
     """Extracts OpenGraph, Twitter, and microdata from page meta tags."""
     title = meta_tags.get('og:title') or meta_tags.get('twitter:title') or title_found or ""
     title = re.sub(r'\s+[\|\-–—]\s+.*$', '', title).strip()
@@ -1031,12 +1251,28 @@ def parse_opengraph_fallback(meta_tags, images_found, title_found, source_url):
 
     sku_gen = f"LCK-SCR-{re.sub(r'[^A-Za-z0-9]', '', title)[:8].upper()}"
 
+    og_cat = meta_tags.get('product:category') or meta_tags.get('article:section') or ''
+    if isinstance(og_cat, list):
+        og_cat = og_cat[0] if og_cat else ''
+    og_crumbs = _clean_breadcrumb_items(html_breadcrumbs or [], product_title=title)
+    effective_og_cat = str(og_cat).strip() or (og_crumbs[-1] if og_crumbs else '')
+
     classification = infer_product_classification(
         title=title,
-        product_type=meta_tags.get('product:category') or '',
+        product_type=effective_og_cat,
         description=description,
         brand=brand,
         source_url=source_url,
+    )
+
+    url_col_match = re.search(r'/collections/([^/?#]+)/products/', source_url or '')
+    url_col_handle = url_col_match.group(1) if url_col_match else ''
+    taxonomy = _derive_taxonomy_fields(
+        product_type=str(og_cat).strip(),
+        category_name=classification['category_name'],
+        breadcrumbs=og_crumbs,
+        brand=brand,
+        source_collection_handle=url_col_handle if not _is_generic_collection(url_col_handle) else '',
     )
 
     if currency == 'USD' and ('.in' in source_url or 'sparelelo' in source_url or 'india' in source_url):
@@ -1068,11 +1304,12 @@ def parse_opengraph_fallback(meta_tags, images_found, title_found, source_url):
         'compare_at_price': None,
         'currency': currency,
         'brand': brand,
-        'product_type': meta_tags.get('product:category') or '',
+        'product_type': str(og_cat),
         'variants': variants,
         'images': images,
         'available': True,
         **classification,
+        **taxonomy,
         'success': bool(title),
     }
 
@@ -1108,11 +1345,23 @@ def parse_shopify_csv(csv_text, source_name='Shopify Export CSV'):
 
         if handle not in products_map:
             ordered_handles.append(handle)
+            csv_cat = (
+                row.get('Type')
+                or row.get('Product Category')
+                or row.get('Category')
+                or ''
+            ).strip()
+            # Shopify Product Category taxonomy uses "A > B > C" — keep most specific leaf for clean display
+            if '>' in csv_cat:
+                csv_cat = csv_cat.split('>')[-1].strip()
+            csv_cols_raw = (row.get('Collection') or row.get('Collections') or '').strip()
+            csv_cols = [c.strip() for c in re.split(r'[;|,]+', csv_cols_raw) if c.strip()] if csv_cols_raw else []
             products_map[handle] = {
                 'title': title or handle.replace('-', ' ').title(),
                 'handle': handle,
                 'vendor': vendor,
-                'product_type': (row.get('Type') or '').strip(),
+                'product_type': csv_cat,
+                'collections': csv_cols,
                 'tags': (row.get('Tags') or '').strip(),
                 'description': clean_html_text(body_html),
                 'variants': [],
@@ -1152,6 +1401,7 @@ def parse_shopify_csv(csv_text, source_name='Shopify Export CSV'):
             'body_html': p['description'],
             'vendor': p['vendor'],
             'product_type': p.get('product_type', ''),
+            'collections': p.get('collections', []),
             'tags': p.get('tags', ''),
             'variants': p['variants'] or [{'title': 'Default', 'sku': '', 'price': 0.0}],
             'images': p['images']
@@ -1612,12 +1862,13 @@ def scrape_ecommerce_product(url=None, raw_html=None, raw_json=None, raw_csv=Non
         pass
 
     # 5. Check JSON-LD in HTML (Collections first, then single Product)
+    html_crumbs = getattr(parser, 'breadcrumbs', []) or []
     if parser.json_ld_scripts:
         json_ld_col = _extract_json_ld_collection(parser.json_ld_scripts, url)
         if json_ld_col:
             return json_ld_col
 
-        json_ld_res = parse_json_ld_scripts(parser.json_ld_scripts, url)
+        json_ld_res = parse_json_ld_scripts(parser.json_ld_scripts, url, html_breadcrumbs=html_crumbs)
         if json_ld_res and json_ld_res.get('title'):
             if not json_ld_res.get('images') and parser.images:
                 json_ld_res['images'] = [
@@ -1631,7 +1882,8 @@ def scrape_ecommerce_product(url=None, raw_html=None, raw_json=None, raw_csv=Non
         parser.meta_tags,
         parser.images,
         parser.h1 or parser.title,
-        url
+        url,
+        html_breadcrumbs=html_crumbs,
     )
     if og_res and og_res.get('title'):
         return og_res
@@ -1641,9 +1893,15 @@ def scrape_ecommerce_product(url=None, raw_html=None, raw_json=None, raw_csv=Non
         clean_name = clean_html_text(parser.h1 or parser.title)
         clean_name = re.sub(r'\s+[\|\-–—]\s+.*$', '', clean_name).strip()
         sku_cand = f"LCK-SCR-{re.sub(r'[^A-Za-z0-9]', '', clean_name)[:8].upper()}"
+        clean_crumbs = _clean_breadcrumb_items(html_crumbs, product_title=clean_name)
         classification = infer_product_classification(
             title=clean_name,
+            product_type=clean_crumbs[-1] if clean_crumbs else '',
             source_url=url,
+        )
+        taxonomy = _derive_taxonomy_fields(
+            category_name=classification['category_name'],
+            breadcrumbs=clean_crumbs,
         )
         is_inr = ('.in' in url or 'sparelelo' in url or 'india' in url)
         return {
@@ -1671,12 +1929,195 @@ def scrape_ecommerce_product(url=None, raw_html=None, raw_json=None, raw_csv=Non
             'images': [{'src': absolute_url(url, im['src']), 'alt': clean_name} for im in parser.images[:8]],
             'available': True,
             **classification,
+            **taxonomy,
             'success': True,
         }
 
     return {
         'success': False,
         'error': 'Could not automatically detect product information. Please verify the URL or paste the product page HTML directly.'
+    }
+
+
+def _resolve_shopify_base_origin(target_url):
+    """Returns candidate (scheme, host) pairs for Shopify store endpoints, including .myshopify.com fallback."""
+    parsed = urllib.parse.urlparse((target_url or '').strip())
+    scheme = parsed.scheme or 'https'
+    netloc = parsed.netloc
+    if not netloc:
+        return []
+    candidates = [(scheme, h) for h in _alternate_hosts(netloc)]
+    return candidates
+
+
+def fetch_shopify_store_collections(target_url, limit=250, include_generic=False, max_pages=10):
+    """
+    Discovers all public collections on a Shopify storefront via /collections.json.
+    Returns {success, origin, collections: [{id, title, handle, products_count, url, is_generic}]}.
+    """
+    url = (target_url or '').strip()
+    if not url:
+        return {'success': False, 'error': 'Please enter a store or collection URL.'}
+
+    candidates = _resolve_shopify_base_origin(url)
+    if not candidates:
+        return {'success': False, 'error': 'Invalid store URL.'}
+
+    # Try candidate origins (including www/non-www)
+    matched_origin = None
+    first_page_cols = None
+    last_code = 404
+    for scheme, host in candidates:
+        cols_url = f"{scheme}://{host}/collections.json?limit={int(limit)}&page=1"
+        data, code = _http_get_json_with_retry(cols_url, timeout=12, allow_429_retry=False)
+        last_code = code
+        if code == 429:
+            return {
+                'success': False,
+                'retryable': True,
+                'http_status': 429,
+                'error': 'Target store rate-limited /collections.json (HTTP 429). Please retry in a few seconds.',
+            }
+        if code == 200 and isinstance(data, dict) and isinstance(data.get('collections'), list):
+            matched_origin = f"{scheme}://{host}"
+            first_page_cols = data['collections']
+            break
+
+    # If custom domain blocked /collections.json, inspect HTML for Shopify.shop `.myshopify.com`
+    if not matched_origin:
+        html_text, html_code = http_get(url, timeout=12)
+        if html_code == 200 and html_text:
+            m_shop = re.search(r'Shopify\.shop\s*=\s*"([^"]+\.myshopify\.com)"', html_text)
+            if m_shop:
+                myshop_host = m_shop.group(1)
+                cols_url = f"https://{myshop_host}/collections.json?limit={int(limit)}&page=1"
+                data, code = _http_get_json_with_retry(cols_url, timeout=12, allow_429_retry=False)
+                last_code = code
+                if code == 429:
+                    return {
+                        'success': False,
+                        'retryable': True,
+                        'http_status': 429,
+                        'error': 'Target store rate-limited /collections.json (HTTP 429).',
+                    }
+                if code == 200 and isinstance(data, dict) and isinstance(data.get('collections'), list):
+                    matched_origin = f"https://{myshop_host}"
+                    first_page_cols = data['collections']
+
+    if not matched_origin or first_page_cols is None:
+        return {
+            'success': False,
+            'http_status': last_code,
+            'error': f"Could not load Shopify collections (/collections.json returned HTTP {last_code}).",
+        }
+
+    all_raw = list(first_page_cols)
+    curr_page = 2
+    while len(first_page_cols) >= limit and curr_page <= max_pages:
+        cols_url = f"{matched_origin}/collections.json?limit={int(limit)}&page={curr_page}"
+        data, code = _http_get_json_with_retry(cols_url, timeout=12, allow_429_retry=False)
+        if code != 200 or not isinstance(data, dict):
+            break
+        batch = data.get('collections') or []
+        if not batch:
+            break
+        all_raw.extend(batch)
+        if len(batch) < limit:
+            break
+        curr_page += 1
+
+    seen = set()
+    cleaned = []
+    for c in all_raw:
+        if not isinstance(c, dict):
+            continue
+        handle = (c.get('handle') or '').strip()
+        title = (c.get('title') or '').strip() or handle.replace('-', ' ').title()
+        if not handle or handle in seen:
+            continue
+        seen.add(handle)
+        is_generic = _is_generic_collection(handle, title)
+        if is_generic and not include_generic:
+            continue
+        try:
+            p_count = int(c.get('products_count')) if c.get('products_count') is not None else None
+        except (TypeError, ValueError):
+            p_count = None
+        if p_count == 0:
+            continue
+        cleaned.append({
+            'id': c.get('id'),
+            'title': title,
+            'handle': handle,
+            'products_count': p_count,
+            'url': f"{matched_origin}/collections/{handle}",
+            'is_generic': is_generic,
+        })
+
+    # Prefer smaller/more specific collections first after any non-generic filter
+    cleaned.sort(key=lambda item: (item['is_generic'], item['products_count'] if item['products_count'] is not None else 999999, item['title'].lower()))
+
+    return {
+        'success': True,
+        'origin': matched_origin,
+        'total_collections': len(cleaned),
+        'collections': cleaned,
+    }
+
+
+def fetch_shopify_collection_member_ids(origin_url, collection_handle, page=1, limit=250):
+    """
+    Fetches a single lightweight page of product IDs/handles belonging to a Shopify collection.
+    Used by the browser-paced collection mapper so every scraped product gets its exact collections.
+    """
+    origin = (origin_url or '').strip().rstrip('/')
+    handle = (collection_handle or '').strip().strip('/')
+    if not origin or not handle:
+        return {'success': False, 'error': 'origin_url and collection_handle are required.'}
+
+    parsed = urllib.parse.urlparse(origin)
+    base_origin = f"{parsed.scheme or 'https'}://{parsed.netloc}"
+    req_limit = max(10, min(250, int(limit or 250)))
+    req_page = max(1, int(page or 1))
+    member_url = f"{base_origin}/collections/{urllib.parse.quote(handle)}/products.json?limit={req_limit}&page={req_page}&fields=id,handle"
+
+    data, code = _http_get_json_with_retry(member_url, timeout=12, allow_429_retry=False)
+    if code == 429:
+        return {
+            'success': False,
+            'retryable': True,
+            'http_status': 429,
+            'error': f"Rate-limited (HTTP 429) while mapping collection '{handle}' page {req_page}.",
+        }
+    if code != 200 or not isinstance(data, dict) or not isinstance(data.get('products'), list):
+        return {
+            'success': False,
+            'retryable': code in (500, 502, 503, 504),
+            'http_status': code,
+            'error': f"Collection '{handle}' returned HTTP {code}.",
+        }
+
+    prods = data['products']
+    ids = []
+    handles = []
+    for p in prods:
+        if not isinstance(p, dict):
+            continue
+        if p.get('id') is not None:
+            ids.append(p['id'])
+        if p.get('handle'):
+            handles.append(p['handle'])
+
+    has_more = len(prods) >= req_limit
+    return {
+        'success': True,
+        'handle': handle,
+        'page': req_page,
+        'product_ids': ids,
+        'product_handles': handles,
+        'count': len(prods),
+        'has_more': has_more,
+        'next_page': (req_page + 1) if has_more else None,
     }
 
 
@@ -1794,6 +2235,10 @@ def inspect_ecommerce_link(url, metadata_only=False, per_page=250):
         'has_description': bool((sample.get('description') or '').strip()),
         'description_preview': ((sample.get('description') or '').strip()[:140]),
         'category_name': sample.get('category_name') or '',
+        'product_type': sample.get('product_type') or '',
+        'collection_name': sample.get('collection_name') or '',
+        'collections': sample.get('collections') or [],
+        'tags': sample.get('tags') or [],
         'has_compare_at_price': has_compare,
     }
 
@@ -1809,6 +2254,7 @@ def inspect_ecommerce_link(url, metadata_only=False, per_page=250):
         'default_per_page': default_per_page,
         'total_pages': total_pages,
         'supports_custom_per_page': is_shopify_json,
+        'supports_collection_mapping': is_shopify_json,
         'per_page_options': [250, 150, 100, 50] if is_shopify_json else [default_per_page],
         'resolved_json_url': resolved_json_url,
         'sample_product': sample_summary,
