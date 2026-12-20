@@ -13,6 +13,7 @@ urlpatterns = [
     path('wishlist/toggle/<int:product_id>/', views.toggle_wishlist, name='toggle_wishlist'),
     path('robots.txt', views.robots_txt, name='robots_txt'),
     path('sitemap.xml', views.sitemap_xml, name='sitemap_xml'),
+    path('favicon.ico', views.favicon_ico, name='favicon_ico'),
     path('set-currency/', views.set_currency, name='set_currency'),
     path('hero-video/<int:asset_id>/', views.serve_hero_video, name='serve_hero_video'),
     path('site-image/<slug:image_key>/', views.serve_site_image, name='serve_site_image'),

@@ -609,7 +609,8 @@ def serve_hero_video(request, asset_id):
 
 @require_http_methods(["POST"])
 def admin_upload_site_image(request):
-    """Optimize and store a storefront image (Bento card or Hero poster) in Postgres DB."""
+    """Optimize and store a storefront or brand image (logo, favicon, Bento, hero poster) in DB."""
+    import re
     from django.utils.text import slugify
     from PIL import Image, ImageOps
 
@@ -620,26 +621,86 @@ def admin_upload_site_image(request):
     if uploaded_file.size > 4 * 1024 * 1024:
         return JsonResponse({'status': 'error', 'message': 'Image must be under 4 MB.'}, status=400)
 
+    ext = os.path.splitext(uploaded_file.name or '')[1].lower()
+    allowed_exts = {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.ico', '.svg'}
+    raw_content_type = (uploaded_file.content_type or '').split(';')[0].strip().lower()
+    if ext and ext not in allowed_exts:
+        return JsonResponse(
+            {'status': 'error', 'message': 'Unsupported image format. Use PNG, JPG, WebP, GIF, ICO, or SVG.'},
+            status=400,
+        )
+
     raw_bytes = uploaded_file.read()
-    content_type = uploaded_file.content_type or 'image/webp'
-    try:
-        img = Image.open(io.BytesIO(raw_bytes))
-        img = ImageOps.exif_transpose(img)
-        if img.mode not in ('RGB', 'RGBA'):
-            img = img.convert('RGB')
-        img.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
-        out = io.BytesIO()
-        try:
-            img.save(out, format='WEBP', quality=86, method=4)
-            content_type = 'image/webp'
-        except Exception:
-            if img.mode == 'RGBA':
-                img = img.convert('RGB')
-            img.save(out, format='JPEG', quality=86, optimize=True)
-            content_type = 'image/jpeg'
-        final_bytes = out.getvalue()
-    except Exception:
+    is_svg = ext == '.svg' or raw_content_type == 'image/svg+xml'
+    is_ico = ext == '.ico' or raw_content_type in ('image/x-icon', 'image/vnd.microsoft.icon')
+    is_favicon = key in ('site-favicon', 'favicon')
+    is_logo = key in ('site-logo', 'site-logo-dark', 'logo')
+
+    if is_svg:
+        svg_text = raw_bytes.decode('utf-8', errors='ignore')
+        if '<svg' not in svg_text.lower():
+            return JsonResponse({'status': 'error', 'message': 'Uploaded SVG file is invalid.'}, status=400)
+        unsafe_patterns = (
+            r'<\s*script\b',
+            r'<\s*foreignobject\b',
+            r'<\s*iframe\b',
+            r'<\s*object\b',
+            r'<\s*embed\b',
+            r'\bon[a-z]+\s*=',
+            r'javascript\s*:',
+        )
+        if any(re.search(pat, svg_text, re.IGNORECASE) for pat in unsafe_patterns):
+            return JsonResponse(
+                {'status': 'error', 'message': 'SVG contains disallowed active content (scripts or event handlers).'},
+                status=400,
+            )
         final_bytes = raw_bytes
+        content_type = 'image/svg+xml'
+    elif is_ico:
+        final_bytes = raw_bytes
+        content_type = 'image/x-icon'
+    else:
+        content_type = raw_content_type or 'image/webp'
+        try:
+            img = Image.open(io.BytesIO(raw_bytes))
+            img = ImageOps.exif_transpose(img)
+            if img.mode not in ('RGB', 'RGBA'):
+                img = img.convert('RGBA' if 'A' in img.mode or img.mode == 'P' else 'RGB')
+            out = io.BytesIO()
+            if is_favicon:
+                img.thumbnail((256, 256), Image.Resampling.LANCZOS)
+                img.save(out, format='PNG', optimize=True)
+                content_type = 'image/png'
+            elif is_logo:
+                img.thumbnail((1200, 480), Image.Resampling.LANCZOS)
+                if ext == '.png' or img.mode == 'RGBA':
+                    img.save(out, format='PNG', optimize=True)
+                    content_type = 'image/png'
+                else:
+                    try:
+                        img.save(out, format='WEBP', quality=90, method=4)
+                        content_type = 'image/webp'
+                    except Exception:
+                        img.save(out, format='PNG', optimize=True)
+                        content_type = 'image/png'
+            else:
+                img.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
+                try:
+                    img.save(out, format='WEBP', quality=86, method=4)
+                    content_type = 'image/webp'
+                except Exception:
+                    if img.mode == 'RGBA':
+                        img = img.convert('RGB')
+                    img.save(out, format='JPEG', quality=86, optimize=True)
+                    content_type = 'image/jpeg'
+            final_bytes = out.getvalue()
+        except Exception:
+            if is_favicon or is_logo:
+                return JsonResponse(
+                    {'status': 'error', 'message': 'Could not read image file. Please upload a valid PNG, JPG, WebP, ICO, or SVG.'},
+                    status=400,
+                )
+            final_bytes = raw_bytes
 
     try:
         SiteImageAsset.objects.update_or_create(
@@ -653,8 +714,16 @@ def admin_upload_site_image(request):
             defaults={'content_type': content_type, 'data': final_bytes},
         )
 
+    from django.core.cache import cache
+    cache.delete(f'fxp:img_ctype:{key}')
+
     image_url = f"/site-image/{key}/?v={int(time.time())}"
-    return JsonResponse({'status': 'ok', 'image_key': key, 'image_url': image_url})
+    return JsonResponse({
+        'status': 'ok',
+        'image_key': key,
+        'image_url': image_url,
+        'content_type': content_type,
+    })
 
 
 @require_http_methods(["GET"])
@@ -676,9 +745,43 @@ def serve_site_image(request, image_key):
         ensure_core_migrated()
         asset = get_object_or_404(SiteImageAsset, key=image_key)
 
-    resp = HttpResponse(bytes(asset.data), content_type=asset.content_type or 'image/webp')
+    ctype = asset.content_type or 'image/webp'
+    resp = HttpResponse(bytes(asset.data), content_type=ctype)
     resp['Cache-Control'] = 'public, max-age=86400, s-maxage=86400'
+    resp['X-Content-Type-Options'] = 'nosniff'
+    if ctype == 'image/svg+xml':
+        resp['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'"
     return resp
+
+
+@require_http_methods(["GET", "HEAD"])
+def favicon_ico(request):
+    """Serve configured admin favicon at /favicon.ico without 404 console errors."""
+    import re
+    try:
+        site_settings = get_cached_theme_settings().get_site_settings()
+        fav_url = ((site_settings.get('general') or {}).get('site_favicon_url') or '').strip()
+    except Exception:
+        fav_url = ''
+
+    if not fav_url:
+        return HttpResponse(status=204)
+
+    match = re.match(r'^/site-image/([a-zA-Z0-9_-]+)/', fav_url)
+    if match:
+        image_key = match.group(1)
+        asset = SiteImageAsset.objects.filter(key=image_key).first()
+        if asset:
+            ctype = asset.content_type or 'image/x-icon'
+            resp = HttpResponse(b'' if request.method == 'HEAD' else bytes(asset.data), content_type=ctype)
+            resp['Cache-Control'] = 'public, max-age=3600, s-maxage=3600'
+            resp['X-Content-Type-Options'] = 'nosniff'
+            if ctype == 'image/svg+xml':
+                resp['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'"
+            return resp
+        return HttpResponse(status=204)
+
+    return redirect(fav_url)
 
 
 @require_http_methods(["GET", "POST"])

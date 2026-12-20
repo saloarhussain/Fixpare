@@ -71,6 +71,57 @@ def catalog_context(request):
     general_cfg = (site_settings or {}).get('general') or {}
     site_name = general_cfg.get('site_title') or 'Fixpare'
     site_tagline = general_cfg.get('site_tagline') or 'B2B Phone Parts & Repair Shop Wholesale Supply'
+    site_logo_url = (general_cfg.get('site_logo_url') or '').strip()
+    site_logo_dark_url = (general_cfg.get('site_logo_dark_url') or '').strip() or site_logo_url
+    site_favicon_url = (general_cfg.get('site_favicon_url') or '').strip()
+    try:
+        site_logo_height_px = max(16, min(96, int(general_cfg.get('site_logo_height_px') or 36)))
+    except (TypeError, ValueError):
+        site_logo_height_px = 36
+
+    site_favicon_type = ''
+    if site_favicon_url:
+        fav_path = site_favicon_url.split('?', 1)[0].lower()
+        if fav_path.endswith('.svg'):
+            site_favicon_type = 'image/svg+xml'
+        elif fav_path.endswith('.ico'):
+            site_favicon_type = 'image/x-icon'
+        elif fav_path.endswith('.webp'):
+            site_favicon_type = 'image/webp'
+        elif fav_path.endswith(('.jpg', '.jpeg')):
+            site_favicon_type = 'image/jpeg'
+        elif fav_path.endswith('.png'):
+            site_favicon_type = 'image/png'
+        elif '/site-image/' in fav_path:
+            try:
+                import re
+                from django.core.cache import cache
+                from core.models import SiteImageAsset
+                m = re.match(r'^/site-image/([a-zA-Z0-9_-]+)/', fav_path)
+                if m:
+                    cache_key = f'fxp:img_ctype:{m.group(1)}'
+                    cached_ctype = cache.get(cache_key)
+                    if cached_ctype is None:
+                        cached_ctype = (
+                            SiteImageAsset.objects.filter(key=m.group(1))
+                            .values_list('content_type', flat=True)
+                            .first()
+                            or ''
+                        )
+                        cache.set(cache_key, cached_ctype, 300)
+                    site_favicon_type = cached_ctype
+            except Exception:
+                site_favicon_type = ''
+
+    branding_ctx = {
+        'site_name': site_name,
+        'site_tagline': site_tagline,
+        'site_logo_url': site_logo_url,
+        'site_logo_dark_url': site_logo_dark_url,
+        'site_favicon_url': site_favicon_url,
+        'site_favicon_type': site_favicon_type,
+        'site_logo_height_px': site_logo_height_px,
+    }
 
     # For admin requests, skip storefront categories/warehouses; provide live sidebar counts for HTML pages
     if is_admin_path:
@@ -103,8 +154,7 @@ def catalog_context(request):
 
         return {
             'wishlist_count': 0,
-            'site_name': site_name,
-            'site_tagline': site_tagline,
+            **branding_ctx,
             'site_settings': site_settings,
             'active_metal': 'silver',
             'currency_code': currency_code,
@@ -124,8 +174,7 @@ def catalog_context(request):
     return {
         'nav_categories': get_cached_categories(),
         'wishlist_count': len(wishlist),
-        'site_name': site_name,
-        'site_tagline': site_tagline,
+        **branding_ctx,
         'site_settings': site_settings,
         'active_metal': 'silver',
         'currency_code': currency_code,

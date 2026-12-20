@@ -57,9 +57,13 @@
 <div class="flex flex-col flex-1">
   <!-- Sidebar Brand Header -->
   <div class="px-5 pt-6 pb-5">
-    <a href="{% url 'admin:index' %}" class="block group" style="text-decoration: none !important;">
-      <div class="tracking-[0.2em] text-[13px] font-bold text-neutral-100 uppercase font-sans leading-none">FIXPARE</div>
+    <a href="{% url 'admin:index' %}" class="block group" data-admin-brand-logo style="text-decoration: none !important;">
+      {% if site_logo_dark_url %}
+      <img src="{{ site_logo_dark_url }}" alt="{{ site_name|default:'Fixpare' }}" class="max-w-full object-contain" style="height: {{ site_logo_height_px|default:36 }}px; max-height: 44px;">
+      {% else %}
+      <div class="tracking-[0.2em] text-[13px] font-bold text-neutral-100 uppercase font-sans leading-none">{{ site_name|default:"FIXPARE"|upper }}</div>
       <div class="tracking-[0.28em] text-[9px] text-neutral-400 font-sans uppercase mt-1 font-medium">B2B PARTS SUPPLY</div>
+      {% endif %}
     </a>
   </div>
 
@@ -453,10 +457,14 @@
 <div class="flex flex-col flex-1">
   <!-- Mobile Header -->
   <div class="px-5 py-4 border-b border-[#21242d] flex items-center justify-between" style="border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;">
-    <div class="flex flex-col">
-      <span class="tracking-[0.2em] text-xs font-bold text-neutral-100 uppercase font-sans">FIXPARE</span>
+    <a href="{% url 'admin:index' %}" class="flex flex-col" data-admin-brand-logo style="text-decoration: none !important;">
+      {% if site_logo_dark_url %}
+      <img src="{{ site_logo_dark_url }}" alt="{{ site_name|default:'Fixpare' }}" class="max-w-[170px] object-contain" style="height: {{ site_logo_height_px|default:36 }}px; max-height: 36px;">
+      {% else %}
+      <span class="tracking-[0.2em] text-xs font-bold text-neutral-100 uppercase font-sans">{{ site_name|default:"FIXPARE"|upper }}</span>
       <span class="tracking-[0.28em] text-[9px] text-neutral-400 font-sans uppercase mt-0.5">B2B PARTS SUPPLY</span>
-    </div>
+      {% endif %}
+    </a>
     <button aria-label="Close Menu" class="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-[#171920] transition cursor-pointer" id="close-mobile-drawer">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
     </button>

@@ -39,6 +39,146 @@
       </div>
     </div>
 
+    <!-- Brand Identity: Site Logo & Favicon -->
+    <div class="pt-5 border-t border-[#21242d] space-y-4" data-purpose="brand-logo-favicon-settings">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="text-[10px] font-mono uppercase tracking-[0.18em] text-emerald-400 font-semibold">Brand Assets</span>
+          <h3 class="text-lg sm:text-xl font-normal text-white mt-0.5 font-serif" style="font-family: 'Cormorant Garamond', Georgia, serif;">Site Logo &amp; Favicon</h3>
+          <p class="text-xs text-[#9ca3af] font-sans mt-0.5">Upload or paste URLs for your storefront logo, dark admin logo, and browser tab favicon. Stored securely in database.</p>
+        </div>
+        <span class="text-[10px] font-mono text-[#9ca3af] px-2.5 py-1 rounded-full bg-[#171920] border border-[#21242d] self-start sm:self-auto">SVG · PNG · WebP · ICO (max 4 MB)</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- 1. Primary Storefront Logo -->
+        <div class="p-4 rounded-xl bg-[#171920] border border-[#21242d] flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="block text-xs font-mono uppercase tracking-[0.14em] text-white font-semibold">Primary Logo</span>
+              <span class="block text-[11px] text-[#787d87] font-sans">Storefront header, drawer &amp; footer</span>
+            </div>
+            <span id="ss-brand-logo-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-[#111317] text-[#9ca3af] border border-[#21242d]">Default</span>
+          </div>
+
+          <!-- Light-surface live preview -->
+          <div class="h-20 rounded-lg bg-[#F7F9FB] border border-white/10 flex items-center justify-center px-4 overflow-hidden">
+            <img id="ss-preview-logo" src="" alt="Primary logo preview" class="hidden max-w-full object-contain" style="height: 36px;">
+            <div id="ss-preview-logo-fallback" class="flex items-center gap-2 text-[#191C1E]">
+              <span class="w-8 h-8 rounded bg-[#0037B0] text-white flex items-center justify-center text-xs font-bold font-mono">F</span>
+              <span class="font-sans font-bold tracking-wider text-sm">FIXPARE</span>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="ss-general-site_logo_url" class="block text-[10px] font-mono uppercase tracking-wider text-[#9ca3af]">Logo Image URL</label>
+            <input id="ss-general-site_logo_url" type="text" class="glass-input w-full rounded-lg py-2 px-3 text-[11px] text-white font-mono" placeholder="/site-image/site-logo/ or https://...">
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-[10px] font-mono">
+              <label for="ss-general-site_logo_height_px" class="uppercase tracking-wider text-[#9ca3af]">Display Height</label>
+              <span id="ss-logo-height-value" class="text-emerald-400">36px</span>
+            </div>
+            <input id="ss-general-site_logo_height_px" type="range" min="16" max="96" step="2" value="36" class="w-full accent-emerald-500 cursor-pointer">
+          </div>
+
+          <div class="flex items-center gap-2 pt-1 mt-auto">
+            <label class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-[11px] font-semibold cursor-pointer btn-primary glow-emerald border border-[#10b981]/40" style="background-color: #10b981; color: #07080a !important; text-decoration: none !important;">
+              <input id="ss-upload-logo-input" type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.svg,image/*" class="sr-only" onchange="uploadBrandAsset('logo', this)">
+              <span style="color: #07080a !important;">Upload Logo</span>
+            </label>
+            <button type="button" onclick="clearBrandAsset('logo')" class="btn-secondary px-3 py-2 rounded-lg text-[11px] font-medium cursor-pointer" style="text-decoration: none !important;">Remove</button>
+          </div>
+        </div>
+
+        <!-- 2. Dark / Admin Sidebar Logo -->
+        <div class="p-4 rounded-xl bg-[#171920] border border-[#21242d] flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="block text-xs font-mono uppercase tracking-[0.14em] text-white font-semibold">Dark / Admin Logo</span>
+              <span class="block text-[11px] text-[#787d87] font-sans">Optional light-ink logo for dark sidebar</span>
+            </div>
+            <span id="ss-brand-logo_dark-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-[#111317] text-[#9ca3af] border border-[#21242d]">Auto</span>
+          </div>
+
+          <!-- Dark-surface live preview -->
+          <div class="h-20 rounded-lg bg-[#0c0d10] border border-[#21242d] flex items-center justify-center px-4 overflow-hidden">
+            <img id="ss-preview-logo_dark" src="" alt="Dark logo preview" class="hidden max-w-full object-contain" style="height: 36px;">
+            <div id="ss-preview-logo_dark-fallback" class="flex flex-col items-start leading-tight">
+              <span class="tracking-[0.2em] text-xs font-bold text-neutral-100 uppercase font-sans">FIXPARE</span>
+              <span class="tracking-[0.24em] text-[8px] text-neutral-400 font-sans uppercase mt-0.5">B2B PARTS SUPPLY</span>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="ss-general-site_logo_dark_url" class="block text-[10px] font-mono uppercase tracking-wider text-[#9ca3af]">Dark Logo URL (Optional)</label>
+            <input id="ss-general-site_logo_dark_url" type="text" class="glass-input w-full rounded-lg py-2 px-3 text-[11px] text-white font-mono" placeholder="Falls back to Primary Logo">
+          </div>
+
+          <p class="text-[11px] text-[#787d87] font-sans leading-relaxed">If left empty, the admin sidebar will automatically use your Primary Logo.</p>
+
+          <div class="flex items-center gap-2 pt-1 mt-auto">
+            <label class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-[11px] font-semibold cursor-pointer btn-secondary" style="text-decoration: none !important;">
+              <input id="ss-upload-logo_dark-input" type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.svg,image/*" class="sr-only" onchange="uploadBrandAsset('logo_dark', this)">
+              <span>Upload Dark Logo</span>
+            </label>
+            <button type="button" onclick="clearBrandAsset('logo_dark')" class="btn-secondary px-3 py-2 rounded-lg text-[11px] font-medium cursor-pointer" style="text-decoration: none !important;">Remove</button>
+          </div>
+        </div>
+
+        <!-- 3. Site Favicon -->
+        <div class="p-4 rounded-xl bg-[#171920] border border-[#21242d] flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="block text-xs font-mono uppercase tracking-[0.14em] text-white font-semibold">Favicon</span>
+              <span class="block text-[11px] text-[#787d87] font-sans">Browser tab &amp; mobile bookmark icon</span>
+            </div>
+            <span id="ss-brand-favicon-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-[#111317] text-[#9ca3af] border border-[#21242d]">Default</span>
+          </div>
+
+          <!-- Simulated browser tab preview -->
+          <div class="h-20 rounded-lg bg-[#0c0d10] border border-[#21242d] p-3 flex flex-col justify-between">
+            <div class="inline-flex items-center gap-2 bg-[#1e222d] border border-white/10 rounded-t-md px-2.5 py-1.5 max-w-full">
+              <img id="ss-preview-favicon-tab" src="" alt="Favicon tab preview" class="hidden w-4 h-4 object-contain shrink-0">
+              <span id="ss-preview-favicon-tab-fallback" class="w-4 h-4 rounded-sm bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 flex items-center justify-center text-[9px] font-mono shrink-0">F</span>
+              <span id="ss-preview-favicon-title" class="text-[11px] text-neutral-200 font-sans truncate">Fixpare</span>
+            </div>
+            <div class="flex items-center gap-3 text-[10px] font-mono text-[#787d87]">
+              <span class="inline-flex items-center gap-1.5">
+                <img id="ss-preview-favicon-32" src="" alt="32px favicon preview" class="hidden w-6 h-6 object-contain rounded-sm border border-white/10 bg-white/5 p-0.5">
+                <span id="ss-preview-favicon-32-empty" class="w-6 h-6 rounded-sm border border-dashed border-white/15 flex items-center justify-center text-[9px]">32</span>
+                <span>32px</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <img id="ss-preview-favicon-16" src="" alt="16px favicon preview" class="hidden w-4 h-4 object-contain rounded-sm border border-white/10 bg-white/5">
+                <span id="ss-preview-favicon-16-empty" class="w-4 h-4 rounded-sm border border-dashed border-white/15 flex items-center justify-center text-[8px]">16</span>
+                <span>16px</span>
+              </span>
+              <span class="ml-auto text-[#9ca3af]">Square 1:1 best</span>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="ss-general-site_favicon_url" class="block text-[10px] font-mono uppercase tracking-wider text-[#9ca3af]">Favicon URL</label>
+            <input id="ss-general-site_favicon_url" type="text" class="glass-input w-full rounded-lg py-2 px-3 text-[11px] text-white font-mono" placeholder="/site-image/site-favicon/ or https://...">
+          </div>
+
+          <p class="text-[11px] text-[#787d87] font-sans leading-relaxed">Also served automatically at <code class="font-mono text-emerald-400">/favicon.ico</code> and as Apple touch icon.</p>
+
+          <div class="flex items-center gap-2 pt-1 mt-auto">
+            <label class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-[11px] font-semibold cursor-pointer btn-primary glow-emerald border border-[#10b981]/40" style="background-color: #10b981; color: #07080a !important; text-decoration: none !important;">
+              <input id="ss-upload-favicon-input" type="file" accept=".ico,.png,.svg,.webp,.jpg,.jpeg,image/*" class="sr-only" onchange="uploadBrandAsset('favicon', this)">
+              <span style="color: #07080a !important;">Upload Favicon</span>
+            </label>
+            <button type="button" onclick="clearBrandAsset('favicon')" class="btn-secondary px-3 py-2 rounded-lg text-[11px] font-medium cursor-pointer" style="text-decoration: none !important;">Remove</button>
+          </div>
+        </div>
+      </div>
+
+      <p id="ss-brand-upload-status" class="text-[11px] font-mono text-[#9ca3af] hidden"></p>
+    </div>
+
     <!-- Admin Email & Membership -->
     <div class="pt-4 border-t border-[#21242d] grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
       <div class="space-y-1.5">

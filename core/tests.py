@@ -1122,3 +1122,160 @@ class StorefrontPerformanceAndCachingTests(TestCase):
         self.assertIn('s-maxage=3600', sitemap_resp.get('Cache-Control', ''))
         self.assertNotIn('Cookie', sitemap_resp.get('Vary', ''))
 
+
+class BrandLogoFaviconSettingsTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        from django.core.cache import cache
+
+        cache.clear()
+        User = get_user_model()
+        self.admin_user = User.objects.create_superuser(
+            username='brand_admin',
+            email='brand_admin@fixpare.com',
+            password='brand-test-password',
+        )
+        self.client.force_login(self.admin_user)
+
+    def _make_png_bytes(self, size=(64, 64), color=(0, 55, 176, 255)):
+        import io
+        from PIL import Image
+
+        buf = io.BytesIO()
+        img = Image.new('RGBA', size, color)
+        img.save(buf, format='PNG')
+        return buf.getvalue()
+
+    def test_brand_defaults_and_sanitization(self):
+        from core.models import StorefrontThemeSettings
+
+        defaults = StorefrontThemeSettings.merge_site_settings({})['general']
+        self.assertEqual(defaults['site_logo_url'], '')
+        self.assertEqual(defaults['site_logo_dark_url'], '')
+        self.assertEqual(defaults['site_favicon_url'], '')
+        self.assertEqual(defaults['site_logo_height_px'], 36)
+
+        sanitized = StorefrontThemeSettings.merge_site_settings({
+            'general': {
+                'site_logo_url': 'javascript:alert(1)',
+                'site_logo_dark_url': '//evil.example/logo.png',
+                'site_favicon_url': 'https://cdn.fixpare.com/favicon.png',
+                'site_logo_height_px': 500,
+            }
+        })['general']
+        self.assertEqual(sanitized['site_logo_url'], '')
+        self.assertEqual(sanitized['site_logo_dark_url'], '')
+        self.assertEqual(sanitized['site_favicon_url'], 'https://cdn.fixpare.com/favicon.png')
+        self.assertEqual(sanitized['site_logo_height_px'], 96)
+
+        clamped_low = StorefrontThemeSettings.merge_site_settings({
+            'general': {'site_logo_height_px': 4}
+        })['general']
+        self.assertEqual(clamped_low['site_logo_height_px'], 16)
+
+    def test_upload_logo_dark_logo_favicon_and_reject_unsafe_svg(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        # Upload primary PNG logo
+        png_file = SimpleUploadedFile('logo.png', self._make_png_bytes((240, 80)), content_type='image/png')
+        resp_logo = self.client.post(
+            reverse('admin_upload_site_image'),
+            {'image_key': 'site-logo', 'image': png_file},
+        )
+        self.assertEqual(resp_logo.status_code, 200)
+        logo_url = resp_logo.json()['image_url']
+        self.assertTrue(logo_url.startswith('/site-image/site-logo/'))
+        self.assertEqual(resp_logo.json()['content_type'], 'image/png')
+
+        # Upload safe SVG dark logo and confirm CSP header on serve
+        safe_svg = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 32"><rect width="120" height="32" fill="#10b981"/></svg>'
+        svg_file = SimpleUploadedFile('logo-dark.svg', safe_svg, content_type='image/svg+xml')
+        resp_dark = self.client.post(
+            reverse('admin_upload_site_image'),
+            {'image_key': 'site-logo-dark', 'image': svg_file},
+        )
+        self.assertEqual(resp_dark.status_code, 200)
+        dark_url = resp_dark.json()['image_url']
+        self.assertEqual(resp_dark.json()['content_type'], 'image/svg+xml')
+
+        served_svg = self.client.get(dark_url)
+        self.assertEqual(served_svg.status_code, 200)
+        self.assertEqual(served_svg['Content-Type'], 'image/svg+xml')
+        self.assertIn("default-src 'none'", served_svg.get('Content-Security-Policy', ''))
+        self.assertEqual(served_svg.get('X-Content-Type-Options'), 'nosniff')
+
+        # Reject SVG with script payload
+        bad_svg = b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
+        bad_file = SimpleUploadedFile('evil.svg', bad_svg, content_type='image/svg+xml')
+        resp_bad = self.client.post(
+            reverse('admin_upload_site_image'),
+            {'image_key': 'site-logo', 'image': bad_file},
+        )
+        self.assertEqual(resp_bad.status_code, 400)
+
+        # Upload PNG favicon
+        fav_file = SimpleUploadedFile('favicon.png', self._make_png_bytes((64, 64)), content_type='image/png')
+        resp_fav = self.client.post(
+            reverse('admin_upload_site_image'),
+            {'image_key': 'site-favicon', 'image': fav_file},
+        )
+        self.assertEqual(resp_fav.status_code, 200)
+        fav_url = resp_fav.json()['image_url']
+
+        # Persist in site_settings via API
+        save_resp = self.client.post(
+            reverse('admin_site_settings'),
+            data=json.dumps({
+                'section': 'general',
+                'data': {
+                    'site_logo_url': logo_url,
+                    'site_logo_dark_url': dark_url,
+                    'site_favicon_url': fav_url,
+                    'site_logo_height_px': 44,
+                },
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(save_resp.status_code, 200)
+
+        # /favicon.ico serves the uploaded DB favicon
+        ico_resp = self.client.get(reverse('core:favicon_ico'))
+        self.assertEqual(ico_resp.status_code, 200)
+        self.assertEqual(ico_resp['Content-Type'], 'image/png')
+
+        # Storefront renders dynamic logo + favicon tags
+        home_resp = self.client.get(reverse('core:home'))
+        self.assertEqual(home_resp.status_code, 200)
+        self.assertContains(home_resp, logo_url)
+        self.assertContains(home_resp, fav_url)
+        self.assertContains(home_resp, 'rel="icon"')
+        self.assertContains(home_resp, 'height: 44px;')
+
+        # Admin sidebar renders dark logo + favicon + settings UI controls
+        admin_resp = self.client.get('/admin/orders/order/')
+        self.assertEqual(admin_resp.status_code, 200)
+        self.assertContains(admin_resp, dark_url)
+        self.assertContains(admin_resp, fav_url)
+        self.assertContains(admin_resp, 'Site Logo &amp; Favicon')
+        self.assertContains(admin_resp, 'ss-general-site_logo_url')
+        self.assertContains(admin_resp, 'ss-general-site_favicon_url')
+
+    def test_favicon_ico_empty_and_external_redirect(self):
+        # Empty favicon returns 204
+        empty_resp = self.client.get(reverse('core:favicon_ico'))
+        self.assertEqual(empty_resp.status_code, 204)
+
+        # External favicon URL redirects cleanly
+        self.client.post(
+            reverse('admin_site_settings'),
+            data=json.dumps({
+                'section': 'general',
+                'data': {'site_favicon_url': 'https://cdn.fixpare.com/brand-icon.png'},
+            }),
+            content_type='application/json',
+        )
+        ext_resp = self.client.get(reverse('core:favicon_ico'))
+        self.assertEqual(ext_resp.status_code, 302)
+        self.assertEqual(ext_resp['Location'], 'https://cdn.fixpare.com/brand-icon.png')
+
+

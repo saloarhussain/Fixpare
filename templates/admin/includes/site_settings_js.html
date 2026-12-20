@@ -169,11 +169,175 @@
     window.syncPermalinkPreview();
   };
 
+  window.syncBrandPreviews = function() {
+    const logoUrl = (ssGetVal('ss-general-site_logo_url') || '').trim();
+    const darkLogoUrl = (ssGetVal('ss-general-site_logo_dark_url') || '').trim();
+    const faviconUrl = (ssGetVal('ss-general-site_favicon_url') || '').trim();
+    const heightPx = Math.max(16, Math.min(96, Number(ssGetVal('ss-general-site_logo_height_px') || 36)));
+    const siteTitle = (ssGetVal('ss-general-site_title') || 'Fixpare').trim();
+
+    const heightVal = ssEl('ss-logo-height-value');
+    if (heightVal) heightVal.textContent = `${heightPx}px`;
+
+    const setImgPreview = (imgId, fallbackId, url, height) => {
+      const img = ssEl(imgId);
+      const fb = ssEl(fallbackId);
+      if (url) {
+        if (img) {
+          img.src = url;
+          img.classList.remove('hidden');
+          if (height) img.style.height = `${Math.min(height, 56)}px`;
+        }
+        if (fb) fb.classList.add('hidden');
+      } else {
+        if (img) {
+          img.removeAttribute('src');
+          img.classList.add('hidden');
+        }
+        if (fb) fb.classList.remove('hidden');
+      }
+    };
+
+    const setBadge = (id, activeText, defaultText, isActive) => {
+      const b = ssEl(id);
+      if (!b) return;
+      b.textContent = isActive ? activeText : defaultText;
+      b.className = isActive
+        ? 'text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+        : 'text-[10px] font-mono px-2 py-0.5 rounded bg-[#111317] text-[#9ca3af] border border-[#21242d]';
+    };
+
+    setImgPreview('ss-preview-logo', 'ss-preview-logo-fallback', logoUrl, heightPx);
+    setBadge('ss-brand-logo-badge', 'Custom', 'Default', Boolean(logoUrl));
+
+    const effectiveDarkLogo = darkLogoUrl || logoUrl;
+    setImgPreview('ss-preview-logo_dark', 'ss-preview-logo_dark-fallback', effectiveDarkLogo, heightPx);
+    setBadge('ss-brand-logo_dark-badge', darkLogoUrl ? 'Custom' : 'Primary', 'Auto', Boolean(darkLogoUrl));
+
+    setImgPreview('ss-preview-favicon-tab', 'ss-preview-favicon-tab-fallback', faviconUrl, null);
+    setImgPreview('ss-preview-favicon-32', 'ss-preview-favicon-32-empty', faviconUrl, null);
+    setImgPreview('ss-preview-favicon-16', 'ss-preview-favicon-16-empty', faviconUrl, null);
+    setBadge('ss-brand-favicon-badge', 'Custom', 'Default', Boolean(faviconUrl));
+
+    const tabTitle = ssEl('ss-preview-favicon-title');
+    if (tabTitle) tabTitle.textContent = siteTitle || 'Fixpare';
+  };
+
+  window.applyLiveBrandingToPage = function(generalCfg) {
+    if (!generalCfg) return;
+    const faviconUrl = (generalCfg.site_favicon_url || '').trim();
+    document.querySelectorAll('link[data-site-favicon]').forEach(el => el.remove());
+    if (faviconUrl) {
+      ['icon', 'shortcut icon', 'apple-touch-icon'].forEach(rel => {
+        const link = document.createElement('link');
+        link.rel = rel;
+        link.href = faviconUrl;
+        link.setAttribute('data-site-favicon', '');
+        document.head.appendChild(link);
+      });
+    }
+
+    const darkLogoUrl = (generalCfg.site_logo_dark_url || generalCfg.site_logo_url || '').trim();
+    const logoHeight = Math.max(16, Math.min(96, Number(generalCfg.site_logo_height_px || 36)));
+    const siteTitle = (generalCfg.site_title || 'FIXPARE').trim();
+    document.querySelectorAll('[data-admin-brand-logo]').forEach(container => {
+      if (darkLogoUrl) {
+        container.innerHTML = `<img src="${darkLogoUrl.replace(/"/g, '&quot;')}" alt="${siteTitle.replace(/"/g, '&quot;')}" class="max-w-full object-contain" style="height: ${Math.min(logoHeight, 44)}px;">`;
+      } else {
+        container.innerHTML = `<div class="tracking-[0.2em] text-[13px] font-bold text-neutral-100 uppercase font-sans leading-none">${siteTitle.replace(/</g, '&lt;')}</div><div class="tracking-[0.28em] text-[9px] text-neutral-400 font-sans uppercase mt-1 font-medium">B2B PARTS SUPPLY</div>`;
+      }
+    });
+  };
+
+  window.uploadBrandAsset = async function(kind, inputEl) {
+    const file = inputEl && inputEl.files && inputEl.files[0];
+    if (!file) return;
+    const keyMap = {
+      logo: 'site-logo',
+      logo_dark: 'site-logo-dark',
+      favicon: 'site-favicon',
+    };
+    const fieldMap = {
+      logo: 'ss-general-site_logo_url',
+      logo_dark: 'ss-general-site_logo_dark_url',
+      favicon: 'ss-general-site_favicon_url',
+    };
+    const imageKey = keyMap[kind];
+    const targetInputId = fieldMap[kind];
+    if (!imageKey || !targetInputId) return;
+
+    const statusEl = ssEl('ss-brand-upload-status');
+    const setStatus = (msg, isError) => {
+      if (!statusEl) return;
+      statusEl.textContent = msg;
+      statusEl.className = `text-[11px] font-mono ${isError ? 'text-rose-400' : 'text-emerald-400'}`;
+    };
+
+    if (file.size > 4 * 1024 * 1024) {
+      setStatus('File must be under 4 MB.', true);
+      showToast('Image must be under 4 MB.');
+      inputEl.value = '';
+      return;
+    }
+
+    setStatus(`Uploading ${file.name}...`, false);
+    const formData = new FormData();
+    formData.append('image_key', imageKey);
+    formData.append('image', file);
+
+    try {
+      const resp = await fetch('/admin/api/theme-customize/upload-image/', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCsrfToken() },
+        body: formData,
+      });
+      const data = await resp.json();
+      if (!resp.ok || data.status !== 'ok' || !data.image_url) {
+        const msg = (data && data.message) || 'Upload failed.';
+        setStatus(msg, true);
+        showToast(msg);
+        return;
+      }
+      ssSetVal(targetInputId, data.image_url);
+      window.syncBrandPreviews();
+      setStatus(`Uploaded ${file.name} — saving to site settings...`, false);
+      await window.saveSiteSettingsSection('general', null);
+      setStatus(`Live! ${file.name} saved (${data.image_url}).`, false);
+    } catch (err) {
+      setStatus('Network error while uploading image.', true);
+      showToast('Network error while uploading image.');
+    } finally {
+      inputEl.value = '';
+    }
+  };
+
+  window.clearBrandAsset = async function(kind) {
+    const fieldMap = {
+      logo: 'ss-general-site_logo_url',
+      logo_dark: 'ss-general-site_logo_dark_url',
+      favicon: 'ss-general-site_favicon_url',
+    };
+    const targetInputId = fieldMap[kind];
+    if (!targetInputId) return;
+    ssSetVal(targetInputId, '');
+    window.syncBrandPreviews();
+    await window.saveSiteSettingsSection('general', null);
+    const statusEl = ssEl('ss-brand-upload-status');
+    if (statusEl) {
+      statusEl.textContent = 'Brand asset cleared and saved.';
+      statusEl.className = 'text-[11px] font-mono text-[#9ca3af]';
+    }
+  };
+
   function populateSiteSettingsUI(data) {
     const s = data || {};
     const g = s.general || {};
     ssSetVal('ss-general-site_title', g.site_title);
     ssSetVal('ss-general-site_tagline', g.site_tagline);
+    ssSetVal('ss-general-site_logo_url', g.site_logo_url || '');
+    ssSetVal('ss-general-site_logo_dark_url', g.site_logo_dark_url || '');
+    ssSetVal('ss-general-site_favicon_url', g.site_favicon_url || '');
+    ssSetVal('ss-general-site_logo_height_px', g.site_logo_height_px ?? 36);
     ssSetVal('ss-general-wordpress_address', g.wordpress_address);
     ssSetVal('ss-general-site_address', g.site_address);
     ssSetVal('ss-general-admin_email', g.admin_email);
@@ -258,6 +422,7 @@
     window.syncSearchVisibilityBadge();
     window.syncMediaPathPreview();
     window.syncPermalinkPreview();
+    window.syncBrandPreviews();
   }
 
   function readSiteSettingsSection(section) {
@@ -267,6 +432,10 @@
       return {
         site_title: ssGetVal('ss-general-site_title'),
         site_tagline: ssGetVal('ss-general-site_tagline'),
+        site_logo_url: ssGetVal('ss-general-site_logo_url'),
+        site_logo_dark_url: ssGetVal('ss-general-site_logo_dark_url'),
+        site_favicon_url: ssGetVal('ss-general-site_favicon_url'),
+        site_logo_height_px: Number(ssGetVal('ss-general-site_logo_height_px') || 36),
         wordpress_address: ssGetVal('ss-general-wordpress_address'),
         site_address: ssGetVal('ss-general-site_address'),
         admin_email: ssGetVal('ss-general-admin_email'),
@@ -372,6 +541,9 @@
       if (resp.ok && resData.status === 'ok') {
         siteSettingsState = resData.site_settings || siteSettingsState;
         populateSiteSettingsUI(siteSettingsState);
+        if (section === 'general' && typeof window.applyLiveBrandingToPage === 'function') {
+          window.applyLiveBrandingToPage(siteSettingsState.general);
+        }
         if (statusEl) {
           statusEl.textContent = `Saved ${section} settings at ${new Date().toLocaleTimeString()}`;
           statusEl.className = 'text-[11px] font-mono text-emerald-400';
@@ -401,6 +573,9 @@
       if (resp.ok && resData.status === 'ok') {
         siteSettingsState = resData.site_settings || siteSettingsState;
         populateSiteSettingsUI(siteSettingsState);
+        if (section === 'general' && typeof window.applyLiveBrandingToPage === 'function') {
+          window.applyLiveBrandingToPage(siteSettingsState.general);
+        }
         const statusEl = ssEl(`ss-status-${section}`);
         if (statusEl) {
           statusEl.textContent = `Reset ${section} settings to defaults.`;
@@ -427,5 +602,18 @@
   if (regCb) regCb.addEventListener('change', window.syncRegisterBadge);
   const siteAddrInput = ssEl('ss-general-site_address');
   if (siteAddrInput) siteAddrInput.addEventListener('input', window.syncPermalinkPreview);
+  [
+    'ss-general-site_logo_url',
+    'ss-general-site_logo_dark_url',
+    'ss-general-site_favicon_url',
+    'ss-general-site_logo_height_px',
+    'ss-general-site_title',
+  ].forEach(id => {
+    const el = ssEl(id);
+    if (el) {
+      el.addEventListener('input', window.syncBrandPreviews);
+      el.addEventListener('change', window.syncBrandPreviews);
+    }
+  });
 
   populateSiteSettingsUI(siteSettingsState);

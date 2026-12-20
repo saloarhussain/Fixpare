@@ -162,6 +162,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&family=Source+Code+Pro:wght@500;600&family=Syne:wght@600;700&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'css/custom.css' %}">
+    {% include "includes/favicon_tags.html" %}
     {% if is_edge_cacheable %}<meta name="fxp-edge-cached" content="1">{% endif %}
     {% block extra_head %}{% endblock %}
 </head>
@@ -197,14 +198,18 @@
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
           </button>
 
-          <a href="{% url 'core:home' %}" class="flex items-center gap-2.5 sm:gap-3 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary rounded">
+          <a href="{% url 'core:home' %}" class="flex items-center gap-2.5 sm:gap-3 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary rounded" data-site-brand-logo>
+            {% if site_logo_url %}
+            <img src="{{ site_logo_url }}" alt="{{ site_name|default:'Fixpare' }}" style="height: {{ site_logo_height_px|default:36 }}px;" class="w-auto max-w-[180px] sm:max-w-[220px] object-contain">
+            {% else %}
             <div class="w-9 h-9 sm:w-10 sm:h-10 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
               <span class="material-symbols-outlined text-[20px] sm:text-[22px]" aria-hidden="true">smartphone</span>
             </div>
             <div class="flex flex-col">
-              <span class="font-headline text-title-lg text-light-on-surface tracking-tight leading-none">FIXPARE</span>
+              <span class="font-headline text-title-lg text-light-on-surface tracking-tight leading-none">{{ site_name|default:"FIXPARE"|upper }}</span>
               <span class="font-mono text-mono-sm text-light-on-surface-variant tracking-wider leading-tight">B2B PARTS SUPPLY</span>
             </div>
+            {% endif %}
           </a>
         </div>
 
@@ -293,7 +298,13 @@
     <footer class="bg-light-surface-container-lowest border-t border-light-outline-variant">
       <div class="max-w-[1600px] mx-auto px-gutter-md sm:px-page-margin py-8 sm:py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-gutter-lg sm:gap-gutter-xl">
         <div class="lg:col-span-4 flex flex-col gap-gutter-sm">
-          <span class="font-headline text-title-lg text-light-on-surface">FIXPARE</span>
+          {% if site_logo_url %}
+          <a href="{% url 'core:home' %}" class="inline-flex items-center w-fit">
+            <img src="{{ site_logo_url }}" alt="{{ site_name|default:'Fixpare' }}" style="height: {{ site_logo_height_px|default:36 }}px;" class="w-auto max-w-[220px] object-contain">
+          </a>
+          {% else %}
+          <span class="font-headline text-title-lg text-light-on-surface">{{ site_name|default:"FIXPARE"|upper }}</span>
+          {% endif %}
           <p class="font-body text-body-md text-light-on-surface-variant max-w-sm">
             Precision OEM &amp; aftermarket phone replacement parts, zero-cycle batteries, and micro-soldering gear supplied to repair shops nationwide.
           </p>
@@ -347,7 +358,11 @@
   <aside id="mobileNavDrawer" class="fixed top-0 left-0 h-full w-72 bg-light-surface-container-lowest border-r border-light-outline-variant z-50 -translate-x-full transition-transform duration-300 flex flex-col justify-between p-5">
     <div class="space-y-6">
       <div class="flex items-center justify-between">
-        <span class="font-headline text-title-lg text-light-on-surface">FIXPARE</span>
+        {% if site_logo_url %}
+        <img src="{{ site_logo_url }}" alt="{{ site_name|default:'Fixpare' }}" style="height: {{ site_logo_height_px|default:36 }}px; max-height: 40px;" class="w-auto max-w-[180px] object-contain">
+        {% else %}
+        <span class="font-headline text-title-lg text-light-on-surface">{{ site_name|default:"FIXPARE"|upper }}</span>
+        {% endif %}
         <button id="closeMobileDrawerBtn" type="button" class="p-1.5 rounded text-light-on-surface-variant hover:text-light-on-surface">✕</button>
       </div>
       <div class="space-y-2 text-body-md">

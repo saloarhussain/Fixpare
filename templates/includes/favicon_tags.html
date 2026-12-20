@@ -1,0 +1,5 @@
+{% if site_favicon_url %}
+<link rel="icon" href="{{ site_favicon_url }}"{% if site_favicon_type %} type="{{ site_favicon_type }}"{% endif %} data-site-favicon>
+<link rel="shortcut icon" href="{{ site_favicon_url }}"{% if site_favicon_type %} type="{{ site_favicon_type }}"{% endif %} data-site-favicon>
+<link rel="apple-touch-icon" href="{{ site_favicon_url }}" data-site-favicon>
+{% endif %}

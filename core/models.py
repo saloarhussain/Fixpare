@@ -692,6 +692,10 @@ class StorefrontThemeSettings(models.Model):
         'general': {
             'site_title': 'Fixpare',
             'site_tagline': 'B2B Phone Parts & Repair Shop Wholesale Supply',
+            'site_logo_url': '',
+            'site_logo_dark_url': '',
+            'site_favicon_url': '',
+            'site_logo_height_px': 36,
             'wordpress_address': 'https://www.fixpare.com',
             'site_address': 'https://www.fixpare.com',
             'admin_email': 'orders@fixpare.com',
@@ -1146,7 +1150,20 @@ class StorefrontThemeSettings(models.Model):
             return max(lo, min(hi, val if isinstance(val, int) else fallback))
 
         # Enum & range sanitization
+        def _sanitize_brand_url(val):
+            raw = str(val or '').strip()
+            if not raw:
+                return ''
+            lower = raw.lower()
+            if lower.startswith(('http://', 'https://')) or (raw.startswith('/') and not raw.startswith('//')):
+                return raw[:1000]
+            return ''
+
         g = merged['general']
+        g['site_logo_url'] = _sanitize_brand_url(g.get('site_logo_url'))
+        g['site_logo_dark_url'] = _sanitize_brand_url(g.get('site_logo_dark_url'))
+        g['site_favicon_url'] = _sanitize_brand_url(g.get('site_favicon_url'))
+        g['site_logo_height_px'] = _clamp(g.get('site_logo_height_px'), 16, 96, 36)
         if g['new_user_default_role'] not in ('subscriber', 'contributor', 'author', 'editor', 'administrator'):
             g['new_user_default_role'] = 'subscriber'
         if not g['site_title']:
