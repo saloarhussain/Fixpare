@@ -219,6 +219,39 @@ def clean_price(val):
     return None
 
 
+BLOCKED_SUPPLIER_BRAND_RE = re.compile(
+    r'(?:https?://)?(?:www\.)?spare\s*lelo(?:\.(?:shop|com|in|net|org))?',
+    re.IGNORECASE,
+)
+
+
+def is_blocked_supplier_brand(value):
+    """Returns True if a brand/vendor/collection name matches a blocked source storefront (e.g. Spare Lelo)."""
+    if not value:
+        return False
+    return bool(BLOCKED_SUPPLIER_BRAND_RE.search(str(value)))
+
+
+def strip_supplier_branding(text):
+    """Removes source storefront branding (e.g. 'Spare Lelo', 'sparelelo.shop', 'Curated from Spare Lelo')."""
+    if not text:
+        return ""
+    cleaned = str(text)
+    cleaned = re.sub(
+        r'\b(?:curated|sourced|imported|by)\s+(?:from\s+)?spare\s*lelo(?:\.(?:shop|com|in|net|org))?\b\.?',
+        '',
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    cleaned = BLOCKED_SUPPLIER_BRAND_RE.sub('', cleaned)
+    cleaned = re.sub(r'\(\s*\)', '', cleaned)
+    cleaned = re.sub(r'\s+([.,;:])', r'\1', cleaned)
+    cleaned = re.sub(r'\s+[\|\-–—•·]\s*$', '', cleaned)
+    cleaned = re.sub(r'^\s*[\|\-–—•·]\s+', '', cleaned)
+    cleaned = re.sub(r'\s{2,}', ' ', cleaned).strip()
+    return cleaned
+
+
 def clean_html_text(html_text):
     """Strips HTML tags and normalizes whitespace."""
     if not html_text:
@@ -369,7 +402,7 @@ def infer_product_classification(
 
         if clean_prod_type:
             material_primary = clean_prod_type[:120]
-        elif brand:
+        elif brand and not is_blocked_supplier_brand(brand):
             material_primary = f"{brand} ({category_name})"[:120]
         else:
             material_primary = category_name[:120]
@@ -904,12 +937,14 @@ def parse_shopify_product_dict(prod, source_url, currency_override=None, collect
     """Formats Shopify JSON dictionary into standardized Fixpare scraper output."""
     title = prod.get('title', '')
     body_html = prod.get('body_html', '') or ''
-    description = clean_html_text(body_html)
-    vendor = prod.get('vendor', '')
-    product_type = prod.get('product_type', '')
+    description = strip_supplier_branding(clean_html_text(body_html))
+    raw_vendor = (prod.get('vendor', '') or '').strip()
+    vendor = '' if is_blocked_supplier_brand(raw_vendor) else strip_supplier_branding(raw_vendor)
+    product_type = strip_supplier_branding(prod.get('product_type', '') or '')
     tags = prod.get('tags', [])
     if isinstance(tags, str):
         tags = [t.strip() for t in tags.split(',') if t.strip()]
+    tags = [t for t in tags if not is_blocked_supplier_brand(t)]
 
     # Variants
     variants = []
@@ -1022,7 +1057,7 @@ def parse_shopify_product_dict(prod, source_url, currency_override=None, collect
     default_desc = (
         f"Exquisite handcrafted {title} featuring master gemstone setting and premium fine finishes."
         if classification['is_jewelry']
-        else f"{title} — {classification['category_name']} sourced from {vendor or 'verified supplier'}."
+        else f"{title} — {classification['category_name']}."
     )
 
     return {
@@ -1031,7 +1066,7 @@ def parse_shopify_product_dict(prod, source_url, currency_override=None, collect
         'id': prod.get('id'),
         'handle': prod.get('handle'),
         'title': title,
-        'subtitle': f"Curated from {vendor}" if vendor else ("Haute Atelier Import" if classification['is_jewelry'] else classification['category_name']),
+        'subtitle': f"Curated from {vendor}" if vendor else ("" if not classification['is_jewelry'] else "Haute Atelier Import"),
         'description': description or default_desc,
         'sku': first_sku,
         'price': primary_price,
@@ -1082,10 +1117,11 @@ def parse_json_ld_scripts(scripts_list, source_url, html_breadcrumbs=None):
         return None
 
     title = product_obj.get('name') or product_obj.get('headline') or ''
-    description = clean_html_text(product_obj.get('description') or '')
+    description = strip_supplier_branding(clean_html_text(product_obj.get('description') or ''))
     sku = product_obj.get('sku') or product_obj.get('mpn') or product_obj.get('gtin13') or product_obj.get('gtin14') or ''
     brand_val = product_obj.get('brand')
-    brand = brand_val.get('name') if isinstance(brand_val, dict) else (brand_val if isinstance(brand_val, str) else '')
+    raw_brand = brand_val.get('name') if isinstance(brand_val, dict) else (brand_val if isinstance(brand_val, str) else '')
+    brand = '' if is_blocked_supplier_brand(raw_brand) else strip_supplier_branding(raw_brand)
 
     # Images
     images = []
@@ -1196,7 +1232,7 @@ def parse_json_ld_scripts(scripts_list, source_url, html_breadcrumbs=None):
         'source_type': 'Schema.org JSON-LD',
         'source_url': source_url,
         'title': title,
-        'subtitle': f"Curated from {brand}" if brand else ("Haute Joaillerie Import" if classification['is_jewelry'] else classification['category_name']),
+        'subtitle': f"Curated from {brand}" if brand else ("" if not classification['is_jewelry'] else "Haute Joaillerie Import"),
         'description': description or default_desc,
         'sku': sku,
         'price': primary_price,
@@ -1221,9 +1257,10 @@ def parse_opengraph_fallback(meta_tags, images_found, title_found, source_url, h
     title = re.sub(r'\s+[\|\-–—]\s+.*$', '', title).strip()
 
     description = meta_tags.get('og:description') or meta_tags.get('twitter:description') or meta_tags.get('description') or ""
-    description = clean_html_text(description)
+    description = strip_supplier_branding(clean_html_text(description))
 
-    brand = meta_tags.get('og:site_name') or meta_tags.get('product:brand') or ""
+    raw_brand = meta_tags.get('og:site_name') or meta_tags.get('product:brand') or ""
+    brand = '' if is_blocked_supplier_brand(raw_brand) else strip_supplier_branding(raw_brand)
     price_val = meta_tags.get('product:price:amount') or meta_tags.get('og:price:amount')
     currency = meta_tags.get('product:price:currency') or meta_tags.get('og:price:currency') or 'USD'
     price = clean_price(price_val)
@@ -1297,7 +1334,7 @@ def parse_opengraph_fallback(meta_tags, images_found, title_found, source_url, h
         'source_type': 'OpenGraph & Meta Tags',
         'source_url': source_url,
         'title': title,
-        'subtitle': f"Curated from {brand}" if brand else ("Atelier Import" if classification['is_jewelry'] else classification['category_name']),
+        'subtitle': f"Curated from {brand}" if brand else ("" if not classification['is_jewelry'] else "Atelier Import"),
         'description': description or default_desc,
         'sku': sku_gen,
         'price': price or 0.0,

@@ -1268,3 +1268,79 @@ class ScraperImportCurrencyTests(TestCase):
         self.assertEqual(p2.collection.name, 'Samsung')
         self.assertTrue(Category.objects.filter(name='LCD Displays').exists())
         self.assertTrue(Collection.objects.filter(name='Samsung').exists())
+
+    def test_sparelelo_brand_is_stripped_on_scrape_and_import(self):
+        from django.contrib import admin as django_admin
+        from accounts.models import CustomUser
+        from .scraper import parse_shopify_collection
+        from .models import Product, Collection
+
+        prods = [{
+            'id': 501,
+            'handle': 'vivo-v7-plus-mobile-all-parts',
+            'title': 'Vivo V7 Plus',
+            'vendor': 'Spare Lelo',
+            'product_type': 'Mobile parts',
+            'body_html': '<p>Vivo V7 Plus spare parts sourced from Spare Lelo (https://www.sparelelo.shop).</p>',
+            'tags': ['Vivo', 'Spare Lelo'],
+            'variants': [{'title': 'Display / Black', 'sku': 'VV7P-DSP', 'price': '650.00', 'available': True}],
+            'images': [],
+        }]
+        res = parse_shopify_collection(
+            prods,
+            'all-products',
+            'https://www.sparelelo.shop/collections/all-products',
+            'www.sparelelo.shop',
+            currency_override='INR',
+        )
+        p0 = res['collection_products'][0]
+        self.assertEqual(p0['brand'], '')
+        self.assertNotIn('spare lelo', p0['subtitle'].lower())
+        self.assertNotIn('sparelelo', p0['subtitle'].lower())
+        self.assertNotIn('spare lelo', p0['description'].lower())
+        self.assertNotIn('sparelelo', p0['description'].lower())
+        self.assertNotIn('()', p0['description'])
+        self.assertNotIn('Spare Lelo', p0['tags'])
+
+        # Simulate importing an already-cached item that still contains Spare Lelo strings
+        superuser = CustomUser.objects.create_superuser(
+            username='strip_admin',
+            email='strip_admin@fixpare.com',
+            password='AdminPassword123!',
+        )
+        factory = RequestFactory()
+        req = factory.post(
+            '/admin/catalog/product/api/bulk-import-scraped/',
+            data=json.dumps({
+                'category_id': 'auto',
+                'collection_id': 'auto',
+                'items': [{
+                    'title': 'Vivo V7 Plus',
+                    'sku': 'VV7P-CACHED',
+                    'price': 650.0,
+                    'currency': 'INR',
+                    'brand': 'Spare Lelo',
+                    'subtitle': 'Curated from Spare Lelo',
+                    'description': 'Vivo V7 Plus sourced from Spare Lelo.',
+                    'product_type': 'Mobile parts',
+                    'category_name': 'Mobile parts',
+                    'collection_name': 'Spare Lelo',
+                    'karat_metal': 'Spare Lelo (Mobile Parts)',
+                    'available_metals': 'Spare Lelo (Mobile Parts)',
+                    'variants': [{'title': 'Display / Black', 'price': 650.0}],
+                    'images': [],
+                }],
+            }),
+            content_type='application/json',
+        )
+        req.user = superuser
+        prod_admin = django_admin.site._registry[Product]
+        resp = prod_admin.api_bulk_import_scraped_view(req)
+        self.assertEqual(resp.status_code, 200)
+        imported = Product.objects.get(sku='VV7P-CACHED')
+        self.assertNotIn('spare', imported.subtitle.lower())
+        self.assertNotIn('spare', imported.description.lower())
+        self.assertNotIn('spare', imported.karat_metal.lower())
+        self.assertNotIn('spare', imported.available_metals.lower())
+        self.assertIsNone(imported.collection)
+        self.assertFalse(Collection.objects.filter(name__icontains='spare').exists())

@@ -765,6 +765,13 @@ class ProductAdmin(admin.ModelAdmin):
         if not col_name:
             return None
 
+        from .scraper import is_blocked_supplier_brand, strip_supplier_branding
+        if is_blocked_supplier_brand(col_name):
+            return None
+        col_name = strip_supplier_branding(col_name)
+        if not col_name:
+            return None
+
         col_slug = slugify(col_name)[:140]
         if not col_slug:
             return None
@@ -839,15 +846,18 @@ class ProductAdmin(admin.ModelAdmin):
             if is_jewelry is None:
                 is_jewelry = False
 
+            from .scraper import strip_supplier_branding
             default_desc = f"{title} — {category.name if category else 'Catalog Product'}."
-            description = (data.get('description') or '').strip() or default_desc
+            raw_desc = strip_supplier_branding((data.get('description') or '').strip())
+            description = raw_desc or default_desc
 
             default_metal = category.name if category else 'Standard'
             default_gem = ''
 
-            karat_metal = (data.get('karat_metal') if data.get('karat_metal') is not None else default_metal).strip()[:120]
-            available_metals = (data.get('available_metals') if data.get('available_metals') is not None else karat_metal).strip()[:400]
-            gemstone = (data.get('gemstone') if data.get('gemstone') is not None else default_gem).strip()[:150]
+            karat_metal = strip_supplier_branding((data.get('karat_metal') if data.get('karat_metal') is not None else default_metal).strip())[:120]
+            available_metals = strip_supplier_branding((data.get('available_metals') if data.get('available_metals') is not None else karat_metal).strip())[:400]
+            gemstone = strip_supplier_branding((data.get('gemstone') if data.get('gemstone') is not None else default_gem).strip())[:150]
+            subtitle = strip_supplier_branding((data.get('subtitle') or '').strip())[:255]
             size_category = data.get('size_category') or 'universal'
             available_sizes = (data.get('available_sizes') or '').strip()
             inventory = int(data.get('inventory') or 20)
@@ -861,6 +871,7 @@ class ProductAdmin(admin.ModelAdmin):
 
             product = Product.objects.create(
                 title=title,
+                subtitle=subtitle,
                 category=category,
                 collection=collection,
                 price=price,
@@ -952,6 +963,7 @@ class ProductAdmin(admin.ModelAdmin):
                     return default
                 return bool(import_fields[name])
 
+            from .scraper import strip_supplier_branding
             silver_mat = None
             category_cache = {}
             collection_cache = {}
@@ -1043,24 +1055,27 @@ class ProductAdmin(admin.ModelAdmin):
                     item_is_jewelry = False
 
                 default_desc = f"{title} — {item_cat.name if item_cat else 'Catalog Product'}."
-                description = ((item.get('description') or '').strip() or default_desc) if _field_on('description', True) else title
-                default_metal = item.get('product_type') or (item_cat.name if item_cat else 'Standard')
+                raw_desc = strip_supplier_branding((item.get('description') or '').strip()) if _field_on('description', True) else ''
+                description = (raw_desc or default_desc) if _field_on('description', True) else title
+                default_metal = strip_supplier_branding(item.get('product_type') or '') or (item_cat.name if item_cat else 'Standard')
                 default_gem = ''
 
                 if _field_on('brand_category', True):
-                    karat_metal = (item.get('karat_metal') or item.get('material_primary') or default_metal)[:120]
-                    available_metals = (item.get('available_metals') or karat_metal)[:400]
+                    karat_metal = strip_supplier_branding(item.get('karat_metal') or item.get('material_primary') or default_metal)[:120] or default_metal[:120]
+                    available_metals = strip_supplier_branding(item.get('available_metals') or karat_metal)[:400] or karat_metal
                 else:
                     karat_metal = 'Standard'
                     available_metals = 'Standard'
 
-                gemstone = ((item.get('gemstone') if item.get('gemstone') is not None else item.get('material_secondary', default_gem))[:150]) if _field_on('sku', True) else ''
+                gemstone = strip_supplier_branding((item.get('gemstone') if item.get('gemstone') is not None else item.get('material_secondary', default_gem)))[:150] if _field_on('sku', True) else ''
+                subtitle = strip_supplier_branding((item.get('subtitle') or '').strip())[:255]
 
                 variants = item.get('variants', []) if _field_on('variants', True) else []
                 size_list = ', '.join([v.get('title', '') for v in variants if v.get('title')]) if variants else ''
 
                 product = Product.objects.create(
                     title=title,
+                    subtitle=subtitle,
                     category=item_cat,
                     collection=item_col,
                     price=price,

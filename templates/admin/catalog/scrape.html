@@ -2232,11 +2232,11 @@ function loadScrapedDataIntoStudio(product, options = {}) {
   document.getElementById('badgeSourceType').textContent = product.source_type || 'E-Commerce Extractor';
   document.getElementById('telemetrySourceUrl').textContent = product.source_url || 'Direct Import';
 
-  // Fields
+  // Fields (strip blocked source storefront brand names such as Spare Lelo)
   const isJewelry = product.is_jewelry !== undefined ? Boolean(product.is_jewelry) : false;
   document.getElementById('fieldTitle').value = product.title || '';
-  document.getElementById('fieldSubtitle').value = product.subtitle || (product.category_name || 'Mobile Parts');
-  document.getElementById('fieldBrand').value = product.brand || 'Boutique Import';
+  document.getElementById('fieldSubtitle').value = stripSupplierBrand(product.subtitle || '') || (product.category_name || '');
+  document.getElementById('fieldBrand').value = stripSupplierBrand(product.brand || '');
   document.getElementById('fieldSku').value = product.sku || generateSkuString(product.title);
 
   // Category (match existing or add Auto-Create option for detected category)
@@ -2331,15 +2331,19 @@ function loadScrapedDataIntoStudio(product, options = {}) {
   if (lblMetal) lblMetal.textContent = product.spec_primary_label || 'Product Type / Build';
   if (lblGemstone) lblGemstone.textContent = product.spec_secondary_label || 'Compatibility / Specs';
 
-  document.getElementById('fieldMetal').value = product.material_primary !== undefined
-    ? product.material_primary
-    : (product.product_type || product.category_name || '');
-  document.getElementById('fieldGemstone').value = product.material_secondary !== undefined
-    ? product.material_secondary
-    : '';
+  document.getElementById('fieldMetal').value = stripSupplierBrand(
+    product.material_primary !== undefined
+      ? product.material_primary
+      : (product.product_type || product.category_name || '')
+  );
+  document.getElementById('fieldGemstone').value = stripSupplierBrand(
+    product.material_secondary !== undefined
+      ? product.material_secondary
+      : ''
+  );
 
   // Description
-  document.getElementById('fieldDescription').value = product.description || '';
+  document.getElementById('fieldDescription').value = stripSupplierBrand(product.description || '');
 
   // Render Variants & Images
   renderVariantsTable();
@@ -2794,7 +2798,7 @@ function renderCollectionTable(filterText = '') {
       </td>
       <td class="py-3 px-4 min-w-[220px]">
         <div class="font-semibold text-white font-sans text-xs hover:text-emerald-400 transition-colors cursor-pointer" onclick="inspectSinglePiece(${idx})">${escapeHtml(p.title)}</div>
-        <div class="text-[10px] text-neutral-400 font-sans mt-0.5">${activeFields.brand_category ? escapeHtml(p.brand || 'Boutique Import') : 'Auto-Detect Off'} • <span class="font-mono text-neutral-500">${escapeHtml(p.handle || '')}</span></div>
+        <div class="text-[10px] text-neutral-400 font-sans mt-0.5">${activeFields.brand_category ? escapeHtml(stripSupplierBrand(p.brand || '') || p.category_name || 'Mobile Parts') : 'Auto-Detect Off'} • <span class="font-mono text-neutral-500">${escapeHtml(p.handle || '')}</span></div>
       </td>
       <td class="py-3 px-4 align-middle">${taxHtml}</td>
       <td class="py-3 px-4 whitespace-nowrap">${priceHtml}</td>
@@ -3318,8 +3322,15 @@ async function handleImportToVault() {
     ? String(collectionId).slice(4)
     : (parsedCollections[0] || currentProduct?.suggested_collection_name || currentProduct?.collection_name || '');
 
+  const cleanSubtitle = stripSupplierBrand(document.getElementById('fieldSubtitle')?.value || '');
+  const cleanBrand = stripSupplierBrand(document.getElementById('fieldBrand')?.value || '');
+  const cleanDescription = stripSupplierBrand(description);
+  const cleanMetal = stripSupplierBrand(metal);
+  const cleanGemstone = stripSupplierBrand(gemstone);
   const importPayload = {
     title: title,
+    subtitle: cleanSubtitle,
+    brand: cleanBrand,
     sku: sku,
     price: price,
     compare_at_price: comparePrice,
@@ -3328,12 +3339,12 @@ async function handleImportToVault() {
     category_name: resolvedCategoryName,
     collection: collectionId,
     collection_name: resolvedCollectionName,
-    collections: parsedCollections,
+    collections: parsedCollections.filter(c => !/spare\s*lelo/i.test(c)),
     is_jewelry: isJewelry,
-    description: description,
-    karat_metal: metal !== undefined && metal !== '' ? metal : (isJewelry ? 'OEM Service Pack' : resolvedCategoryName || 'Standard'),
-    available_metals: metal !== undefined && metal !== '' ? metal : (isJewelry ? 'OEM Service Pack' : resolvedCategoryName || 'Standard'),
-    gemstone: gemstone,
+    description: cleanDescription,
+    karat_metal: cleanMetal !== '' ? cleanMetal : (resolvedCategoryName || 'Standard'),
+    available_metals: cleanMetal !== '' ? cleanMetal : (resolvedCategoryName || 'Standard'),
+    gemstone: cleanGemstone,
     size_category: 'universal',
     available_sizes: sizeList,
     inventory: 20,
@@ -4150,6 +4161,20 @@ function loadSampleProduct(type) {
 
   showFeedback(`Loaded sample demo: "${sample.title}" (${sample.source_type})`);
   loadScrapedDataIntoStudio(sample);
+}
+
+// Helper: Strip blocked source storefront brand names (e.g. Spare Lelo)
+function stripSupplierBrand(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/\b(?:curated|sourced|imported|by)\s+(?:from\s+)?spare\s*lelo(?:\.(?:shop|com|in|net|org))?\b\.?/gi, '')
+    .replace(/(?:https?:\/\/)?(?:www\.)?spare\s*lelo(?:\.(?:shop|com|in|net|org))?/gi, '')
+    .replace(/\(\s*\)/g, '')
+    .replace(/\s+([.,;:])/g, '$1')
+    .replace(/\s+[\|\-–—•·]\s*$/g, '')
+    .replace(/^\s*[\|\-–—•·]\s+/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 }
 
 // Helper: Escape HTML
