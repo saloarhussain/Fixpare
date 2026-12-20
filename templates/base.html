@@ -171,20 +171,23 @@
 
     <!-- Top Utility Announcement Bar -->
     <div class="bg-light-inverse-surface text-light-inverse-on-surface border-b border-light-outline-variant">
-      <div class="max-w-[1600px] mx-auto px-gutter-md sm:px-page-margin py-2 flex flex-wrap items-center justify-between gap-gutter-sm">
-        <div class="flex flex-wrap items-center gap-gutter-sm sm:gap-gutter-md">
-          <span class="inline-flex items-center gap-1.5 font-label text-label-sm">
-            <span class="w-2 h-2 rounded-full bg-accent inline-block shrink-0" aria-hidden="true"></span>
-            <span>Same-Day Express B2B Dispatch before 5 PM IST</span>
+      <div class="max-w-[1600px] mx-auto px-3 sm:px-page-margin py-1.5 sm:py-2 flex flex-nowrap items-center justify-between gap-2 sm:gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm sm:gap-gutter-md min-w-0">
+          <span class="inline-flex items-center gap-1.5 font-label text-[11px] sm:text-label-sm min-w-0">
+            <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-accent inline-block shrink-0" aria-hidden="true"></span>
+            <span class="truncate sm:whitespace-nowrap">
+              <span class="sm:hidden">Same-Day Dispatch before 5 PM IST</span>
+              <span class="hidden sm:inline">Same-Day Express B2B Dispatch before 5 PM IST</span>
+            </span>
           </span>
           <span class="hidden md:inline text-light-outline-variant" aria-hidden="true">|</span>
-          <span class="hidden md:inline font-body text-body-sm">
+          <span class="hidden md:inline font-body text-body-sm whitespace-nowrap">
             Use <span class="font-mono text-mono-sm px-1.5 py-0.5 rounded-sm bg-accent text-on-accent font-semibold">SHOP10</span> for 10% Off First Wholesale Order
           </span>
         </div>
-        <a href="{% url 'orders:order_tracking' %}" class="inline-flex items-center gap-1 font-label text-label-sm text-light-inverse-on-surface hover:underline shrink-0">
+        <a href="{% url 'orders:order_tracking' %}" class="inline-flex items-center gap-1 font-label text-[11px] sm:text-label-sm text-light-inverse-on-surface hover:underline shrink-0 whitespace-nowrap">
           <span>Track Shipment</span>
-          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+          <span class="material-symbols-outlined text-[14px] sm:text-[16px]" aria-hidden="true">arrow_forward</span>
         </a>
       </div>
     </div>
