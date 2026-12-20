@@ -478,9 +478,6 @@ a, a *, a:hover, a:hover *, a:focus, a:active, button, button * {
                   <option value="auto" selected>Auto (Each Product's Category)</option>
                   {% for cat in categories %}
                     <option value="{{ cat.id }}">{{ cat.name }}</option>
-                  {% empty %}
-                    <option value="1">Rings</option>
-                    <option value="2">Necklaces</option>
                   {% endfor %}
                 </select>
               </div>
@@ -692,10 +689,7 @@ a, a *, a:hover, a:hover *, a:focus, a:active, button, button * {
                     {% for cat in categories %}
                       <option value="{{ cat.id }}">{{ cat.name }}</option>
                     {% empty %}
-                      <option value="1">Rings</option>
-                      <option value="2">Necklaces</option>
-                      <option value="3">Bracelets</option>
-                      <option value="4">Earrings</option>
+                      <option value="auto">Auto-Create from Product</option>
                     {% endfor %}
                   </select>
                 </div>
@@ -2239,9 +2233,9 @@ function loadScrapedDataIntoStudio(product, options = {}) {
   document.getElementById('telemetrySourceUrl').textContent = product.source_url || 'Direct Import';
 
   // Fields
-  const isJewelry = product.is_jewelry !== undefined ? Boolean(product.is_jewelry) : true;
+  const isJewelry = product.is_jewelry !== undefined ? Boolean(product.is_jewelry) : false;
   document.getElementById('fieldTitle').value = product.title || '';
-  document.getElementById('fieldSubtitle').value = product.subtitle || (isJewelry ? 'Handcrafted in 925 Solid Sterling Silver' : (product.category_name || ''));
+  document.getElementById('fieldSubtitle').value = product.subtitle || (product.category_name || 'Mobile Parts');
   document.getElementById('fieldBrand').value = product.brand || 'Boutique Import';
   document.getElementById('fieldSku').value = product.sku || generateSkuString(product.title);
 
@@ -2334,15 +2328,15 @@ function loadScrapedDataIntoStudio(product, options = {}) {
   // Dynamic Specification Labels & Values
   const lblMetal = document.getElementById('labelFieldMetal');
   const lblGemstone = document.getElementById('labelFieldGemstone');
-  if (lblMetal) lblMetal.textContent = product.spec_primary_label || (isJewelry ? 'Precious Metal' : 'Product Type / Build');
-  if (lblGemstone) lblGemstone.textContent = product.spec_secondary_label || (isJewelry ? 'IC / Spec Specification' : 'Compatibility / Specs');
+  if (lblMetal) lblMetal.textContent = product.spec_primary_label || 'Product Type / Build';
+  if (lblGemstone) lblGemstone.textContent = product.spec_secondary_label || 'Compatibility / Specs';
 
   document.getElementById('fieldMetal').value = product.material_primary !== undefined
     ? product.material_primary
-    : (isJewelry ? 'OEM Service Pack' : (product.product_type || product.category_name || ''));
+    : (product.product_type || product.category_name || '');
   document.getElementById('fieldGemstone').value = product.material_secondary !== undefined
     ? product.material_secondary
-    : (isJewelry ? '5A Flawless Cubic Zirconia (CZ)' : '');
+    : '';
 
   // Description
   document.getElementById('fieldDescription').value = product.description || '';
@@ -3315,7 +3309,7 @@ async function handleImportToVault() {
 
   // Sizing strings
   const sizeList = currentVariants.map(v => v.title).join(', ');
-  const isJewelry = currentProduct && currentProduct.is_jewelry !== undefined ? Boolean(currentProduct.is_jewelry) : true;
+  const isJewelry = currentProduct && currentProduct.is_jewelry !== undefined ? Boolean(currentProduct.is_jewelry) : false;
   const resolvedCategoryName = String(categoryId || '').startsWith('new:')
     ? String(categoryId).slice(4)
     : (currentProduct?.suggested_category_name || currentProduct?.category_name || '');

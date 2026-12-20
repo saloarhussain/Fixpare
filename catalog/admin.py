@@ -678,19 +678,9 @@ class ProductAdmin(admin.ModelAdmin):
             scraped['price_inr'] = inr_val
 
             # Best match category based on scraped product classification
-            cat_name = (scraped.get('category_name') or '').strip()
+            cat_name = (scraped.get('category_name') or scraped.get('product_type') or '').strip()
             if not cat_name:
-                title_lower = (scraped.get('title') or '').lower()
-                if 'necklace' in title_lower or 'pendant' in title_lower or 'chain' in title_lower:
-                    cat_name = 'Necklaces'
-                elif 'bracelet' in title_lower or 'bangle' in title_lower:
-                    cat_name = 'Bracelets'
-                elif 'earring' in title_lower or 'stud' in title_lower or 'huggie' in title_lower:
-                    cat_name = 'Earrings'
-                elif scraped.get('is_jewelry', True):
-                    cat_name = 'Rings'
-                else:
-                    cat_name = 'General Merchandise'
+                cat_name = 'Mobile Parts'
 
             cat_slug = slugify(cat_name)
             matched_cat = (
@@ -847,17 +837,13 @@ class ProductAdmin(admin.ModelAdmin):
 
             is_jewelry = data.get('is_jewelry')
             if is_jewelry is None:
-                is_jewelry = True
+                is_jewelry = False
 
-            default_desc = (
-                f"Handcrafted {title} in authentic 925 Solid Sterling Silver with conflict-free handset stones and signature Luckjary hallmark guarantee."
-                if is_jewelry
-                else f"{title} — {category.name if category else 'Catalog Product'}."
-            )
+            default_desc = f"{title} — {category.name if category else 'Catalog Product'}."
             description = (data.get('description') or '').strip() or default_desc
 
-            default_metal = '925 Sterling Silver' if is_jewelry else (category.name if category else 'Standard')
-            default_gem = '5A Flawless Cubic Zirconia (CZ)' if is_jewelry else ''
+            default_metal = category.name if category else 'Standard'
+            default_gem = ''
 
             karat_metal = (data.get('karat_metal') if data.get('karat_metal') is not None else default_metal).strip()[:120]
             available_metals = (data.get('available_metals') if data.get('available_metals') is not None else karat_metal).strip()[:400]
@@ -1054,16 +1040,12 @@ class ProductAdmin(admin.ModelAdmin):
 
                 item_is_jewelry = item.get('is_jewelry')
                 if item_is_jewelry is None:
-                    item_is_jewelry = True
+                    item_is_jewelry = False
 
-                default_desc = (
-                    f"Handcrafted {title} with fine precision and authentic Fixpare hallmark guarantee."
-                    if item_is_jewelry
-                    else f"{title} — {item_cat.name if item_cat else 'Catalog Product'}."
-                )
+                default_desc = f"{title} — {item_cat.name if item_cat else 'Catalog Product'}."
                 description = ((item.get('description') or '').strip() or default_desc) if _field_on('description', True) else title
-                default_metal = '925 Sterling Silver' if item_is_jewelry else (item.get('product_type') or (item_cat.name if item_cat else 'Standard'))
-                default_gem = '5A Flawless Cubic Zirconia (CZ)' if item_is_jewelry else ''
+                default_metal = item.get('product_type') or (item_cat.name if item_cat else 'Standard')
+                default_gem = ''
 
                 if _field_on('brand_category', True):
                     karat_metal = (item.get('karat_metal') or item.get('material_primary') or default_metal)[:120]
