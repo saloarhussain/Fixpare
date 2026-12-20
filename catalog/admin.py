@@ -350,6 +350,24 @@ class CollectionAdmin(admin.ModelAdmin):
         extra_context['active_collections_count'] = Collection.objects.filter(is_active=True).count()
         return super().changelist_view(request, extra_context=extra_context)
 
+class LowStockListFilter(admin.SimpleListFilter):
+    title = 'stock level'
+    parameter_name = 'low_stock'
+
+    def lookups(self, request, model_admin):
+        return (
+            ('1', 'Low Stock (<= 5)'),
+            ('0', 'Out of Stock (0)'),
+        )
+
+    def queryset(self, request, queryset):
+        if self.value() == '1':
+            return queryset.filter(inventory__lte=5)
+        if self.value() == '0':
+            return queryset.filter(inventory=0)
+        return queryset
+
+
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
     change_list_template = 'admin/catalog/product/change_list.html'
@@ -443,11 +461,12 @@ class ProductAdmin(admin.ModelAdmin):
         'merchandising_display'
     )
     list_display_links = ('thumb_display', 'title_sku_display')
-    list_filter = ('category', 'style', 'is_available', 'is_featured', 'is_bestseller')
+    list_filter = ('category', 'style', 'is_available', 'is_featured', 'is_bestseller', LowStockListFilter)
     search_fields = ('title', 'sku', 'description', 'karat_metal', 'gemstone', 'category__name')
     prepopulated_fields = {'slug': ('title',)}
     list_editable = ('is_available',)
-    list_per_page = 25
+    list_per_page = 50
+    list_max_show_all = 1000
     actions_on_top = True
     actions_on_bottom = False
     inlines = [ProductImageInline, ProductReviewInline, WarehouseStockInline]
@@ -1893,7 +1912,67 @@ class ProductAdmin(admin.ModelAdmin):
         if not grades:
             grades = ['Original Service Pack', 'OEM Pulled Grade A+', 'Soft OLED 120Hz', 'Incell LCD']
         extra_context['quality_grades_list'] = grades
-        return super().changelist_view(request, extra_context=extra_context)
+        extra_context['active_category_id'] = (request.GET.get('category__id__exact') or '').strip()
+        extra_context['active_low_stock'] = (request.GET.get('low_stock') or '').strip() == '1'
+        extra_context['active_search_query'] = (request.GET.get('q') or '').strip()
+        response = super().changelist_view(request, extra_context=extra_context)
+        try:
+            cl = response.context_data.get('cl') if hasattr(response, 'context_data') and response.context_data else None
+            if cl is not None:
+                from django.contrib.admin.views.main import ALL_VAR, PAGE_VAR
+                num_pages = cl.paginator.num_pages
+                current_page = cl.page_num
+                total_count = cl.result_count
+                per_page = cl.list_per_page
+                if cl.show_all:
+                    start_index = 1 if total_count > 0 else 0
+                    end_index = total_count
+                else:
+                    start_index = ((current_page - 1) * per_page + 1) if total_count > 0 else 0
+                    end_index = min(current_page * per_page, total_count)
+
+                def _page_url(pnum):
+                    return cl.get_query_string({PAGE_VAR: pnum}, remove=[ALL_VAR])
+
+                pages = []
+                if num_pages > 1 and not cl.show_all:
+                    window = sorted({
+                        1, num_pages,
+                        *[p for p in range(max(1, current_page - 2), min(num_pages, current_page + 2) + 1)]
+                    })
+                    prev_p = None
+                    for p in window:
+                        if prev_p is not None and p - prev_p > 1:
+                            pages.append({'is_ellipsis': True})
+                        pages.append({
+                            'is_ellipsis': False,
+                            'num': p,
+                            'url': _page_url(p),
+                            'is_current': p == current_page,
+                        })
+                        prev_p = p
+
+                response.context_data['catalog_pagination'] = {
+                    'current_page': current_page,
+                    'num_pages': num_pages,
+                    'total_count': total_count,
+                    'full_count': cl.full_result_count,
+                    'per_page': per_page,
+                    'start_index': start_index,
+                    'end_index': end_index,
+                    'has_prev': (not cl.show_all) and current_page > 1,
+                    'has_next': (not cl.show_all) and current_page < num_pages,
+                    'prev_url': _page_url(current_page - 1) if current_page > 1 else '',
+                    'next_url': _page_url(current_page + 1) if current_page < num_pages else '',
+                    'pages': pages,
+                    'show_all': cl.show_all,
+                    'can_show_all': cl.can_show_all and total_count > per_page,
+                    'show_all_url': cl.get_query_string({ALL_VAR: ''}, remove=[PAGE_VAR]),
+                    'show_paged_url': cl.get_query_string({PAGE_VAR: 1}, remove=[ALL_VAR]),
+                }
+        except Exception:
+            pass
+        return response
 
     def changeform_view(self, request, object_id=None, form_url='', extra_context=None):
         import os

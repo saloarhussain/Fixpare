@@ -247,7 +247,7 @@ button, button *, button:hover, button:focus {
               <line x1="21" x2="16.65" y1="21" y2="16.65"></line>
             </svg>
           </div>
-          <input id="productSearchInput" class="w-full pl-10 pr-24 sm:pr-28 py-2.5 bg-obsidian-850 border border-obsidian-700 rounded-xl text-xs sm:text-sm font-sans text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40 transition-colors" placeholder="Search orders, phone parts, SKU, ref..." type="text">
+          <input id="productSearchInput" value="{{ active_search_query|default:'' }}" class="w-full pl-10 pr-24 sm:pr-28 py-2.5 bg-obsidian-850 border border-obsidian-700 rounded-xl text-xs sm:text-sm font-sans text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40 transition-colors" placeholder="Search orders, phone parts, SKU, ref..." type="text">
           <div class="absolute inset-y-0 right-1.5 flex items-center gap-1.5">
             <button id="barcodeScanBtn" aria-label="Barcode Search" class="p-1.5 rounded-lg text-neutral-400 hover:text-champagne-400 transition-colors cursor-pointer" title="Scan Barcode / SKU" type="button">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -292,23 +292,23 @@ button, button *, button:hover, button:focus {
         </div>
       </div>
 
-      <!-- Categories Horizontal Filter Chips -->
+      <!-- Categories Horizontal Filter Chips (server-side links so all products match) -->
       <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2 pb-1 text-xs border-y border-white/[0.06]" id="categoryChips">
-        <button data-filter-slug="all" class="category-chip active whitespace-nowrap px-4 py-1.5 rounded-full font-bold bg-emerald-500 text-obsidian-950 shadow-sm flex items-center gap-1.5 transition-all cursor-pointer font-sans glow-emerald" style="color: #07080a !important;" type="button">
+        <a href="?" class="whitespace-nowrap px-4 py-1.5 rounded-full flex items-center gap-1.5 transition-all cursor-pointer font-sans {% if not active_category_id and not active_low_stock %}font-bold bg-emerald-500 text-obsidian-950 shadow-sm glow-emerald{% else %}font-medium bg-obsidian-800 border border-obsidian-700 text-neutral-300 hover:text-white hover:border-neutral-500{% endif %}" style="{% if not active_category_id and not active_low_stock %}color: #07080a !important;{% endif %} text-decoration: none !important;">
           <span>All Parts</span>
-          <span id="chipAllCount" class="opacity-90 font-mono text-[11px] font-bold">{{ category_counts.all|default_if_none:cl.result_count }}</span>
-        </button>
+          <span id="chipAllCount" class="opacity-90 font-mono text-[11px] font-bold">{{ category_counts.all|default_if_none:cl.full_result_count }}</span>
+        </a>
         {% for cat in categories_list %}
-        <button data-filter-slug="{{ cat.slug }}" class="category-chip whitespace-nowrap px-4 py-1.5 rounded-full font-medium bg-obsidian-800 border border-obsidian-700 text-neutral-300 hover:text-white hover:border-neutral-500 flex items-center gap-1.5 transition-all cursor-pointer font-sans" type="button">
+        <a href="?category__id__exact={{ cat.id }}" class="whitespace-nowrap px-4 py-1.5 rounded-full flex items-center gap-1.5 transition-all cursor-pointer font-sans {% if active_category_id == cat.id|stringformat:'s' %}font-bold bg-emerald-500 text-obsidian-950 shadow-sm glow-emerald{% else %}font-medium bg-obsidian-800 border border-obsidian-700 text-neutral-300 hover:text-white hover:border-neutral-500{% endif %}" style="{% if active_category_id == cat.id|stringformat:'s' %}color: #07080a !important;{% endif %} text-decoration: none !important;">
           <span>{{ cat.name }}</span>
           <span class="opacity-90 font-mono text-[11px]">{{ cat.product_count|default_if_none:0 }}</span>
-        </button>
+        </a>
         {% endfor %}
-        <button data-filter-slug="low-stock" class="category-chip whitespace-nowrap px-4 py-1.5 rounded-full font-medium bg-obsidian-800 border border-amber-500/40 text-amber-300 hover:border-amber-400 flex items-center gap-1.5 transition-all ml-auto cursor-pointer font-sans" type="button">
-          <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+        <a href="?low_stock=1" class="whitespace-nowrap px-4 py-1.5 rounded-full flex items-center gap-1.5 transition-all ml-auto cursor-pointer font-sans {% if active_low_stock %}font-bold bg-amber-500 text-obsidian-950 shadow-sm{% else %}font-medium bg-obsidian-800 border border-amber-500/40 text-amber-300 hover:border-amber-400{% endif %}" style="{% if active_low_stock %}color: #07080a !important;{% endif %} text-decoration: none !important;">
+          <span class="w-1.5 h-1.5 rounded-full {% if active_low_stock %}bg-[#07080a]{% else %}bg-amber-400 animate-pulse{% endif %}"></span>
           <span>Low Stock Alert</span>
-          <span id="chipLowStockCount" class="font-mono text-[11px] font-bold bg-amber-500/15 px-1.5 py-0.2 rounded text-amber-300">{{ category_counts.low_stock|default_if_none:0 }}</span>
-        </button>
+          <span id="chipLowStockCount" class="font-mono text-[11px] font-bold {% if active_low_stock %}bg-black/15 text-[#07080a]{% else %}bg-amber-500/15 text-amber-300{% endif %} px-1.5 py-0.2 rounded">{{ category_counts.low_stock|default_if_none:0 }}</span>
+        </a>
       </div>
 
       <!-- BEGIN: Batch Action Controls with Haute Atelier card-surface -->
@@ -319,7 +319,7 @@ button, button *, button:hover, button:focus {
             <label class="cursor-pointer text-xs font-semibold text-neutral-300 select-none uppercase font-mono tracking-wider" for="selectAllCheckbox">SELECT ALL</label>
           </div>
           <span id="batchCountBadge" class="text-[11px] font-medium text-emerald-400 font-mono bg-emerald-500/10 px-2.5 py-0.5 rounded border border-emerald-500/20">
-            <span id="selectedCount">0</span> OF <span id="totalSelectedCount">{{ cl.result_count }}</span> SELECTED
+            <span id="selectedCount">0</span> OF <span id="totalSelectedCount">{{ cl.result_list|length }}</span>{% if catalog_pagination and catalog_pagination.num_pages > 1 and not catalog_pagination.show_all %} ON PAGE ({{ cl.result_count }} TOTAL){% else %} SELECTED{% endif %}
           </span>
         </div>
         <div class="flex items-center gap-2.5 w-full sm:w-auto">
@@ -491,6 +491,58 @@ button, button *, button:hover, button:focus {
         {% endfor %}
       </div>
       <!-- END: Products List Container -->
+
+      {% if catalog_pagination and catalog_pagination.total_count > 0 %}
+      <!-- BEGIN: Server-Side Pagination Bar -->
+      <div class="card-surface border border-white/[0.06] rounded-2xl px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+        <div class="font-mono text-neutral-400 flex flex-wrap items-center gap-2">
+          <span>
+            Showing <strong class="text-white">{{ catalog_pagination.start_index }}–{{ catalog_pagination.end_index }}</strong>
+            of <strong class="text-emerald-400">{{ catalog_pagination.total_count }}</strong> parts
+          </span>
+          {% if catalog_pagination.num_pages > 1 and not catalog_pagination.show_all %}
+          <span class="text-neutral-600">•</span>
+          <span>Page <strong class="text-white">{{ catalog_pagination.current_page }}</strong> / {{ catalog_pagination.num_pages }}</span>
+          {% endif %}
+          {% if catalog_pagination.can_show_all and not catalog_pagination.show_all %}
+          <a href="{{ catalog_pagination.show_all_url }}" class="ml-1 px-2.5 py-1 rounded-lg bg-obsidian-800 hover:bg-obsidian-750 border border-obsidian-700 hover:border-emerald-500/40 text-emerald-300 font-mono text-[11px] transition-colors cursor-pointer" style="text-decoration: none !important;">
+            Show All ({{ catalog_pagination.total_count }})
+          </a>
+          {% elif catalog_pagination.show_all and catalog_pagination.total_count > catalog_pagination.per_page %}
+          <a href="{{ catalog_pagination.show_paged_url }}" class="ml-1 px-2.5 py-1 rounded-lg bg-obsidian-800 hover:bg-obsidian-750 border border-obsidian-700 hover:border-emerald-500/40 text-neutral-300 font-mono text-[11px] transition-colors cursor-pointer" style="text-decoration: none !important;">
+            Paginate ({{ catalog_pagination.per_page }}/page)
+          </a>
+          {% endif %}
+        </div>
+
+        {% if catalog_pagination.num_pages > 1 and not catalog_pagination.show_all %}
+        <div class="flex items-center gap-1.5 flex-wrap">
+          {% if catalog_pagination.has_prev %}
+          <a href="{{ catalog_pagination.prev_url }}" class="px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-750 border border-obsidian-700 hover:border-emerald-500/40 text-neutral-200 font-mono text-[11px] font-semibold transition-colors cursor-pointer" style="text-decoration: none !important;">← Prev</a>
+          {% else %}
+          <span class="px-3 py-1.5 rounded-lg bg-obsidian-900 border border-obsidian-800 text-neutral-600 font-mono text-[11px] font-semibold cursor-not-allowed">← Prev</span>
+          {% endif %}
+
+          {% for pg in catalog_pagination.pages %}
+            {% if pg.is_ellipsis %}
+              <span class="px-1.5 text-neutral-500 font-mono">…</span>
+            {% elif pg.is_current %}
+              <span class="min-w-[32px] text-center px-2.5 py-1.5 rounded-lg bg-emerald-500 text-obsidian-950 font-mono text-[11px] font-bold glow-emerald" style="color: #07080a !important;">{{ pg.num }}</span>
+            {% else %}
+              <a href="{{ pg.url }}" class="min-w-[32px] text-center px-2.5 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-750 border border-obsidian-700 hover:border-emerald-500/40 text-neutral-200 font-mono text-[11px] transition-colors cursor-pointer" style="text-decoration: none !important;">{{ pg.num }}</a>
+            {% endif %}
+          {% endfor %}
+
+          {% if catalog_pagination.has_next %}
+          <a href="{{ catalog_pagination.next_url }}" class="px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-750 border border-obsidian-700 hover:border-emerald-500/40 text-neutral-200 font-mono text-[11px] font-semibold transition-colors cursor-pointer" style="text-decoration: none !important;">Next →</a>
+          {% else %}
+          <span class="px-3 py-1.5 rounded-lg bg-obsidian-900 border border-obsidian-800 text-neutral-600 font-mono text-[11px] font-semibold cursor-not-allowed">Next →</span>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+      <!-- END: Server-Side Pagination Bar -->
+      {% endif %}
 
       <!-- Floating Bulk Action Toolbar (Shows when items are checked) -->
       <div class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 card-surface border border-white/[0.08] rounded-2xl px-4 sm:px-5 py-3 shadow-2xl flex items-center gap-3 sm:gap-4 transition-all duration-300 translate-y-28 opacity-0 pointer-events-none" id="bulkFloatingToolbar">
@@ -874,8 +926,33 @@ button, button *, button:hover, button:focus {
       return document.querySelectorAll('.product-checkbox');
     }
 
+    function getUniqueProductIds() {
+      return Array.from(new Set(
+        Array.from(getCheckboxes())
+          .map(cb => cb.closest('.product-item')?.getAttribute('data-id') || cb.value)
+          .filter(Boolean)
+      ));
+    }
+
+    function getSelectedProductIds() {
+      return Array.from(new Set(
+        Array.from(getCheckboxes())
+          .filter(cb => cb.checked)
+          .map(cb => cb.closest('.product-item')?.getAttribute('data-id') || cb.value)
+          .filter(Boolean)
+      ));
+    }
+
     function getSelectedCheckboxes() {
-      return Array.from(getCheckboxes()).filter(cb => cb.checked);
+      // Return one representative checked checkbox per unique product ID
+      const seen = new Set();
+      return Array.from(getCheckboxes()).filter(cb => {
+        if (!cb.checked) return false;
+        const pid = cb.closest('.product-item')?.getAttribute('data-id') || cb.value;
+        if (!pid || seen.has(pid)) return false;
+        seen.add(pid);
+        return true;
+      });
     }
 
     function updateTotalVaultCounts(serverData) {
@@ -913,8 +990,8 @@ button, button *, button:hover, button:focus {
     }
 
     function updateSelectionState() {
-      const allCbs = getCheckboxes();
-      const count = getSelectedCheckboxes().length;
+      const totalUnique = getUniqueProductIds().length;
+      const count = getSelectedProductIds().length;
 
       if (selectedCountSpan) selectedCountSpan.textContent = count;
       if (bulkBadgeText) bulkBadgeText.textContent = `${count} Selected`;
@@ -926,7 +1003,7 @@ button, button *, button:hover, button:focus {
         bulkToolbar.classList.add('translate-y-28', 'opacity-0', 'pointer-events-none');
         closeBatchMenu();
       }
-      if (selectAll) selectAll.checked = (count === allCbs.length && count > 0);
+      if (selectAll) selectAll.checked = (count === totalUnique && count > 0);
     }
 
     function promptSelectItems() {
@@ -984,10 +1061,22 @@ button, button *, button:hover, button:focus {
       });
     }
 
+    function handleCheckboxToggle(e) {
+      const cb = e.target;
+      const pid = cb.closest('.product-item')?.getAttribute('data-id') || cb.value;
+      if (pid) {
+        // Keep mobile & desktop duplicate checkboxes on the same card in sync
+        document.querySelectorAll(`.product-item[data-id="${pid}"] .product-checkbox`).forEach(other => {
+          if (other !== cb) other.checked = cb.checked;
+        });
+      }
+      updateSelectionState();
+    }
+
     function attachCheckboxListeners() {
       getCheckboxes().forEach(cb => {
-        cb.removeEventListener('change', updateSelectionState);
-        cb.addEventListener('change', updateSelectionState);
+        cb.removeEventListener('change', handleCheckboxToggle);
+        cb.addEventListener('change', handleCheckboxToggle);
       });
     }
     attachCheckboxListeners();
@@ -1631,22 +1720,31 @@ button, button *, button:hover, button:focus {
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
-          const count = applyAllCatalogFilters();
-          showToast(`Found ${count} matching part(s)`, 'search');
+          submitServerSearch(input.value);
         }
       });
     });
+
+    function submitServerSearch(rawVal) {
+      const q = (rawVal || '').trim();
+      const url = new URL(window.location.href);
+      if (q) {
+        url.searchParams.set('q', q);
+      } else {
+        url.searchParams.delete('q');
+      }
+      url.searchParams.delete('p');
+      url.searchParams.delete('all');
+      window.location.href = url.toString();
+    }
 
     const searchSubmitBtn = document.getElementById('searchSubmitBtn');
     if (searchSubmitBtn) {
       searchSubmitBtn.addEventListener('click', () => {
         const input = document.getElementById('productSearchInput');
-        if (input && !input.value.trim()) {
-          input.focus();
-          return;
+        if (input) {
+          submitServerSearch(input.value);
         }
-        const count = applyAllCatalogFilters();
-        showToast(`Found ${count} matching part(s)`, 'search');
       });
     }
 
