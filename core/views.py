@@ -607,6 +607,44 @@ def serve_hero_video(request, asset_id):
     return resp
 
 
+def _trim_logo_padding(img, trim_white=False):
+    """Trim empty transparent (and optionally near-white) margins around a raster logo."""
+    from PIL import ImageChops
+
+    w, h = img.size
+    if w < 8 or h < 8:
+        return img
+
+    bbox = None
+    if img.mode == 'RGBA':
+        alpha = img.getchannel('A')
+        mask = alpha.point(lambda p: 255 if p > 8 else 0)
+        bbox = mask.getbbox()
+    if (bbox is None or bbox == (0, 0, w, h)) and trim_white:
+        rgb = img.convert('RGB')
+        corners = [rgb.getpixel((0, 0)), rgb.getpixel((w - 1, 0)), rgb.getpixel((0, h - 1)), rgb.getpixel((w - 1, h - 1))]
+        if all(min(c) >= 245 for c in corners):
+            from PIL import Image as _PILImage
+            white = _PILImage.new('RGB', (w, h), (255, 255, 255))
+            diff = ImageChops.difference(rgb, white).convert('L')
+            mask = diff.point(lambda p: 255 if p > 12 else 0)
+            bbox = mask.getbbox()
+
+    if not bbox:
+        return img
+    left, top, right, bottom = bbox
+    pad = 2
+    left = max(0, left - pad)
+    top = max(0, top - pad)
+    right = min(w, right + pad)
+    bottom = min(h, bottom + pad)
+    if (left == 0 and top == 0 and right == w and bottom == h) or (right - left) < 8 or (bottom - top) < 8:
+        return img
+    if (w - (right - left)) < 4 and (h - (bottom - top)) < 4:
+        return img
+    return img.crop((left, top, right, bottom))
+
+
 @require_http_methods(["POST"])
 def admin_upload_site_image(request):
     """Optimize and store a storefront or brand image (logo, favicon, Bento, hero poster) in DB."""
@@ -672,6 +710,7 @@ def admin_upload_site_image(request):
                 img.save(out, format='PNG', optimize=True)
                 content_type = 'image/png'
             elif is_logo:
+                img = _trim_logo_padding(img, trim_white=(key == 'site-logo'))
                 img.thumbnail((1200, 480), Image.Resampling.LANCZOS)
                 if ext == '.png' or img.mode == 'RGBA':
                     img.save(out, format='PNG', optimize=True)
@@ -716,6 +755,7 @@ def admin_upload_site_image(request):
 
     from django.core.cache import cache
     cache.delete(f'fxp:img_ctype:{key}')
+    cache.delete(f'fxp:img_trimmed:{key}')
 
     image_url = f"/site-image/{key}/?v={int(time.time())}"
     return JsonResponse({
@@ -746,7 +786,36 @@ def serve_site_image(request, image_key):
         asset = get_object_or_404(SiteImageAsset, key=image_key)
 
     ctype = asset.content_type or 'image/webp'
-    resp = HttpResponse(bytes(asset.data), content_type=ctype)
+    data_bytes = bytes(asset.data)
+    orig_len = len(data_bytes)
+    if image_key in ('site-logo', 'site-logo-dark', 'logo') and ctype in ('image/png', 'image/webp', 'image/jpeg'):
+        from django.core.cache import cache
+        cache_key = f'fxp:img_trimmed:{image_key}'
+        cached = cache.get(cache_key)
+        if cached and cached[0] == orig_len:
+            data_bytes, ctype = cached[1], cached[2]
+        else:
+            try:
+                from PIL import Image, ImageOps
+                img = Image.open(io.BytesIO(data_bytes))
+                img = ImageOps.exif_transpose(img)
+                if img.mode not in ('RGB', 'RGBA'):
+                    img = img.convert('RGBA' if 'A' in img.mode or img.mode == 'P' else 'RGB')
+                trimmed = _trim_logo_padding(img, trim_white=(image_key == 'site-logo'))
+                if trimmed.size != img.size:
+                    out = io.BytesIO()
+                    if ctype == 'image/png' or trimmed.mode == 'RGBA':
+                        trimmed.save(out, format='PNG', optimize=True)
+                        ctype = 'image/png'
+                    elif ctype == 'image/webp':
+                        trimmed.save(out, format='WEBP', quality=90, method=4)
+                    else:
+                        trimmed.convert('RGB').save(out, format='JPEG', quality=90, optimize=True)
+                    data_bytes = out.getvalue()
+                cache.set(cache_key, (orig_len, data_bytes, ctype), 3600)
+            except Exception:
+                pass
+    resp = HttpResponse(data_bytes, content_type=ctype)
     resp['Cache-Control'] = 'public, max-age=86400, s-maxage=86400'
     resp['X-Content-Type-Options'] = 'nosniff'
     if ctype == 'image/svg+xml':

@@ -191,7 +191,7 @@
 
     <!-- Unified Sticky Header -->
     <header class="sticky top-0 z-40 bg-light-surface-container-lowest border-b border-light-outline-variant">
-      <div class="max-w-[1600px] mx-auto px-gutter-md sm:px-page-margin py-3 flex flex-wrap items-center justify-between gap-gutter-sm sm:gap-gutter-md">
+      <div class="max-w-[1600px] mx-auto px-gutter-md sm:px-page-margin py-1.5 flex flex-wrap items-center justify-between gap-gutter-sm sm:gap-gutter-md">
         <!-- Brand Logo & Mobile Menu Button -->
         <div class="order-1 flex items-center gap-2 sm:gap-3 shrink-0">
           <button id="mobileMenuBtn" type="button" aria-label="Open menu" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface hover:border-light-primary transition-colors duration-state-change">
@@ -200,7 +200,7 @@
 
           <a href="{% url 'core:home' %}" class="flex items-center gap-2.5 sm:gap-3 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary rounded" data-site-brand-logo>
             {% if site_logo_url %}
-            <img src="{{ site_logo_url }}" alt="{{ site_name|default:'Fixpare' }}" style="height: {{ site_logo_height_px|default:36 }}px;" class="w-auto max-w-[180px] sm:max-w-[220px] object-contain">
+            <img src="{{ site_logo_url }}" alt="{{ site_name|default:'Fixpare' }}" style="height: {{ site_logo_height_px|default:36 }}px; max-height: 52px;" class="w-auto max-w-[180px] sm:max-w-[220px] object-contain">
             {% else %}
             <div class="w-9 h-9 sm:w-10 sm:h-10 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
               <span class="material-symbols-outlined text-[20px] sm:text-[22px]" aria-hidden="true">smartphone</span>
