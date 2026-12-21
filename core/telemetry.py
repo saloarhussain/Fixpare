@@ -39,6 +39,16 @@ def serialize_order_summary(order):
     first_item = items[0] if items else None
     primary_item_title = first_item.product_name if first_item else "Wholesale Parts Order"
     item_count = sum((it.quantity or 1) for it in items) if items else 0
+    skus = []
+    for it in items:
+        sku_val = (it.product_sku or '').strip()
+        if not sku_val and it.product_id and getattr(it, 'product', None):
+            sku_val = (it.product.sku or '').strip()
+        if sku_val and sku_val not in skus:
+            skus.append(sku_val)
+    primary_sku = skus[0] if skus else ''
+    extra_sku_count = max(0, len(skus) - 1)
+    skus_display = ', '.join(skus)
     total_usd_num = float(order.total_amount or 0)
     total_inr_num = int(round(total_usd_num * USD_TO_INR))
 
@@ -95,9 +105,13 @@ def serialize_order_summary(order):
         'total_inr_num': total_inr_num,
         'total_inr': format_indian_number(total_inr_num),
         'primary_item_title': primary_item_title,
+        'skus': skus,
+        'primary_sku': primary_sku,
+        'extra_sku_count': extra_sku_count,
+        'skus_display': skus_display,
         'item_count': item_count,
         'edit_url': f"/admin/orders/order/{order.id}/change/",
-        'search_blob': f"{order.full_name} {getattr(order, 'shop_name', '')} {order.email} {order.order_number} {getattr(order, 'invoice_number', '') or ''} {primary_item_title} {order.tracking_number or ''}".lower(),
+        'search_blob': f"{order.full_name} {getattr(order, 'shop_name', '')} {order.email} {order.order_number} {getattr(order, 'invoice_number', '') or ''} {primary_item_title} {skus_display} {order.tracking_number or ''}".lower(),
     }
 
 
@@ -353,7 +367,7 @@ def get_atelier_live_telemetry(summary_only=False):
     rev_inr = int(round(rev * USD_TO_INR))
     avg_aov_inr = int(round(avg_aov * USD_TO_INR))
 
-    recent_order_objs = Order.objects.select_related('user').prefetch_related('items').order_by('-created_at')[:6]
+    recent_order_objs = Order.objects.select_related('user').prefetch_related('items__product').order_by('-created_at')[:6]
     recent_orders = [serialize_order_summary(o) for o in recent_order_objs]
 
     action_verbs = {

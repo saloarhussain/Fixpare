@@ -308,6 +308,7 @@
                     <input id="desktopSelectAll" class="w-4 h-4 rounded border-obsidian-700 bg-obsidian-900 text-emerald-500 focus:ring-emerald-500 cursor-pointer" type="checkbox" title="Select All">
                   </th>
                   <th class="py-3.5 px-4 font-semibold">ORDER</th>
+                  <th class="py-3.5 px-4 font-semibold">SKU</th>
                   <th class="py-3.5 px-4 font-semibold">DATE</th>
                   <th class="py-3.5 px-4 font-semibold">CUSTOMER</th>
                   <th class="py-3.5 px-4 font-semibold">PAYMENT</th>
@@ -331,6 +332,20 @@
                       <a href="{{ order.invoice_url }}" target="_blank" class="font-mono text-[10px] text-emerald-400 hover:text-emerald-300 px-1" style="text-decoration: none !important;" title="Open Printable Tax Invoice">INV: {{ order.invoice_number }} ↗</a>
                       {% endif %}
                     </div>
+                  </td>
+                  <td class="py-3.5 px-4 whitespace-nowrap">
+                    {% if order.primary_sku %}
+                    <div class="inline-flex items-center gap-1.5" title="{{ order.skus_display }}">
+                      <button type="button" class="copy-ref-btn inline-flex items-center font-mono text-[11px] font-medium text-zinc-200 bg-[#14161c] hover:bg-[#1e222d] border border-[#2d3240] px-2.5 py-1 rounded-md transition-colors cursor-pointer" data-ref="{{ order.primary_sku }}" title="Copy SKU: {{ order.primary_sku }}">
+                        <span>{{ order.primary_sku }}</span>
+                      </button>
+                      {% if order.extra_sku_count %}
+                      <span class="font-mono text-[10px] font-semibold text-zinc-400 bg-obsidian-800 border border-obsidian-700 px-1.5 py-0.5 rounded" title="{{ order.skus_display }}">+{{ order.extra_sku_count }}</span>
+                      {% endif %}
+                    </div>
+                    {% else %}
+                    <span class="font-mono text-[11px] text-zinc-500">—</span>
+                    {% endif %}
                   </td>
                   <td class="py-3.5 px-4 text-[#9ca3af] font-sans text-xs whitespace-nowrap">
                     {{ order.date_display }}
@@ -395,7 +410,7 @@
                 </tr>
                 {% empty %}
                 <tr>
-                  <td colspan="8" class="py-12 text-center text-neutral-400 font-sans text-xs">No orders found.</td>
+                  <td colspan="9" class="py-12 text-center text-neutral-400 font-sans text-xs">No orders found.</td>
                 </tr>
                 {% endfor %}
               </tbody>
@@ -440,6 +455,9 @@
               <div class="bg-obsidian-900/60 rounded-xl p-3 border border-white/[0.05] flex items-center justify-between gap-3">
                 <div class="min-w-0 flex-1">
                   <p class="text-xs text-white font-bold truncate font-sans tracking-tight">{{ order.primary_item_title }}</p>
+                  {% if order.primary_sku %}
+                  <p class="text-[10px] text-emerald-400 font-mono truncate mt-0.5" title="{{ order.skus_display }}">SKU: {{ order.primary_sku }}{% if order.extra_sku_count %} +{{ order.extra_sku_count }}{% endif %}</p>
+                  {% endif %}
                   <p class="text-[11px] text-zinc-400 font-mono truncate">{{ order.item_count }} item(s) • {{ order.carrier }}</p>
                 </div>
               </div>
@@ -2965,7 +2983,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const tbody = document.getElementById('ordersTableBody');
     if (tbody) {
       tbody.innerHTML = liveOrdersData.length === 0
-        ? '<tr><td colspan="8" class="py-12 text-center text-neutral-400 font-sans text-xs">No orders found.</td></tr>'
+        ? '<tr><td colspan="9" class="py-12 text-center text-neutral-400 font-sans text-xs">No orders found.</td></tr>'
         : liveOrdersData.map(o => `
           <tr class="order-table-row hover:bg-white/[0.025] transition-colors group" data-order-id="${o.id}" data-status="${escapeOrderHtml(o.filter_key)}" data-search="${escapeOrderHtml(o.search_blob)}">
             <td class="py-3.5 px-4 text-center">
@@ -2978,6 +2996,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 </button>
                 ${o.invoice_number ? `<a href="${escapeOrderHtml(o.invoice_url || ('/order/invoice/' + o.order_number + '/'))}" target="_blank" class="font-mono text-[10px] text-emerald-400 hover:text-emerald-300 px-1" style="text-decoration: none !important;" title="Open Printable Tax Invoice">INV: ${escapeOrderHtml(o.invoice_number)} ↗</a>` : ''}
               </div>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              ${o.primary_sku
+                ? `<div class="inline-flex items-center gap-1.5" title="${escapeOrderHtml(o.skus_display || o.primary_sku)}">
+                    <button type="button" class="copy-ref-btn inline-flex items-center font-mono text-[11px] font-medium text-zinc-200 bg-[#14161c] hover:bg-[#1e222d] border border-[#2d3240] px-2.5 py-1 rounded-md transition-colors cursor-pointer" data-ref="${escapeOrderHtml(o.primary_sku)}" title="Copy SKU: ${escapeOrderHtml(o.primary_sku)}">
+                      <span>${escapeOrderHtml(o.primary_sku)}</span>
+                    </button>
+                    ${o.extra_sku_count ? `<span class="font-mono text-[10px] font-semibold text-zinc-400 bg-obsidian-800 border border-obsidian-700 px-1.5 py-0.5 rounded" title="${escapeOrderHtml(o.skus_display || '')}">+${o.extra_sku_count}</span>` : ''}
+                  </div>`
+                : '<span class="font-mono text-[11px] text-zinc-500">—</span>'}
             </td>
             <td class="py-3.5 px-4 text-[#9ca3af] font-sans text-xs whitespace-nowrap">${escapeOrderHtml(o.date_display)}</td>
             <td class="py-3.5 px-4">
@@ -3035,6 +3063,7 @@ document.addEventListener('DOMContentLoaded', () => {
               </div>
               <div class="bg-obsidian-900/60 rounded-xl p-3 border border-white/[0.05]">
                 <p class="text-xs text-white font-bold truncate font-sans tracking-tight">${escapeOrderHtml(o.primary_item_title)}</p>
+                ${o.primary_sku ? `<p class="text-[10px] text-emerald-400 font-mono truncate mt-0.5" title="${escapeOrderHtml(o.skus_display || o.primary_sku)}">SKU: ${escapeOrderHtml(o.primary_sku)}${o.extra_sku_count ? ` +${o.extra_sku_count}` : ''}</p>` : ''}
                 <p class="text-[11px] text-zinc-400 font-mono truncate">${o.item_count} item(s) • ${escapeOrderHtml(o.carrier)}</p>
               </div>
               <div class="pt-3.5 border-t border-white/[0.06] flex items-center justify-between gap-3">
@@ -3112,18 +3141,19 @@ document.addEventListener('DOMContentLoaded', () => {
         showToast('No visible orders to export');
         return;
       }
-      let csv = 'OrderNumber,Date,Customer,Email,Payment,Fulfillment,Total_INR\n';
+      let csv = 'OrderNumber,SKU,Date,Customer,Email,Payment,Fulfillment,Total_INR\n';
       rows.forEach(r => {
         const ref = r.querySelector('.copy-ref-btn')?.dataset.ref || '';
         const cols = r.querySelectorAll('td');
-        const date = cols[2]?.textContent.trim() || '';
-        const name = cols[3]?.querySelector('span:first-child')?.textContent.trim() || '';
-        const email = cols[3]?.querySelector('span:last-child')?.textContent.trim() || '';
-        const pay = cols[4]?.textContent.trim() || '';
-        const ful = cols[5]?.textContent.trim() || '';
-        const tot = cols[6]?.querySelector('.final-price')?.textContent.trim() || '';
+        const sku = cols[2]?.querySelector('[title]')?.getAttribute('title') || cols[2]?.textContent.trim() || '';
+        const date = cols[3]?.textContent.trim() || '';
+        const name = cols[4]?.querySelector('span:first-child')?.textContent.trim() || '';
+        const email = cols[4]?.querySelector('span:last-child')?.textContent.trim() || '';
+        const pay = cols[5]?.textContent.trim() || '';
+        const ful = cols[6]?.textContent.trim() || '';
+        const tot = cols[7]?.querySelector('.final-price')?.textContent.trim() || '';
         const esc = v => `"${String(v).replace(/"/g, '""')}"`;
-        csv += [ref, date, name, email, pay, ful, tot].map(esc).join(',') + '\n';
+        csv += [ref, sku, date, name, email, pay, ful, tot].map(esc).join(',') + '\n';
       });
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');

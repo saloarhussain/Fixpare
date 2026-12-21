@@ -94,7 +94,7 @@ class OrderAdmin(admin.ModelAdmin):
         'created_display'
     )
     list_filter = ('status', 'payment_status', 'warehouse', 'carrier', 'gift_wrapping', 'created_at')
-    search_fields = ('order_number', 'invoice_number', 'full_name', 'email', 'tracking_number', 'shipping_street', 'shipping_city')
+    search_fields = ('order_number', 'invoice_number', 'full_name', 'email', 'tracking_number', 'shipping_street', 'shipping_city', 'items__product_sku')
     inlines = [OrderItemInline, OrderStatusUpdateInline]
     actions = [
         'dispatch_via_shiprocket',
@@ -105,7 +105,7 @@ class OrderAdmin(admin.ModelAdmin):
     ]
 
     def get_queryset(self, request):
-        return super().get_queryset(request).select_related('user', 'warehouse').prefetch_related('items')
+        return super().get_queryset(request).select_related('user', 'warehouse').prefetch_related('items__product')
 
     def get_urls(self):
         urls = super().get_urls()
